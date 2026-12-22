@@ -107,7 +107,7 @@ function userView({ S, api }) {
   function draw() {
     clear(box, list.length ? h('div', { class: 'stack' }, list.map(f => { const done = mine[f.id] || 0, left = (f.maxPer || 1) - done;
       return h('section', { class: 'card card-b row between' }, h('div', null, h('b', null, f.title), f.desc ? h('div', { class: 'small muted' }, f.desc) : null, f.deadline ? h('div', { class: 'small muted' }, `Muddat: ${fmtDT(f.deadline)}`) : null),
-        left > 0 ? h('button', { class: 'btn btn-primary btn-sm', type: 'button', onclick: () => fill(f) }, 'Toʻldirish') : pill('Javob berilgan', 'green')); })) : empty('Hozir toʻldiriladigan forma yoʻq'));
+        left > 0 ? h('button', { class: 'btn btn-primary btn-sm', type: 'button', onclick: () => fill(f) }, 'Toʻldirish') : pill('Javob berilgan', 'green')); })) : empty('Hozir toʻldiriladigan soʻrovnoma yoʻq', 'Tarbiyachi yangisini ochganda shu yerda chiqadi.'));
   }
   function fill(f) {
     const r = renderForm(f, u), b = h('button', { class: 'btn btn-primary', type: 'button' }, 'Yuborish');

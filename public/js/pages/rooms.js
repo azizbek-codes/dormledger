@@ -84,6 +84,7 @@ export default function rooms(ctx, { single = '' } = {}) {
     saveF('rooms', { floor, filter });
     const floors = floorsOf(S.pub); if (floor !== 'all' && !floors.includes(floor)) floor = floors[0] || 'all';
     const shown = floor === 'all' ? floors : [floor], all = shown.flatMap(f => roomsOf(S.pub, f)).map(infoOf), n = k => all.filter(o => o.live && hit(o, k)).length;
+    if (reg() && !all.length && !floors.length) return clear(body, h('div', { class: 'card' }, empty('Hali xona kiritilmagan', 'Qavat va xonalar qoʻshilgach, bino rejasi shu yerda chiqadi.', isAdmin ? h('button', { class: 'btn btn-primary', type: 'button', onclick: bulkDlg }, 'Qavat va xona qoʻshish') : null)));
     clear(body,
       !reg() && isAdmin ? h('div', { class: 'card' }, empty('Xonalar roʻyxati hali yaratilmagan', null, h('button', { class: 'btn btn-primary', type: 'button', onclick: e => busy(e.currentTarget, async () => { await api.gset('config', 'rooms', { ...defaultRooms(S.pub), showFree: false, occ: {} }); toast('Xonalar roʻyxati yaratildi'); }) }, 'Roʻyxatni yaratish'))) : null,
       h('div', { class: 'toolbar' }, h('div', { class: 'tabs', role: 'tablist', 'aria-label': 'Qavat' }, [...floors, 'all'].map(f => h('button', { type: 'button', role: 'tab', 'aria-selected': String(floor === f), class: floor === f ? 'on' : null, onclick: () => { floor = f; picked = ''; draw(); } }, f === 'all' ? 'Butun bino' : `${f}-qavat`))),
@@ -120,7 +121,7 @@ export default function rooms(ctx, { single = '' } = {}) {
         isAdmin ? h('div', { class: 'row' }, o.st.free > 0 ? h('button', { class: 'btn btn-primary', type: 'button', onclick: () => placeDlg(id) }, 'Talaba joylashtirish') : null,
           menuBtn(null, [['Tozalikni tekshirish', () => cleanDlg(api, S, id, loadExtra)], reg() ? ['Xona sozlamasi', () => roomDlg(id)] : null, reg() && t === 'live' ? (info?.state === 'ok' || !info?.state ? ['Vaqtincha yopish', () => toggle(id, 'closed'), { danger: true }] : ['Qayta faollashtirish', () => toggle(id, 'ok')]) : null], { label: 'Amallar', cls: 'icon-btn' })) : null),
       h('h2', null, `Yashovchilar (${here.length}/${o.st.cap})`),
-      here.length ? dataTable('room', [{ h: 'F.I.Sh.', t: true, v: x => x.name }, { h: 'Guruh', v: x => x.hemis?.group || '—' }, { h: 'Holat', v: x => (P(x) ? pillOf('gate', P(x).status) : '—') }, { h: 'Oxirgi kirish', n: true, v: x => hm(P(x)?.lastIn), s: x => P(x)?.lastIn || 0 }, { h: 'Telefon', v: x => (x.phone ? h('a', { class: 'nowrap', href: 'tel:' + x.phone.replace(/[^\d+]/g, '') }, x.phone) : '—'), s: false }], here, drawSingle, { href: x => '#/student/' + encodeURIComponent(x.id), menu: isAdmin ? x => [['Koʻchirish', () => moveDlg(x)]] : null }) : h('div', { class: 'card' }, empty('Xona boʻsh')),
+      here.length ? dataTable('room', [{ h: 'F.I.Sh.', t: true, v: x => x.name }, { h: 'Guruh', v: x => x.hemis?.group || '—' }, { h: 'Holat', v: x => (P(x) ? pillOf('gate', P(x).status) : '—') }, { h: 'Oxirgi kirish', n: true, v: x => hm(P(x)?.lastIn), s: x => P(x)?.lastIn || 0 }, { h: 'Telefon', v: x => (x.phone ? h('a', { class: 'nowrap', href: 'tel:' + x.phone.replace(/[^\d+]/g, '') }, x.phone) : '—'), s: false }], here, drawSingle, { href: x => '#/student/' + encodeURIComponent(x.id), menu: isAdmin ? x => [['Koʻchirish', () => moveDlg(x)]] : null }) : h('div', { class: 'card' }, empty('Xonada hech kim yashamaydi', 'Talaba joylashtirilganda shu yerda chiqadi.')),
       h('div', { class: 'grid-halves' }, h('section', { class: 'card' }, h('div', { class: 'card-h' }, h('h2', null, 'Ochiq murojaatlar')), h('div', { class: 'card-b' }, reqRows(id))), boxes.att ||= h('section', { class: 'card' }), boxes.inv ||= h('section', { class: 'card' }), boxes.log ||= h('section', { class: 'card' })));
     if (extra !== id) { extra = id; loadExtra(); }
   }
@@ -201,7 +202,7 @@ export default function rooms(ctx, { single = '' } = {}) {
     const b = h('button', { class: 'btn btn-primary', type: 'button' }, 'Qoʻshish');
     const m = modal({ title: `Qavatlar qoʻshish (${start}-qavatdan)`, wide: true, body: h('div', { class: 'form' }, pe.el), actions: [h('button', { class: 'btn btn-ghost', type: 'button', onclick: () => m.close() }, 'Bekor'), b] });
     b.onclick = () => busy(b, async () => {
-      const p = pe.plan(); if (!p.length) return toast('Qavat va xona sonini kiriting.', 'bad');
+      const p = pe.check(); if (!p) return;
       const c = clone();
       c.floors.push(...p.map(q => q.floor));
       c.rooms = c.rooms.concat(roomsFromPlan(p, c.rooms));

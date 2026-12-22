@@ -32,10 +32,10 @@ function studentView({ S, api }) {
     if (tab === 'up') { const open = acts.filter(a => a.status === 'open');
       return clear(body, open.length ? open.map(a => actCard(a, h('div', { class: 'row' }, a.me.going
         ? [pill('Qatnashasiz', 'green'), h('button', { class: 'btn btn-ghost btn-sm', type: 'button', onclick: e => busy(e.currentTarget, () => api.setGoing(a.id, false)) }, 'Bekor qilish')]
-        : h('button', { class: 'btn btn-primary btn-sm', type: 'button', onclick: e => busy(e.currentTarget, () => api.setGoing(a.id, true)).then(() => toast('Roʻyxatga yozildingiz')) }, icon('check'), 'Qatnashaman')))) : h('div', { class: 'card' }, empty('Hozircha tadbir yoʻq'))); }
+        : h('button', { class: 'btn btn-primary btn-sm', type: 'button', onclick: e => busy(e.currentTarget, () => api.setGoing(a.id, true)).then(() => toast('Roʻyxatga yozildingiz')) }, icon('check'), 'Qatnashaman')))) : h('div', { class: 'card' }, empty('Hozircha tadbir yoʻq', 'Tarbiyachi yoki sardor e’lon qilganda shu yerda chiqadi.'))); }
     if (tab === 'mine') return clear(body, c.items.length ? h('div', { class: 'card list' }, c.items.map(x => h('div', { class: 'item row between' },
       h('div', null, h('b', null, x.title), h('div', { class: 'small muted' }, fmtDate(x.at), x.place ? `, ${x.place}-oʻrin` : ', qatnashdi')),
-      h('span', { class: 'points' }, `+${x.coins}`)))) : h('div', { class: 'card' }, empty('Hali tadbirda qatnashmagansiz')));
+      h('span', { class: 'points' }, `+${x.coins}`)))) : h('div', { class: 'card' }, empty('Hali tadbirda qatnashmagansiz', 'Qatnashgan tadbiringiz va ball shu yerda yigʻiladi.')));
     return clear(body, ratingCard(api.coinRating(10), S));
   }
   const stop = api.watchActs(l => { acts = l; draw(); });
@@ -56,7 +56,7 @@ function ratingCard(list, S) {
     h('div', { class: 'list' }, list.map((x, i) => h('div', { class: 'item row between' + (i < 3 ? ' top' + (i + 1) : '') },
       h('div', { class: 'row', style: { gap: '10px' } }, h('span', { class: 'rank' }, i + 1), h('div', null, h('b', null, x.name), h('div', { class: 'small muted' }, `${x.room}-xona`))),
       h('span', { class: 'points' }, x.coins)))))
-    : h('div', { class: 'card' }, empty('Reyting hali boʻsh'));
+    : h('div', { class: 'card' }, empty('Reyting hali boʻsh', 'Birinchi tadbir yakunlanganda hisoblanadi.'));
 }
 
 // ---------------- Tarbiyachi, koordinator, sardor ----------------
@@ -70,13 +70,13 @@ function staffView({ S, api }) {
     if (!acts) return;
     if (tab === 'top') return clear(body, h('div', { class: 'small muted' }, COIN_RULE), ratingCard(api.coinRating(20), S));
     if (tab === 'ach') return clear(body, h('div', null, h('button', { class: 'btn btn-primary', type: 'button', onclick: () => achDlg(api, residents) }, icon('plus'), 'Yutuq qoʻshish')),
-      achv.length ? h('div', { class: 'card list' }, achv.map(a => achRow(api, a, true))) : h('div', { class: 'card' }, empty('Yutuq yoʻq')));
+      achv.length ? h('div', { class: 'card list' }, achv.map(a => achRow(api, a, true))) : h('div', { class: 'card' }, empty('Hali yutuq yoʻq', 'Qoʻshilgan sertifikat va diplomlar shu yerda chiqadi.')));
     const list = acts.filter(a => tab === 'open' ? a.status === 'open' : a.status !== 'open');
     clear(body, list.length ? list.map(a => actCard(a, h('div', { class: 'row' },
       a.status === 'open' ? h('button', { class: 'btn btn-primary btn-sm', type: 'button', onclick: () => manage(a.id) }, icon('users'), `Qatnashchilar (${a.nGoing})`)
         : [pill(a.status === 'cancelled' ? 'Bekor qilingan' : `Yakunlangan: ${a.nAtt} qatnashdi`, a.status === 'cancelled' ? 'gray' : 'green'),
           a.status === 'closed' ? h('button', { class: 'btn btn-ghost btn-sm', type: 'button', onclick: () => manage(a.id) }, 'Natijalar') : null])))
-      : h('div', { class: 'card' }, empty(tab === 'open' ? 'Faol tadbir yoʻq' : 'Yakunlangan tadbir yoʻq')));
+      : h('div', { class: 'card' }, empty(tab === 'open' ? 'Faol tadbir yoʻq' : 'Yakunlangan tadbir yoʻq', tab === 'open' ? 'Yangi tadbir yaratilganda shu yerda chiqadi.' : 'Yakunlangan tadbir natijasi bilan shu yerda qoladi.')));
   }
   // Tadbir: yozilganlar, «qatnashdi» belgisi, oʻrinlar (musobaqada), yakunlash
   function manage(id) {

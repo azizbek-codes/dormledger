@@ -3,7 +3,7 @@ import { h, clear } from '../core/dom.js';
 import { icon } from '../core/icons.js';
 import { modal, toast, busy, field, dangerBtn, errMsg } from '../core/ui.js';
 import T from '../i18n/uz.js';
-import { URGENCY, urgencyLabel, roleLabel, simpleStatus } from '../data/model.js';
+import { URGENCY, urgencyLabel, roleLabel, simpleStatus, fitsCat } from '../data/model.js';
 import { compress } from '../core/image.js';
 import { syncInventory } from './inventory.js';
 
@@ -100,10 +100,12 @@ export function assignDlg(c) {
   const order = { tech: 0, cleaner: 1, guard: 2, leader: 3, admin: 4 };
   // Binobon — faqat oʻz ishchilari; tarbiyachi — sardorlar va oʻzi
   const allow = S.user.superAs ? ['tech', 'cleaner', 'guard', 'leader', 'admin', 'binobon'] : S.user.role === 'binobon' ? ['tech', 'cleaner', 'guard'] : ['leader', 'admin'];
-  const ids = Object.keys(names).filter(id => allow.includes(roles[id]?.role)).sort((a, b) => (order[roles[a]?.role] ?? 9) - (order[roles[b]?.role] ?? 9) || names[a].localeCompare(names[b]));
+  // Lavozimi shu toifaga mos ishchilar tepada
+  const fits = id => +fitsCat(roles[id]?.role, roles[id]?.title, c.r.category);
+  const ids = Object.keys(names).filter(id => allow.includes(roles[id]?.role)).sort((a, b) => fits(b) - fits(a) || (order[roles[a]?.role] ?? 9) - (order[roles[b]?.role] ?? 9) || names[a].localeCompare(names[b]));
   const cur = new Set(c.r.assignees || []);
   const boxes = ids.map(id => h('label', { class: 'check pick' }, h('input', { type: 'checkbox', value: id, checked: cur.has(id) }),
-    h('span', null, names[id], h('span', { class: 'muted small' }, `, ${roleLabel(roles[id] || {})}`))));
+    h('span', null, names[id], h('span', { class: 'muted small' }, `, ${roleLabel(roles[id] || {})}`), fits(id) ? h('span', { class: 'pill pill-gray' }, 'Lavozimi mos') : null)));
   const btn = h('button', { class: 'btn btn-primary', type: 'button' }, 'Saqlash');
   const m = modal({
     title: 'Mas’ul xodimni biriktirish',

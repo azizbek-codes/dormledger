@@ -36,7 +36,7 @@ export default function inventory(ctx) {
     saveF('inv', F);
     const v = visible(); fb?.set(v.length, !!(F.q || F.floor || F.state || F.cat));
     clear(box,
-      v.length ? invTable(v) : empty(trash ? 'Savatcha boʻsh' : 'Jihoz topilmadi', admin && !trash ? '' : ''));
+      v.length ? invTable(v) : (list || []).some(x => !x.deleted) || trash ? empty(trash ? 'Savatcha boʻsh' : 'Jihoz topilmadi') : empty('Hali jihoz yoʻq', 'Qoʻshilgan jihozlar xonasi va holati bilan shu yerda turadi.'));
   }
   const invTable = v => dataTable('inv' + (trash ? 't' : ''), [{ h: 'Raqam', v: x => h('span', { class: 'mono nowrap' }, x.code), s: x => x.code }, { h: 'Nomi', t: true, v: x => x.name }, { h: 'Soni', n: true, v: x => x.qty || 1 }, { h: 'Joyi', v: x => (x.room ? h('a', { href: '#/room/' + x.room }, `${x.room}-xona`) : `${x.floor}-qavat, umumiy`), s: x => +x.room || x.floor }, { h: 'Holat', v: x => pillOf('inv', x.state), s: x => INV_STATE[x.state] }, { h: 'Mas’ul', v: x => x.holderName || x.owner || '—' }], v, draw,
     { onRow: detail, menu: x => trash ? [admin && ['Tiklash', () => api.gupdate('inventory', x.id, { deleted: false, deletedAt: api.DEL, updatedAt: api.NOW }).then(() => toast('Tiklandi'))]] : [canFix && ['Holatini oʻzgartirish', () => stateDlg(x)], admin && ['Tahrirlash', () => editDlg(x)]] });

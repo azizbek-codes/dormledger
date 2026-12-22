@@ -20,7 +20,7 @@ export default function tasks({ S, api, query }) {
     clear(tabs, [['active', 'Ijroda'], ['late', 'Kechikkan'], ['review', 'Tekshirish kerak'], ['done', 'Bajarilgan']].map(([k, l]) =>
       h('button', { class: tab === k ? 'on' : null, role: 'tab', onclick: () => { tab = k; draw(); } }, l, h('span', { class: 'cnt' }, list.filter(groups[k]).length))));
     const l = list.filter(groups[tab]);
-    clear(body, l.length ? l.map(card) : h('div', { class: 'card' }, empty(tab === 'late' ? 'Kechikkan topshiriq yoʻq' : 'Topshiriq yoʻq')));
+    clear(body, l.length ? l.map(card) : h('div', { class: 'card' }, empty(tab === 'late' ? 'Kechikkan topshiriq yoʻq' : 'Topshiriq yoʻq', 'Prorektor topshiriq berganda shu yerda chiqadi.')));
   }
   function card(t) {
     const acts = [];

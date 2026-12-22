@@ -58,7 +58,7 @@ export function shell(root, S, path) {
     icon('right'), h('span', { class: 'crumb-cur', 'aria-current': 'page' }, at.exact ? (at.section.tabs.length > 1 ? at.tab[1] : at.section.name) : at.extra?.[2] || ''));
   const bar = (cls, ...kids) => h('div', { class: 'strip ' + cls }, h('div', { class: 'wrap' }, kids));
   clear(root, h('a', { class: 'skip-main', href: '#main', onclick: e => { e.preventDefault(); main.focus(); } }, 'Asosiy qismga oʻtish'),
-    api.mode === 'demo' ? bar('strip-demo', h('span', null, h('b', null, 'Demo:'), ' namuna ma’lumotlar'), h('button', { class: 'demo-switch', type: 'button', onclick: demoSettings }, h('span', null, `${roleLabel(user)}${user.ttj ? `, ${ttjName(user.ttj)}` : ''}`), h('u', null, 'Rolni almashtirish'))) : null,
+    api.mode === 'demo' ? bar('strip-demo', h('span', null, h('b', null, 'Demo:'), api.demoIsEmpty() ? ' boʻsh holat ' : ' namuna ma’lumotlar', api.demoIsEmpty() ? h('button', { class: 'demo-back', type: 'button', onclick: () => emptyMode(false) }, 'Namunaga qaytish') : null), h('button', { class: 'demo-switch', type: 'button', onclick: demoSettings }, h('span', null, `${roleLabel(user)}${user.ttj ? `, ${ttjName(user.ttj)}` : ''}`), h('u', null, 'Rolni almashtirish'))) : null,
     side, drawer,
     h('div', { class: 'main-col' }, top,
       S.sys?.mode && S.sys.mode !== 'normal' ? bar('strip-red', h('b', null, { maintenance: 'Texnik xizmat rejimi', shutdown: 'Favqulodda toʻxtatish', closed: 'Platforma yopilgan' }[S.sys.mode]), h('a', { href: '#/settings?tab=danger' }, 'Tizimni boshqarish')) : null,
@@ -78,14 +78,20 @@ export function mountShell(S) {
   if (n) bell.append(h('span', { class: 'dot' }, n > 9 ? '9+' : n));
 }
 
+function emptyMode(on) { api.demoEmpty(on); location.hash = '#/'; location.reload(); }
 function demoSettings() {
   const roles = roleSel(api.demoUsers());
   const clock = clockSel();
   const reset = h('button', { class: 'btn btn-ghost btn-sm', type: 'button', onclick: async () => {
     if (await confirmDlg({ title: 'Namuna ma’lumotlar tiklansinmi?', text: 'Shu brauzerda kiritilgan sinov yozuvlari oʻchadi.', ok: 'Tiklash', danger: true })) { dialog.close(); api.demoReset(); location.hash = '#/'; }
   } }, 'Namuna ma’lumotlarni tiklash');
+  // Bosh holat: namuna yozuvlari yashiriladi, oʻchirilmaydi. Tarmoq: server javob bermagan holat koʻrinishi
+  const empty = h('input', { type: 'checkbox', checked: api.demoIsEmpty(), onchange: e => emptyMode(e.target.checked) });
+  const net = h('input', { type: 'checkbox', checked: !api.demoNetOk(), onchange: e => { api.demoNet(!e.target.checked); dialog.close(); } });
   const dialog = modal({ title: 'Rolni almashtirish', body: h('div', { class: 'form' },
-    roles, field('Davomatni tekshirish vaqti', clock), h('div', null, reset)),
+    roles, field('Davomatni tekshirish vaqti', clock),
+    h('label', { class: 'check' }, empty, h('span', null, 'Boʻsh holatni koʻrish', h('span', { class: 'small muted' }, '. Namuna yashiriladi, oʻchmaydi'))),
+    h('label', { class: 'check' }, net, 'Server javob bermayotgan holatni koʻrish'), h('div', null, reset)),
     actions: [h('button', { class: 'btn btn-primary', type: 'button', onclick: () => dialog.close() }, 'Yopish')] });
   roles.addEventListener('change', e => { if (e.target.id === 'demo-role') dialog.close(); });
 }

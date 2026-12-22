@@ -35,7 +35,7 @@ export default function people({ S, api }) {
     bar.set(shown.length, !!(q || fTtj));
     clear(list, shown.length ? dataTable('people', [{ h: 'F.I.Sh.', t: true, v: g => g.name }, { h: 'Lavozimi', v: posLabel }, me.ttj ? null : { h: 'Joyi', v: g => (g.ttj ? ttjName(g.ttj) : 'Universitet'), s: g => g.ttj || 0 }, { h: 'Email', v: g => g.email, w: false },
       { h: 'Holat', v: g => { const x = stOf(g); return h('span', { class: 'pill pill-' + x[1] }, x[0]); }, s: g => stOf(g)[0] }], shown, draw, { menu })
-      : h('div', { class: 'card' }, empty(q || fTtj ? 'Mos xodim topilmadi' : tab === 'active' ? 'Hali faol xodim yoʻq' : tab === 'waiting' ? 'Kutilayotgan kirish yoʻq' : 'Yopilgan kirish yoʻq')));
+      : h('div', { class: 'card' }, empty(q || fTtj ? 'Mos xodim topilmadi' : tab === 'active' ? 'Hali faol xodim yoʻq' : tab === 'waiting' ? 'Kutilayotgan kirish yoʻq' : 'Yopilgan kirish yoʻq', q || fTtj ? null : tab === 'active' ? 'Kirish berilgan va emailini tasdiqlagan xodim shu yerda chiqadi.' : null, tab === 'active' && !q && !fTtj ? h('button', { class: 'btn btn-primary', type: 'button', onclick: () => grantDlg(S, api) }, 'Yangi xodim') : null)));
   }
   const stop = api.watchGrants(l => { data = l; draw(); }, e => clear(list, failed(e)));
   return { el: h('div', { class: 'stack' }, pageHead(title, h('button', { class: 'btn btn-primary', type: 'button', onclick: () => grantDlg(S, api) }, 'Yangi xodim')), bar.el, tabs, list), stop };

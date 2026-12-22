@@ -28,7 +28,7 @@ function studentView({ S, api }) {
     api.gwatch('payments', [['uid', '==', u.uid]], l => { pays = l.sort((a, b) => b.date - a.date); draw(); }, e => clear(box, empty('Yuklab boʻlmadi', errMsg(e)))),
   ];
   function draw() {
-    if (!fees || !fees.total) return clear(box, empty('Toʻlov hali belgilanmagan'));
+    if (!fees || !fees.total) return clear(box, h('div', { class: 'card' }, empty('Toʻlov hali belgilanmagan', 'Tarbiyachi toʻlov miqdori va muddatini kiritgach, hisobingiz shu yerda chiqadi.')));
     const c = accountOf(fees, acc ? [acc] : [], pays, { rid: u.residentId, uid: u.uid });
     let left = c.paid; const sched = (fees.dues || []).slice().sort((x, y) => x.date - y.date).map(d => { const got = Math.min(left, d.amount); left -= got; return { ...d, got }; }), now = Date.now(), pend = pays.filter(p => p.status === 'pending');
     const lead = c.overdue ? ['Muddati oʻtgan toʻlov', c.overdue, 'red', c.next && `muddat: ${fmtDate(c.next.date)}`] : c.next ? ['Keyingi toʻlov', c.next.amount, null, `${fmtDate(c.next.date)} gacha`] : ['Toʻlov toʻliq qilingan', c.paid, 'green', ''];
@@ -36,7 +36,7 @@ function studentView({ S, api }) {
       pend.length ? h('p', { class: 'hint-line' }, `Kvitansiya tekshirilmoqda: ${pend.map(p => `${money(p.amount)}, ${fmtDate(p.date)}`).join('; ')}`) : null,
       h('section', { class: 'card' }, h('div', { class: 'card-h' }, h('h2', null, `Toʻlov jadvali, ${fees.year || ''}`), h('span', { class: 'updated' }, `${money(c.paid)} / ${money(c.due)}`)), h('div', { class: 'list' }, sched.map(d => h('div', { class: 'item rec' }, h('span', { class: 'rec-a' }, `${fmtDate(d.date)} gacha`), h('span', { class: 'rec-b' }, money(d.amount), d.got && d.got < d.amount ? h('span', { class: 'small muted' }, `, toʻlangani ${money(d.got)}`) : null), h('span', { class: 'rec-c' }, d.got >= d.amount ? pill('Toʻlangan', 'green') : d.date < now && c.overdue ? pill('Muddati oʻtgan', 'red') : pill('Kutilmoqda', 'gray'))))), c.discount ? h('p', { class: 'table-caption' }, `Imtiyoz: ${money(c.discount)}${acc?.discountNote ? ', ' + acc.discountNote : ''}`) : null),
       fees.requisites ? h('section', { class: 'card' }, h('div', { class: 'card-h' }, h('h2', null, 'Rekvizitlar'), h('button', { class: 'btn btn-ghost btn-sm', type: 'button', onclick: () => navigator.clipboard?.writeText(fees.requisites).then(() => toast('Nusxa olindi')).catch(() => toast('Nusxa olinmadi', 'bad')) }, 'Nusxa olish')), h('div', { class: 'card-b wrap-t' }, fees.requisites)) : null,
-      h('section', { class: 'card' }, h('div', { class: 'card-h' }, h('h2', null, 'Toʻlovlar tarixi')), pays.length ? h('div', { class: 'list' }, pays.map(p => h('div', { class: 'item rec' }, h('span', { class: 'rec-a' }, fmtDate(p.date)), h('span', { class: 'rec-b' }, money(p.amount), p.status === 'rejected' && p.rejectReason ? h('div', { class: 'small danger-t' }, p.rejectReason) : null), h('span', { class: 'rec-c' }, pillOf('receipt', p.status))))) : h('div', null, empty('Hali toʻlov yoʻq'))));
+      h('section', { class: 'card' }, h('div', { class: 'card-h' }, h('h2', null, 'Toʻlovlar tarixi')), pays.length ? h('div', { class: 'list' }, pays.map(p => h('div', { class: 'item rec' }, h('span', { class: 'rec-a' }, fmtDate(p.date)), h('span', { class: 'rec-b' }, money(p.amount), p.status === 'rejected' && p.rejectReason ? h('div', { class: 'small danger-t' }, p.rejectReason) : null), h('span', { class: 'rec-c' }, pillOf('receipt', p.status))))) : h('div', null, empty('Hali toʻlov yoʻq', 'Tasdiqlangan kvitansiya shu yerda chiqadi.'))));
   }
   function receiptDlg(c) {
     const amt = inp({ type: 'number', min: 1, value: c.remaining || '' }), dt = inp({ type: 'date', value: ymd(Date.now()) }), nt = area({ maxlength: 200, placeholder: 'Izoh (ixtiyoriy)' });
@@ -89,7 +89,7 @@ function adminView({ S, api, query = {} }) {
   }
   function draw() {
     drawBar();
-    if (!fees || !fees.total) return clear(box, null, tab === 'cfg' ? cfgView() : h('div', null, h('button', { class: 'btn btn-primary', type: 'button', onclick: () => { tab = 'cfg'; draw(); } }, 'Sozlamaga oʻtish')));
+    if (!fees || !fees.total) return clear(box, null, tab === 'cfg' ? cfgView() : h('div', { class: 'card' }, empty('Toʻlov miqdori belgilanmagan', 'Miqdor va muddat kiritilgach, talabalar hisobi shu yerda chiqadi.', h('button', { class: 'btn btn-primary', type: 'button', onclick: () => { tab = 'cfg'; draw(); } }, 'Toʻlovni sozlash'))));
     clear(box, tab === 'sum' ? sumView() : tab === 'rec' ? recView() : tab === 'cfg' ? cfgView() : expView());
   }
   function sumView() {
@@ -105,7 +105,7 @@ function adminView({ S, api, query = {} }) {
   }
   let listBox = h('div');
   function list(R) {
-    if (!R.length) return h('div', { class: 'card' }, task && residents.length ? taskDone(clearAll) : empty('Talaba topilmadi'));
+    if (!R.length) return h('div', { class: 'card' }, task && residents.length ? taskDone(clearAll) : residents.length ? empty('Talaba topilmadi') : empty('Hali talaba yoʻq', 'Talaba joylashtirilgach, toʻlov hisobi shu yerda chiqadi.'));
     const so = n => num(Math.round(n));
     return dataTable('pay', [{ h: 'F.I.Sh.', t: true, v: o => o.r.name }, { h: 'Xona', v: o => o.r.room, s: o => +o.r.room || o.r.room }, { h: 'Toʻlangan, soʻm', n: true, v: o => so(o.c.paid), s: o => o.c.paid }, { h: 'Qoldiq, soʻm', n: true, v: o => so(o.c.remaining), s: o => o.c.remaining }, { h: 'Muddati oʻtgan, soʻm', n: true, v: o => (o.c.overdue ? h('span', { class: 'danger-t' }, so(o.c.overdue)) : '—'), s: o => o.c.overdue || 0 }, { h: 'Holat', v: o => pillOf('pay', o.c.color), s: o => PAY_ST[o.c.color] }],
       R, () => clear(listBox, list(rows())), { onRow: o => studentDlg(o.r), menu: o => [['Toʻlov qoʻshish', () => addPay(o.r)], ['Imtiyoz yoki chegirma', () => discDlg(o.r)], ['Talaba sahifasi', '#/student/' + encodeURIComponent(o.r.id) + '?t=pay']] });
@@ -151,7 +151,7 @@ function adminView({ S, api, query = {} }) {
     return pend.length ? h('div', { class: 'stack' }, pend.map(p => h('section', { class: 'card card-b stack' },
       h('div', { class: 'row between' }, h('b', null, `${p.name}, ${p.room}-xona`), h('b', null, money(p.amount))), h('div', { class: 'small muted' }, `${fmtDate(p.date)}${p.note ? ', ' + p.note : ''}`),
       p.receipt?.startsWith('data:image') ? h('img', { class: 'doc-img', src: p.receipt, alt: 'Kvitansiya', onclick: () => showReceipt(p) }) : p.receipt ? h('button', { class: 'btn btn-ghost btn-sm', type: 'button', onclick: () => showReceipt(p) }, icon('file'), 'PDF kvitansiya') : null,
-      h('div', { class: 'row' }, h('button', { class: 'btn btn-ok btn-sm', type: 'button', onclick: e => busy(e.currentTarget, () => decide(p, true)).then(() => toast('Tasdiqlandi')) }, icon('check'), 'Tasdiqlash'), h('button', { class: 'btn btn-danger btn-sm', type: 'button', onclick: () => reject(p) }, 'Rad etish'))))) : h('div', { class: 'card' }, task ? taskDone(() => { tab = 'sum'; clearAll(); }) : empty('Tekshiriladigan kvitansiya yoʻq'));
+      h('div', { class: 'row' }, h('button', { class: 'btn btn-ok btn-sm', type: 'button', onclick: e => busy(e.currentTarget, () => decide(p, true)).then(() => toast('Tasdiqlandi')) }, icon('check'), 'Tasdiqlash'), h('button', { class: 'btn btn-danger btn-sm', type: 'button', onclick: () => reject(p) }, 'Rad etish'))))) : h('div', { class: 'card' }, task ? taskDone(() => { tab = 'sum'; clearAll(); }) : empty('Tekshiriladigan kvitansiya yoʻq', 'Talaba kvitansiya yuklaganda shu yerda chiqadi.'));
   }
   async function decide(p, ok, why = '') {
     await api.gupdate('payments', p.id, ok ? { status: 'confirmed', confirmedAt: api.NOW, by: S.user.uid } : { status: 'rejected', rejectReason: why, by: S.user.uid });

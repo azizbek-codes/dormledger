@@ -12,7 +12,7 @@ export default function contacts({ S, api }) {
   const stop = api.watchDirectory(list => {
     const mine = list.filter(x => !x.floor || u.role !== 'student' || x.floor === u.floor);
     clear(box, mine.length ? h('div', { class: 'record-list' }, mine.map(x => person(x, u.role))) :
-      empty('Mas’ul xodimlar roʻyxati hozircha boʻsh'));
+      empty('Aloqa roʻyxati hali kiritilmagan', 'Tarbiyachi mas’ullarni kiritganda shu yerda chiqadi.'));
   }, e => clear(box, failed(e)));
   const emergency = sosCard(S);
   const el = h('div', { class: 'stack' },

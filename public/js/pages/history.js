@@ -33,7 +33,7 @@ export default function history({ S, api }) {
     return h('div', { class: 'stack' }, h('div', { class: 'filters' }, sel([['', 'Barcha boʻlimlar'], ...areas.map(a => [a, a])], area, { onchange: e => { area = e.target.value; draw(); } })),
       rows.length ? rows.map(x => h('section', { class: 'card card-b row between' },
         h('div', null, h('b', null, x.label), h('div', { class: 'small muted' }, `${x.area}, ${x.byName || ''}, ${fmtDT(x.at)}`), x.reason ? h('div', { class: 'small' }, 'Sabab: ', x.reason) : null, x.reverted ? pill('ortga qaytarilgan', 'gray') : null),
-        h('div', { class: 'row' }, h('button', { class: 'btn btn-ghost btn-sm', type: 'button', onclick: () => detail(x) }, 'Farqi'), !x.reverted ? h('button', { class: 'btn btn-ghost btn-sm', type: 'button', onclick: () => revert(x) }, icon('undo'), 'Ortga') : null))) : empty('Hali oʻzgarish yozilmagan'));
+        h('div', { class: 'row' }, h('button', { class: 'btn btn-ghost btn-sm', type: 'button', onclick: () => detail(x) }, 'Farqi'), !x.reverted ? h('button', { class: 'btn btn-ghost btn-sm', type: 'button', onclick: () => revert(x) }, icon('undo'), 'Ortga') : null))) : empty('Hali oʻzgarish yozilmagan', 'Sozlama, xona yoki jihoz oʻzgartirilganda kim va qachon qilgani shu yerda qoladi.'));
   }
   // Oldin/keyin: ichki kalit va kodlar oʻzbekcha nomga oʻgiriladi, katta roʻyxatlar soni bilan koʻrsatiladi
   const val = (k, v) => v == null || v === '' ? '—' : typeof v === 'boolean' ? (v ? 'ha' : 'yoʻq') : Array.isArray(v) ? `${v.length} ta` : typeof v === 'object' ? `${Object.keys(v).length} ta` : k === 'state' ? INV_STATE[v] || STATES[v] || v : ['date', 'deadline', 'at', 'acquired'].includes(k) && +v > 1e11 ? fmtDT(+v) : k === 'status' ? ST_ALL[v] || v : String(v);

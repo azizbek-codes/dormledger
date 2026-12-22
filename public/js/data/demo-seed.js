@@ -53,7 +53,7 @@ const REQ_TEXT = {
   idea: [['Kutubxona burchagi kerak', 'Qavat zaliga kitob javoni qoʻyilsa yaxshi boʻlardi.'], ['Velosiped uchun joy', 'Hovliga velosiped qoʻyadigan joy kerak.']],
   other: [['Deraza yopilmaydi', 'Derazaning ilgagi singan, sovuq kiryapti.']],
 };
-const DONE_TEXT = { elec: 'Almashtirildi, tekshirib koʻrildi.', tech: 'Ta’mirlandi, ishlayapti.', clean: 'Tozalandi.', noise: 'Xona bilan gaplashildi, ogohlantirildi.', internet: 'Router qayta sozlandi.', idea: 'Taklif koʻrib chiqildi va rejaga kiritildi.' };
+const DONE_TEXT = { usta: 'Tuzatildi, tekshirib koʻrildi.', elec: 'Almashtirildi, tekshirib koʻrildi.', tech: 'Ta’mirlandi, ishlayapti.', clean: 'Tozalandi.', noise: 'Xona bilan gaplashildi, ogohlantirildi.', internet: 'Router qayta sozlandi.', idea: 'Taklif koʻrib chiqildi va rejaga kiritildi.' };
 
 export function emptyStore(pub) {
   return { counter: 0, g: {}, residents: {}, att: {}, attLog: {}, directory: [], attCfg: { ...ATT_DEFAULT }, system: { mode: 'normal' },
@@ -114,6 +114,7 @@ function seedTtj(n, now, grants) {
     [P + 'guard']: U(nm(k0 + 7), 'guard', `qorovul${n}@demo.uz`, { title: 'Qorovul', grantedBy: P + 'bino' }),
   };
   for (let f = 1; f <= F; f++) users[P + 'l' + f] = U(nm(k0 + 8 + f, girls(f)), 'leader', `sardor${n}.${f}@demo.uz`, { floor: f, grantedBy: P + 'admin' });
+  users[P + 'usta'] = U(nm(k0 + 9 + F), 'tech', `usta${n}@demo.uz`, { title: 'Usta', routeApplied: true, grantedBy: P + 'bino' });
   // Ruxsatlar (grants) — kim kimni qoʻshgan
   for (const [id, u] of Object.entries(users)) {
     const by = u.grantedBy, byU = users[by];
@@ -135,6 +136,8 @@ function seedTtj(n, now, grants) {
       const byT = hash(id + ':by') % 5 === 0, day = h0 < 65 ? -4 + h0 % 10 : h0 < 80 ? -7 + h0 % 3 : 6 + h0 % 14, added = timeOn(Math.min(Y0 + day * DAY, now - DAY), id + 'add', now, 9, 18);
       residents[id] = { name: nm(k * 3 + n, female), patronymic: '', phone: `+998 00 2${n}${pad(k + 1, 5).replace(/(.)(..)(..)/, '$1 $2 $3')}`, floor: f, room, uid: null, status: 'active',
         addedBy: byT ? P + 'admin' : 'hemis', addedByName: byT ? users[P + 'admin'].name : 'HEMIS', addedAt: added, updatedAt: added,
+        // Face ID: faqat «kiritilgan / kiritilmagan». Surat yoki yuz shabloni bu saytda hech qayerda saqlanmaydi
+        face: !(hash(id + ':never') % 60 === 1 || hash(id + ':face') % 40 === 0),
         hemisId, paid: true, hemis: { faculty: fac, course, group: `${fac.slice(0, 2).toUpperCase()}-${course}${pad((k % 12) + 1, 2)}`, form: 'Kunduzgi', basis: k % 3 ? 'Kontrakt' : 'Grant', order: `Yoʻllanma №${n}${pad(k + 1, 4)}` } };
     }
   }
@@ -148,7 +151,7 @@ function seedTtj(n, now, grants) {
     if (s === 's1' || s === 's3') x.hemis = { ...x.hemis, faculty: FACULTIES[0], group: `AT-${x.hemis.course}01` };
     if (s === 's2' || s === 's4') x.hemis = { ...x.hemis, faculty: FACULTIES[1], group: `IQ-${x.hemis.course}02` };
     users[P + s] = { name: x.name, email: '', role: 'student', status: 'active', floor: x.floor, room: x.room, ttj: n, residentId: rk, hemisId: x.hemisId, hemis: x.hemis, phone: x.phone, createdAt: x.addedAt + 2 * DAY, lastRequestAt: 0, lastSeenAt: now - (30 + hash(P + s) % 500) * MIN };
-    x.uid = P + s;
+    x.uid = P + s; x.face = !(n === 2 && s === 's3'); // namuna: 2-TTJdagi bitta talaba hali kiritmagan
   }
   // Talabalarning taxminan toʻrtdan uchi saytda roʻyxatdan oʻtgan
   const freeRes = Object.entries(residents).filter(([, x]) => !x.uid).sort(([a], [b]) => hash(a + ':reg') - hash(b + ':reg'));
@@ -160,7 +163,7 @@ function seedTtj(n, now, grants) {
 
   // Yoʻnaltirish va xodimlar xaritasi
   const routing = {};
-  for (const c of CATS) routing[c.id] = c.route === 'tech' ? (['electric'].includes(c.id) ? [P + 'elec'] : [P + 'tech']) : c.route === 'cleaner' ? [P + 'clean'] : c.route === '@floor' ? ['@floor'] : [];
+  for (const c of CATS) routing[c.id] = c.route === 'tech' ? [P + (c.id === 'electric' ? 'elec' : ['doors', 'furniture'].includes(c.id) ? 'usta' : 'tech')] : c.route === 'cleaner' ? [P + 'clean'] : c.route === '@floor' ? ['@floor'] : [];
   const staffIds = Object.keys(users).filter(id => users[id].role !== 'student');
   st.staff = {
     routing, admins: [P + 'admin'], binobons: [P + 'bino'],
@@ -192,15 +195,15 @@ function seedTtj(n, now, grants) {
   const ELEC = ['Xonada chiroq yonmayapti', 'Rozetka ishlamayapti', 'Koridorda yorugʻlik yoʻq', 'Avtomat tez-tez oʻchib qolyapti'];
   R('s3', { category: 'heating', title: 'Batareya sovuq', desc: 'Xonadagi batareya ikki kundan beri isimayapti.', ...as('tech'), status: 'done', accepted: true, createdAt: ago(240), acceptedAt: ago(238), startedAt: ago(220), doneAt: ago(200) },
     [['created', ago(240), 's3'], ['accept', ago(238), 'tech'], ['start', ago(220), 'tech'], ['done', ago(200), 'tech', 'Batareyadagi havo chiqarildi, endi isiyapti.']]);
-  R('s1', { category: 'furniture', title: 'Shkaf eshigi chiqib ketgan', desc: 'Kiyim shkafining chap eshigi ilgagidan chiqib ketgan.', ...as('tech'), status: 'done', accepted: true, createdAt: ago(76), acceptedAt: ago(70), startedAt: ago(52), doneAt: ago(48) },
-    [['created', ago(76), 's1'], ['accept', ago(70), 'tech'], ['start', ago(52), 'tech'], ['done', ago(48), 'tech', 'Ilgak almashtirildi.']]);
+  R('s1', { category: 'furniture', title: 'Shkaf eshigi chiqib ketgan', desc: 'Kiyim shkafining chap eshigi ilgagidan chiqib ketgan.', ...as('usta'), status: 'done', accepted: true, createdAt: ago(76), acceptedAt: ago(70), startedAt: ago(52), doneAt: ago(48) },
+    [['created', ago(76), 's1'], ['accept', ago(70), 'usta'], ['start', ago(52), 'usta'], ['done', ago(48), 'usta', 'Ilgak almashtirildi.']]);
   const rWater = R('s2', { category: 'water', title: pick(WATER), desc: 'Ikkinchi qavat dushxonasida ertalabdan beri faqat sovuq suv.', placeType: 'area', place: 'bath', ...as('tech'), status: 'queued', createdAt: ago(30 + sh) },
     [['created', ago(30 + sh), 's2']]);
   const wifiAt = n % 3 === 0 ? 88 + sh : 20 + sh; // ba’zi TTJlarda muddati oʻtgan
   R('s4', { category: 'internet', title: 'Wi‑Fi 4-qavatda juda sekin', desc: 'Kechqurun sahifalar ochilmaydi, video umuman yuklanmaydi.', createdAt: ago(wifiAt) },
     [['created', ago(wifiAt), 's4']]);
   if (n === 3) for (const [c, t, h0] of [['heating', 'Butun 2-qavatda isitish ishlamayapti', 110], ['water', 'Yertoʻlada quvur yorilgan', 99], ['doors', 'Kirish eshigi qulfi buzilgan', 91]])
-    R('s2', { category: c, title: t, desc: 'Kecha kechqurundan beri davom etmoqda.', urgency: 'normal', ...as('tech'), status: 'queued', accepted: true, createdAt: ago(h0), acceptedAt: ago(h0 - 2) }, [['created', ago(h0), 's2'], ['accept', ago(h0 - 2), 'tech']]);
+    R('s2', { category: c, title: t, desc: 'Kecha kechqurundan beri davom etmoqda.', urgency: 'normal', ...as(c === 'doors' ? 'usta' : 'tech'), status: 'queued', accepted: true, createdAt: ago(h0), acceptedAt: ago(h0 - 2) }, [['created', ago(h0), 's2'], ['accept', ago(h0 - 2), c === 'doors' ? 'usta' : 'tech']]);
   R('s2', { category: 'noise', title: 'Kechasi qoʻshni xonada shovqin', desc: 'Soat 00:00 dan keyin ham baland musiqa.', ...as('l2'), status: 'queued', accepted: true, createdAt: ago(14), acceptedAt: ago(12) },
     [['created', ago(14), 's2'], ['accept', ago(12), 'l2'], ['comment', ago(11.5), 'l2', 'Bugun kechqurun xona bilan gaplashaman.']]);
   const rElec = R('s1', { category: 'electric', title: pick(ELEC), desc: 'Shiftdagi asosiy chiroq oʻchib qoldi, kalit ishlayapti.', urgency: 'urgent', ...as('elec'), status: 'progress', accepted: true, createdAt: ago(5), acceptedAt: ago(4), startedAt: ago(1) },
@@ -222,7 +225,7 @@ function seedTtj(n, now, grants) {
     for (let i = 0; i < cnt; i++) {
       const H = k => hash(`${rk}:${i}:${k}`), cat = CN[H('cat') % CN.length], [title, desc, area] = REQ_TEXT[cat][H('txt') % REQ_TEXT[cat].length];
       const span = Math.max(2 * DAY, now - x.addedAt - 2 * DAY), t0 = now - 40 * MIN - H('when') % 1e6 / 1e6 * span, age = (now - t0) / DAY;
-      const w = { electric: 'elec', water: 'tech', heating: 'tech', doors: 'tech', furniture: 'tech', sanitary: 'tech', cleaning: 'clean', kitchen: 'clean', noise: 'l' + x.floor }[cat] || 'admin';
+      const w = { electric: 'elec', water: 'tech', heating: 'tech', doors: 'usta', furniture: 'usta', sanitary: 'tech', cleaning: 'clean', kitchen: 'clean', noise: 'l' + x.floor }[cat] || 'admin';
       const urg = ['low', 'normal', 'normal', 'normal', 'urgent'][H('urg') % 5], roll = H('roll') % 1000 / 1000;
       const done = age > 21 || roll < (age > 9 ? Math.min(0.97, doneRate + 0.25) : age > 1 ? doneRate : 0.2), step = done ? 3 : age < 0.2 ? 0 : H('st') % 3;
       const T = h => Math.round(human(Math.min(t0 + h * HOUR, now - 5 * MIN), now)), tc = T(0), ta = T(1 + H('a') % 9), ts = T(10 + H('s') % 14), td = T(25 + H('d') % 60);
@@ -280,7 +283,7 @@ function seedTtj(n, now, grants) {
   let tel = 0; const phoneOf = {};
   const dir = (id, title, duties, cat = '', floor = 0) => ({ id: 'd_' + id, name: users[P + id].name, title, duties, phone: (phoneOf[id] = `+998 00 10${n} 00 ${pad(++tel, 2)}`), telegram: '', hours: '', cat, floor, photo: '' });
   const directory = [dir('admin', 'Tarbiyachi', 'Talabalar, davomat, tartib', 'other'), dir('bino', 'Binobon', 'Bino, texnik ishlar va ishchilar', 'other'),
-    dir('tech', 'Santexnik', 'Suv, isitish, sanuzel', 'water'), dir('elec', 'Elektrik', 'Elektr, chiroq, rozetka', 'electric'), dir('clean', 'Farrosh', 'Koridor, oshxona, umumiy joylar', 'cleaning'),
+    dir('tech', 'Santexnik', 'Suv, isitish, sanuzel', 'water'), dir('elec', 'Elektrik', 'Elektr, chiroq, rozetka', 'electric'), dir('usta', 'Usta', 'Eshik, deraza, mebel', 'doors'), dir('clean', 'Farrosh', 'Koridor, oshxona, umumiy joylar', 'cleaning'),
     dir('guard', 'Qorovul', 'Kirish-chiqish, xavfsizlik'),
     ...Array.from({ length: F }, (_, i) => dir('l' + (i + 1), `${i + 1}-qavat sardori`, 'Qavatdagi tartib, davomat, shovqin', 'noise', i + 1))];
 
@@ -339,6 +342,7 @@ function seedLeaves(univ, ttj, now) {
     const dean = Object.values(univ.users).find(x => x.role === 'dean' && x.faculty === u.hemis.faculty), D0 = now - (12 + q * 17 + hash(uid) % 6) * DAY;
     const from = timeOn(D0, uid + 'a', now, 13, 18), to = dayBase(tkDate(D0 + (2 + hash(uid) % 2) * DAY)) + 20 * HOUR, out = from + (hash(uid + 'o') % 90) * MIN, back = to - (30 + hash(uid + 'b') % 120) * MIN, sent = timeOn(from - 2 * DAY, uid + 'c', now, 9, 15), dec = sent + (70 + hash(uid) % 200) * MIN;
     if (from < st.residents[u.residentId].addedAt + 3 * DAY) return;
+    st.residents[u.residentId].face = true;
     univ.leaves['L' + (++i)] = { uid, st: k, ttj: +k, rid: u.residentId, name: u.name, faculty: u.hemis.faculty, group: u.hemis.group, course: u.hemis.course, room: u.room, floor: u.floor, from, to, purpose: ['Uyga ketish', 'Oilaviy tadbir', 'Davolanish'][hash(uid) % 3], phone: u.phone, parentPhone: u.phone.replace('+998 00 2', '+998 00 3'),
       text: `${u.name}: TTJdan vaqtincha ketishga ruxsat soʻrayman.`, status: 'approved', deanUid: '', deanName: dean?.name || 'Fakultet dekani', deanNote: '', createdAt: sent, decidedAt: dec, gate: true, exitAt: out, returnedAt: back,
       history: [{ at: sent, by: u.name, text: 'Ariza yuborildi' }, { at: dec, by: dean?.name || 'Fakultet dekani', text: 'Tasdiqlandi' }, { at: out, by: 'Turniket', text: 'Chiqish qayd etildi' }, { at: back, by: 'Turniket', text: 'Kirish qayd etildi, ariza yopildi' }] };

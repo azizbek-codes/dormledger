@@ -5,7 +5,7 @@ import { money } from './kit.js';
 import { date as fmtDate, dateTime } from '../core/fmt.js';
 import { icon } from '../core/icons.js';
 import { loading, empty, failed, reqItem, card, setTitle, pageHead, statRow } from '../core/ui.js';
-import { OPEN, isOverdue, todayStart, isActiveReq, accountOf, DAY, can, reqNo, dutyDate, dayBase, floorsOf, hm, attWindows } from '../data/model.js';
+import { OPEN, isOverdue, todayStart, reqGroup, checkBy, accountOf, DAY, can, reqNo, dutyDate, dayBase, floorsOf, hm, attWindows } from '../data/model.js';
 import { tasks } from './requests.js';
 import dashboard from './admin-home.js';
 import confidential from './confidential.js';
@@ -49,6 +49,7 @@ function contactsBox(S) {
 
 // Talaba uchun «Nima qilishim kerak»: muddati bor ishlar tepada. Hech narsa boʻlmasa, blok bitta qatordan iborat.
 function studentTodo({ S, api }, box) {
+  let noFace = false; try { noFace = !!api.myGate?.().noFace; } catch { }
   const u = S.user, d = { reqs: null, leaves: null, fees: null, acc: null, pays: null };
   const draw = () => {
     if (!d.reqs || !d.leaves) return; const now = Date.now(), l = [];
@@ -56,7 +57,9 @@ function studentTodo({ S, api }, box) {
       if (c.overdue) l.push(wait ? [3, `Kvitansiyangiz tekshirilmoqda`, `muddati oʻtgan toʻlov ${money(c.overdue)}`, '#/payments', ['Kutilmoqda', 'gray']] : [1, `Toʻlov muddati oʻtgan: ${money(c.overdue)}`, c.next ? `muddat ${fmtDate(c.next.date)} edi` : '', '#/payments', ['Darhol', 'red']]);
       else if (c.next && c.next.date - now < 14 * DAY) l.push([2, `Keyingi toʻlov: ${money(c.next.amount)}`, `${fmtDate(c.next.date)} gacha`, '#/payments', ['Yaqinda', 'amber']]); }
     for (const x of d.leaves) { if (isLate(x, now)) l.push([0, 'TTJga qaytish muddati oʻtdi', `muddat ${dateTime(x.to)} edi`, '#/leaves', ['Darhol', 'red']]); else if (isOut(x, now)) l.push([1, `TTJga qaytish: ${dateTime(x.to)} gacha`, x.purpose, '#/leaves', ['Muddat', 'amber']]); else if (x.status === 'info') l.push([1, 'Dekan arizangizni tuzatishga qaytardi', x.deanNote || '', '#/leaves', ['Tuzatish', 'amber']]); }
-    for (const r of d.reqs) if (can(u, 'confirm', r)) l.push([2, `Ish bajarildi, tasdiqlang: ${r.title}`, reqNo(r), '#/r/' + r.id, ['Tasdiqlash', 'amber']]);
+    // Face ID: qayerda oʻtkazilishini tarbiyachi sozlamada yozadi (S.pub.facePlace); yozilmagan boʻlsa — kimdan soʻrash
+    if (noFace) l.push([1, 'Face ID roʻyxatdan oʻtkazilmagan', S.pub?.facePlace ? `Qayerda: ${S.pub.facePlace}` : 'Joyi va vaqtini tarbiyachidan soʻrang', '#/contacts', ['Kiritish', 'amber']]);
+    for (const r of d.reqs) if (can(u, 'confirm', r)) l.push([2, `Ish bajarildi, tasdiqlang: ${r.title}`, `${reqNo(r)}, javob ${dateTime(checkBy(r))} gacha`, '#/r/' + r.id, ['Tasdiqlash', 'amber']]);
     l.sort((a, b) => a[0] - b[0]);
     clear(box, l.length ? h('div', { class: 'today-list' }, l.map(([, t, sub, href, p]) => h('div', { class: 'today-i' }, h('a', { class: 'today-t', href }, h('b', null, t), sub ? h('span', { class: 'small muted' }, sub) : null), h('span', { class: 'pill pill-' + p[1] }, p[0])))) : h('p', { class: 'muted card-b' }, 'Hozir bajariladigan ish yoʻq'));
   };
@@ -69,13 +72,14 @@ function studentHome(ctx) {
   const { S, api } = ctx;
   const u = S.user;
   setTitle('Bosh sahifa');
-  const active = h('div', null, loading(3));
+  const active = h('section', { class: 'card' }, loading(3));
   const todoBox = h('div', null, loading(2)), todo = studentTodo(ctx, todoBox);
-  const stop = api.watchRequests({ scope: 'mine', max: 30 }, list => {
+  const stop = api.watchRequests({ scope: 'mine', max: 500 }, list => {
     todo.reqs(list);
-    const open = list.filter(isActiveReq);
-    clear(active, open.length ? h('div', { class: 'list' }, open.slice(0, 6).map(r => reqItem(r)))
-      : empty('Faol murojaatingiz yoʻq', null));
+    const open = list.filter(r => reqGroup(r) === 'open'), more = open.length - 6;
+    clear(active, h('div', { class: 'card-h' }, h('h2', null, `Faol murojaatlarim (${open.length})`), list.length ? h('a', { href: '#/requests?tab=all' }, `Barcha murojaatlar (${list.length})`) : null),
+      open.length ? h('div', { class: 'list' }, open.slice(0, 6).map(r => reqItem(r))) : empty('Faol murojaatingiz yoʻq', list.length ? null : 'Yuborgan murojaatingiz va uning holati shu yerda koʻrinadi.'),
+      more > 0 ? h('div', { class: 'table-caption' }, h('a', { href: '#/requests' }, `Yana ${more} ta faol murojaat`)) : null);
   }, e => clear(active, failed(e)));
 
   const el = h('div', { class: 'grid-2' },
@@ -88,7 +92,7 @@ function studentHome(ctx) {
           h('a', { class: 'btn btn-ghost', href: '#/leaves' }, 'Ariza yozish'))),
       card('Nima qilishim kerak', null, todoBox),
       studentGateCard(api),
-      card('Faol murojaatlarim', h('a', { href: '#/requests' }, 'Barchasi'), active)),
+      active),
     h('div', { class: 'stack' }, sosCard(S)));
   return { el, stop: () => { stop(); todo.stop(); } };
 }
@@ -114,7 +118,7 @@ function leaderHome(ctx) {
     const open = list.filter(r => OPEN.includes(r.status));
     const lt = open.filter(r => isOverdue(r)).length;
     clear(kpis, statRow([['Faol murojaatlar', open.length, { href: '#/requests' }], ['Muddati oʻtgan', lt, { href: '#/requests', tone: lt ? 'red' : null }], ['Bugun kelgan', list.filter(r => r.createdAt > todayStart()).length, { href: '#/requests?tab=all' }]]));
-    clear(recent, list.length ? h('div', { class: 'list' }, list.slice(0, 8).map(r => reqItem(r, { showAuthor: true }))) : empty('Hozircha murojaat yoʻq'));
+    clear(recent, list.length ? h('div', { class: 'list' }, list.slice(0, 8).map(r => reqItem(r, { showAuthor: true }))) : empty('Hali murojaat yoʻq', 'Talaba yuborganda shu yerda koʻrinadi.'));
   }, e => clear(recent, failed(e))));
   const el = h('div', { class: 'stack' },
     pageHead(u.floor ? `${u.floor}-qavat` : 'Barcha qavatlar'),

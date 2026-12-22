@@ -52,7 +52,7 @@ export default function chain(ctx) {
           return h('tr', null, h('td', null, r ? h('button', { class: 'record-link', type: 'button', onclick: () => show1(r) }, ttjName(n)) : h('b', null, ttjName(n))), h('td', null, h('span', { class: 'pill pill-' + c }, t)), h('td', null, r ? `${d2(r.from)}–${d2(r.to)}` : '—'), h('td', null, r ? fmtDT(r.updatedAt) : '—'), h('td', null, !r ? '—' : miss ? `Boʻsh: ${miss}` : 'Toʻliq')); }))))));
     }
     const l = data.filter(groups[tab]);
-    clear(body, l.length ? h('div', { class: 'record-list' }, l.map(card)) : h('div', { class: 'card' }, empty(tab === 'queue' ? (role === 'admin' ? 'Tuzatiladigan hisobot yoʻq' : 'Tekshiriladigan hisobot yoʻq') : 'Hisobot yoʻq')));
+    clear(body, l.length ? h('div', { class: 'record-list' }, l.map(card)) : h('div', { class: 'card' }, empty(tab === 'queue' ? (role === 'admin' ? 'Tuzatiladigan hisobot yoʻq' : 'Tekshiriladigan hisobot yoʻq') : 'Hisobot yoʻq', data.length ? null : { admin: 'Yuborgan hisobotingiz va uning bosqichi shu yerda turadi.', prorector: 'Admin tasdiqlagan hisobot shu yerda chiqadi.' }[role] || 'Tarbiyachi hisobot yuborganda shu yerda chiqadi.', role === 'admin' && !data.length ? h('button', { class: 'btn btn-primary', type: 'button', onclick: () => newDlg() }, 'Yangi hisobot') : null)));
     if (openId) { const el = body.querySelector(`[data-rep="${CSS.escape(openId)}"]`); if (el) { openId = ''; requestAnimationFrame(() => el.scrollIntoView({ block: 'start' })); } }
   }
   // Jadvaldan bitta hisobotni ochish

@@ -31,14 +31,15 @@ function general({ S, api }) {
   const p = S.pub;
   const name = h('input', { class: 'input', value: p.dormName || '', maxlength: 80, placeholder: 'Masalan: 3-son talabalar turar joyi' });
   const canUni = !!S.user.superAs, uni = h('input', { class: 'input', value: p.university || '', maxlength: 120 });
+  const face = h('input', { class: 'input', value: p.facePlace || '', maxlength: 120, placeholder: 'Masalan: 1-qavat, navbatchi xonasi, 9:00–17:00' });
   // Qavat, xona va oʻrin bitta joyda boshqariladi: «Xonalar va bandlik». Bu yerda faqat hozirgi holat koʻrinadi.
   const reg = roomReg() || defaultRooms(p), beds = reg.rooms.reduce((s, r) => s + availableCapacity(r), 0);
   const btn = h('button', { class: 'btn btn-primary', type: 'button' }, 'Saqlash');
   btn.onclick = async () => {
     if (name.value.trim().length < 2) return toast('TTJ nomini yozing.', 'bad');
-    try { await busy(btn, () => api.savePublic({ dormName: name.value.trim(), ...(canUni ? { university: uni.value.trim() } : {}) })); toast('Saqlandi'); } catch { }
+    try { await busy(btn, () => api.savePublic({ dormName: name.value.trim(), facePlace: face.value.trim(), ...(canUni ? { university: uni.value.trim() } : {}) })); toast('Saqlandi'); } catch { }
   };
-  return h('section', { class: 'card card-b form narrow' }, field('TTJ nomi', name), canUni ? field('Universitet', uni) : null,
+  return h('section', { class: 'card card-b form narrow' }, field('TTJ nomi', name), canUni ? field('Universitet', uni) : null, field('Face ID qayerda oʻtkaziladi (talabaga koʻrinadi)', face),
     h('dl', { class: 'kv' }, [...(canUni ? [] : [['Universitet', p.university || '—']]), ['Qavatlar', reg.floors.length], ['Xonalar', reg.rooms.length], ['Oʻrinlar', beds]].map(([k, v]) => [h('dt', null, k), h('dd', null, v)])),
     h('div', { class: 'row' }, btn, h('a', { class: 'btn btn-ghost', href: '#/rooms' }, 'Qavat va xonalarni oʻzgartirish')));
 }
@@ -272,7 +273,7 @@ function closeWizard(api) {
         h('li', null, 'Faol murojaatlar jarayoni toʻxtaydi.'), h('li', null, 'Platformadagi barcha xizmatlar yakunlanadi.'),
         h('li', null, 'Ma’lumotlar keyinchalik oʻchirilsa, ularni qayta tiklash imkonsiz boʻlishi mumkin.'))],
       2: [h('b', null, '2/5. Rostdan ham yopmoqchimisiz?'), h('label', { class: 'check' }, sure, 'Ha, platformani butunlay yopmoqchiman. Vaqtinchalik toʻxtatish menga yetmaydi.')],
-      3: [h('b', null, '3/5. Zaxira nusxa'), note('warn', 'alert', 'Yopishdan oldin Davomat va Murojaatlar boʻlimidan CSV eksport qiling yoki loyiha egasidan Firestore eksportini soʻrang. Yopilgandan keyin ham tarbiyachi ma’lumotlarni oʻqiy oladi, lekin oʻzgartira olmaydi.'),
+      3: [h('b', null, '3/5. Zaxira nusxa'), note('warn', 'alert', 'Yopishdan oldin Davomat va Murojaatlar boʻlimidan CSV eksport qiling yoki superadmindan zaxira nusxasini soʻrang. Yopilgandan keyin ham tarbiyachi ma’lumotlarni oʻqiy oladi, lekin oʻzgartira olmaydi.'),
         h('label', { class: 'check' }, saved, 'Zaxira nusxa haqida ogohlantirishni oʻqidim.')],
       4: [h('b', null, '4/5. Tasdiqlash matnini qoʻlda yozing'), h('p', { class: 'small mono' }, PHRASE), phrase],
       5: [h('b', null, '5/5. Parolingiz bilan tasdiqlang'), field('Parol', pass),

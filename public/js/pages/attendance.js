@@ -106,6 +106,7 @@ function marker(ctx, { date, floor, mode, onBack }) {
 
   function draw() {
     if (!residents) return clear(listBox, loading(5));
+    if (!rooms().length) { clear(roomsBox); clear(bar); drawHead(); return clear(listBox, h('div', { class: 'card' }, empty('Bu qavatda xona yoʻq', 'Tarbiyachi xona va talabalarni kiritgach, davomat shu yerda belgilanadi.'))); }
     if (!room) room = rooms().find(r => { const i = roomInfo(r); return i.n && i.marked < i.n; }) || rooms()[0];
     drawHead(); drawRooms(); drawList(); drawBar();
   }
@@ -157,6 +158,8 @@ function marker(ctx, { date, floor, mode, onBack }) {
         mode === 'admin' ? h('button', { type: 'button', class: 'att-e', 'aria-pressed': String(m === 'e'), 'aria-label': 'Uzrli sabab', title: 'Uzrli', onclick: () => set('e') }, 'Uzrli') : null),
       noteIn);
   }
+  // Qoʻshib boʻlmasa — sababi. Toʻla yoki yopiq xonada tugma oʻchiq turadi
+  const noRoom = (r, n) => { const x = regRoom(r); return x?.type && x.type !== 'live' ? 'Yashash xonasi emas' : x?.state && x.state !== 'ok' ? 'Xona yopiq yoki ta’mirda' : n >= capOf(S.pub, r) ? `Xona toʻla: ${n} / ${capOf(S.pub, r)}` : ''; };
   function drawList() {
     if (!residents) return;
     const list = q ? residents.filter(x => x.name.toLowerCase().includes(q) || x.room.includes(q)) : inRoom(room);
@@ -167,8 +170,8 @@ function marker(ctx, { date, floor, mode, onBack }) {
         !q ? h('div', { class: 'row' },
           h('button', { class: 'icon-btn', type: 'button', 'aria-label': 'Oldingi xona', disabled: i <= 0, onclick: () => go(-1) }, icon('left')),
           h('button', { class: 'icon-btn', type: 'button', 'aria-label': 'Keyingi xona', disabled: i >= rooms().length - 1, onclick: () => go(1) }, icon('right'))) : null),
-      list.length ? h('div', { class: 'att-list' }, list.map(row)) : empty(q ? 'Topilmadi' : 'Bu xonada talaba yoʻq', q ? null : 'Yashovchi boʻlsa, pastdagi tugma bilan qoʻshing.'),
-      !q && mode !== 'view' && list.length < capOf(S.pub, room) ? h('div', { class: 'card-b' }, h('button', { class: 'btn btn-ghost btn-sm', type: 'button', onclick: () => addDlg(ctx, floor, room) }, icon('plus'), 'Talaba qoʻshish')) : null));
+      list.length ? h('div', { class: 'att-list' }, list.map(row)) : empty(q ? 'Topilmadi' : 'Bu xonada talaba yoʻq', q ? null : 'Talaba joylashtirilganda shu yerda chiqadi.'),
+      !q && mode !== 'view' ? h('div', { class: 'card-b row' }, h('button', { class: 'btn btn-ghost btn-sm', type: 'button', disabled: !!noRoom(room, list.length), onclick: () => addDlg(ctx, floor, room) }, icon('plus'), 'Talaba qoʻshish'), noRoom(room, list.length) ? h('span', { class: 'small muted' }, noRoom(room, list.length)) : null) : null));
   }
   function drawBar() {
     const c = can(), d = dirty(), t = totals();
@@ -343,6 +346,7 @@ function adminView(ctx) {
     const un = Math.max(0, total - s.p - s.a - s.e);
     const now = api.now(), st = floorsOf(S.pub).map(f => attState(docs.find(d => d.floor === f), date, now, S.attCfg));
     const absent = docs.flatMap(d => Object.entries(d.marks || {}).filter(([, v]) => v !== 'p').map(([id, v]) => ({ id, v, f: d.floor, ...(d.roster?.[id] || { n: '?', r: '?' }), note: d.notes?.[id] })));
+    if (!floorsOf(S.pub).length) return clear(top, h('div', { class: 'card' }, empty('Davomat uchun xona va talaba yoʻq', 'Xona va talabalar kiritilgach, qavatlar davomati shu yerda koʻrinadi.', h('a', { class: 'btn btn-primary', href: '#/rooms' }, 'Xonalarni kiritish'))));
     clear(top,
       statRow([['Mavjud', s.p, { sub: `${total} talabadan, davomat ${attPct(s)}` }], ['Sababsiz yoʻq', s.a, { tone: s.a ? 'red' : null, sub: s.e ? `uzrli: ${s.e}` : null }], ['Belgilanmagan', un],
         ['Yuborgan qavatlar', `${st.filter(x => x === 'submitted' || x === 'approved').length} / ${st.length}`, { sub: `tasdiqlangan: ${st.filter(x => x === 'approved').length}`, tone: st.includes('late') ? 'red' : null }]]),
@@ -385,7 +389,7 @@ function adminView(ctx) {
     for (const d of r.list) { const x = day[d.date] ||= { date: d.date, p: 0, a: 0, e: 0 }, y = fl[d.floor] ||= { p: 0, a: 0, e: 0, n: 0 }, s = sum(d), n = Object.keys(d.roster || {}).length; x.p += s.p; x.a += s.a; x.e += s.e; y.p += s.p; y.a += s.a; y.e += s.e; y.n += n; for (const [id, v] of Object.entries(d.marks || {})) if (v === 'a') (st[id] ||= { id, n: 0, name: d.roster?.[id]?.n || '—', room: d.roster?.[id]?.r || '' }).n++; }
     const days = Object.values(day).sort((x, y) => x.date.localeCompare(y.date)), T = Object.values(fl).reduce((t, x) => ({ p: t.p + x.p, a: t.a + x.a, e: t.e + x.e, n: t.n + x.n }), { p: 0, a: 0, e: 0, n: 0 }), often = Object.values(st).sort((x, y) => y.n - x.n).slice(0, 10);
     const cover = attCover(r.from, r.to, r.list, floorSel.value ? 1 : floorsOf(S.pub).length, api.now());
-    if (!days.length) return clear(stats, h('div', { class: 'card' }, empty('Bu davrda davomat yoʻq')));
+    if (!days.length) return clear(stats, h('div', { class: 'card' }, empty('Bu davrda davomat yoʻq', 'Sardorlar davomat yuborganda shu yerda hisoblanadi.')));
     clear(stats, h('section', { class: 'card' }, h('div', { class: 'card-h' }, h('h2', null, 'Davomat'), h('span', { class: 'updated' }, `davomat ${attPct(T)}, ${cover.text}`)), h('div', { class: 'card-b' }, attChart(days))),
       h('div', { class: 'grid-halves' }, h('section', { class: 'card' }, h('div', { class: 'card-h' }, h('h2', null, 'Qavatlar')), h('div', { class: 'tbl-wrap' }, h('table', { class: 'tbl num-table' }, h('thead', null, h('tr', null, ['Qavat', 'Davomat', 'Uzrli', 'Sababsiz yoʻq'].map(t => h('th', { scope: 'col' }, t)))), h('tbody', null, Object.keys(fl).sort((x, y) => x - y).map(f => h('tr', null, h('td', null, `${f}-qavat`), h('td', null, attPct(fl[f])), h('td', null, fl[f].e), h('td', null, fl[f].a))))))),
         h('section', { class: 'card' }, h('div', { class: 'card-h' }, h('h2', null, 'Sababsiz eng koʻp qoldirganlar')), often.length ? h('div', { class: 'list' }, often.map(x => h('a', { class: 'item row between', href: '#/student/' + encodeURIComponent(x.id) }, h('span', null, x.name, h('span', { class: 'muted small' }, `, ${x.room}-xona`)), h('b', null, `${x.n} kecha`)))) : h('p', { class: 'card-b muted' }, 'Yoʻq'))));
@@ -424,7 +428,7 @@ function studentView(ctx) {
     clear(body, loading(4));
     try {
       const { rid, days } = await api.myAtt(month);
-      if (!rid) return clear(body, h('div', { class: 'card' }, empty('Siz davomat roʻyxatida yoʻqsiz', 'Qavat sardoriga ayting: u sizni xonangizga qoʻshadi.')));
+      if (!rid) return clear(body, h('div', { class: 'card' }, empty('Hali davomat yozuvi yoʻq', 'Xonaga joylashtirilganingizdan keyin har kechki belgi shu yerda chiqadi.', h('a', { class: 'btn btn-ghost', href: '#/contacts' }, 'Qavat sardori bilan bogʻlanish'))));
       const [y, m] = month.split('-').map(Number);
       const first = new Date(Date.UTC(y, m - 1, 1)).getUTCDay() || 7, n = new Date(Date.UTC(y, m, 0)).getUTCDate();
       const today = dutyDate(api.now());

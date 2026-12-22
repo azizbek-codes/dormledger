@@ -14,7 +14,7 @@ export const METHODS = { card: 'Karta', face: 'Yuz', finger: 'Barmoq izi', qr: '
 const mName = e => e.kind === 'pass' || e.kind === 'nocard' ? 'Qoʻlda oʻtkazildi' : e.kind === 'override' ? `Tuzatildi${e.note ? ': ' + e.note : ''}` : METHODS[e.method] || 'Turniket';
 export const hm = ms => (!ms ? '—' : tkDate(ms) === tkDate(Date.now()) ? clock(ms) : dateTime(ms));
 const chip = st => statusPill('gate', st);
-const notOn = () => h('div', { class: 'card' }, empty('Turniket ulanmagan', 'Pilot hozir faqat 1-TTJda ishlaydi.'));
+const notOn = () => h('div', { class: 'card' }, empty('Turniket ulanmagan', 'Ulangach, kirish va chiqishlar shu yerda koʻrinadi. Ungacha talabaning holati noma’lum.'));
 
 // ---------------- Qorovul ----------------
 export function guardHome({ S, api }) {
@@ -31,9 +31,9 @@ export function guardHome({ S, api }) {
     clear(tabs, Object.keys(names).map(k => h('button', { class: tab === k ? 'on' : null, role: 'tab', onclick: () => { tab = k; draw(); } }, names[k],
       k === 'bad' ? h('span', { class: 'cnt' + (bad.length ? ' danger-t' : '') }, bad.length) : k === 'guests' ? h('span', { class: 'cnt' }, guests.filter(g => !g.out).length) : k === 'inside' && pres ? h('span', { class: 'cnt' }, Object.values(pres.map).filter(x => x.in).length) : null)));
     clear(devBox, api.gateDevices().map(d => h('span', { class: 'pill pill-' + (d.online ? 'green' : 'red') }, `${d.name}: ${d.online ? 'onlayn' : 'oflayn'}, ${(d.methods || []).map(m => METHODS[m].toLowerCase()).join(', ')}`)));
-    if (tab === 'bad') return clear(body, bad.length ? h('div', { class: 'card list' }, paged('feed-bad', bad, feedRow, draw)) : h('div', { class: 'card' }, empty('Bugun qoidabuzarlik yoʻq')));
+    if (tab === 'bad') return clear(body, bad.length ? h('div', { class: 'card list' }, paged('feed-bad', bad, feedRow, draw)) : h('div', { class: 'card' }, empty('Bugun qoidabuzarlik yoʻq', 'Ruxsatsiz chiqish yoki tanilmagan urinish boʻlsa, shu yerda chiqadi.')));
     if (tab === 'feed') { const l = fq ? feed.filter(e => `${e.name} ${e.room}`.toLowerCase().includes(fq)) : feed;
-      return clear(body, l.length ? h('div', { class: 'card list' }, paged('feed', l, feedRow, draw)) : h('div', { class: 'card' }, empty(fq ? 'Topilmadi' : 'Hodisa yoʻq'))); }
+      return clear(body, l.length ? h('div', { class: 'card list' }, paged('feed', l, feedRow, draw)) : h('div', { class: 'card' }, empty(fq ? 'Topilmadi' : 'Hali hodisa yoʻq', fq ? null : 'Kimdir turniketdan oʻtganda shu yerda chiqadi.'))); }
     if (tab === 'guests') return clear(body, guestForm(), guests.length ? h('div', { class: 'card list' }, guests.map(g => h('div', { class: 'item person' },
       h('div', { class: 'grow' }, h('b', null, g.name), h('div', { class: 'small muted' }, [g.host && `kimga: ${g.host}`, g.room && `${g.room}-xona`, g.doc, `kirdi ${hm(g.in)}`, g.out && `chiqdi ${hm(g.out)}`].filter(Boolean).join(', '))),
       g.out ? h('span', { class: 'pill pill-gray' }, 'Chiqqan') : h('button', { class: 'btn btn-ghost btn-sm', type: 'button', onclick: e => busy(e.currentTarget, () => api.guestOut(g.id)) }, 'Chiqdi')))) : null);
@@ -105,7 +105,8 @@ export function livePage({ S, api, query = {} }) {
   const counts = h('div'), body = h('div', null, loading(4));
   const floorSel = u.role === 'leader' && u.floor ? null : h('select', { class: 'select', value: floor, onchange: e => { floor = e.target.value; keep(); draw(); } },
     h('option', { value: '' }, 'Barcha qavatlar'), floorsOf(S.pub).map(f => h('option', { value: f, selected: String(f) === floor || null }, `${f}-qavat`)));
-  const EXC = GATE_CHECK, GN = { inn: 'TTJ ichida', outg: 'Tashqarida', exc: 'Tekshirish kerak' };
+  const EXC = GATE_CHECK, GN = { inn: 'TTJ ichida', outg: 'Tashqarida', exc: 'Tekshirish kerak', noface: 'Face ID kiritmaganlar' };
+  const faceBox = h('div');
   const search = inp({ type: 'search', placeholder: 'Ism yoki xona', oninput: e => { q = e.target.value.trim().toLowerCase(); draw(); } });
   const stSel = sel([['', 'Barcha holatlar'], ...Object.entries(GS).map(([k, v]) => [k, v[0]])], '', { onchange: e => { fStatus = e.target.value; keep(); draw(); } });
   const bar = filterBar({ search, fields: [floorSel && ['Qavat', floorSel], ['Holat', stSel]], onClear: () => clearAll() });
@@ -114,16 +115,18 @@ export function livePage({ S, api, query = {} }) {
     if (!pres) return;
     const base = residents.filter(r => !floor || String(r.floor) === floor);
     // Toʻrtta asosiy guruh tepada, aniq holat — filtrda
-    const G = { inn: s => s.in === true, outg: s => ['out', 'out_ok'].includes(s.status), late: s => s.status === 'late', exc: s => EXC.includes(s.status) };
+    const G = { inn: s => s.in === true, outg: s => ['out', 'out_ok'].includes(s.status), late: s => s.status === 'late', exc: s => EXC.includes(s.status), noface: s => !!s.noFace };
     const hit = (r, k) => { const s = pres.map[r.id] || {}; return !k || (G[k] ? G[k](s) : s.status === k); }, n = k => base.filter(r => hit(r, k)).length;
     clear(counts, statRow([['inn', 'TTJ ichida'], ['outg', 'Tashqarida'], ['late', 'Qaytmagan', 'red'], ['exc', 'Tekshirish kerak', 'amber']].map(([k, t, tone]) => [t, n(k), { tone: n(k) ? tone : null, on: fStatus === k, onclick: () => { fStatus = fStatus === k ? '' : k; keep(); draw(); } }])));
+    const fk = base.filter(r => r.face != null).length, nf = n('noface');
+    clear(faceBox, base.length ? h('p', { class: 'small face-line' }, fk ? ['Face ID kiritganlar: ', h('b', null, `${base.length - nf - (base.length - fk)} / ${base.length}`), nf ? h('button', { class: 'btn-link', type: 'button', 'aria-pressed': String(fStatus === 'noface'), onclick: () => { fStatus = fStatus === 'noface' ? '' : 'noface'; keep(); draw(); } }, `Kiritmaganlar: ${nf}`) : null] : 'Face ID ma’lumoti hali kelmagan') : null);
     stSel.value = GS[fStatus] ? fStatus : '';
     const list = base.filter(r => { return hit(r, fStatus) && (!q || `${r.name} ${r.room}`.toLowerCase().includes(q)); })
       .sort((a, b) => a.room.localeCompare(b.room, 'uz', { numeric: true }));
     bar.set(list.length, !!(q || fStatus || (floorSel && floor)), fStatus ? GN[fStatus] || GS[fStatus]?.[0] || '' : '');
     const p = r => pres.map[r.id] || {}, canCard = u.role === 'admin' || u.role === 'leader';
-    clear(body, list.length ? dataTable('live', [{ h: 'F.I.Sh.', t: true, v: r => r.name }, { h: 'Xona', v: r => r.room, s: r => +r.room || r.room }, { h: 'Holat', v: r => [chip(p(r).status), p(r).blocked ? h('span', { class: 'tag tag-red' }, ' karta bloklangan') : null], s: r => GS[p(r).status]?.[0] }, { h: 'Oxirgi kirish', n: true, v: r => hm(p(r).lastIn), s: r => p(r).lastIn || 0 }, { h: 'Oxirgi chiqish', n: true, v: r => hm(p(r).lastOut), s: r => p(r).lastOut || 0 }], list, draw,
-      { href: canCard ? r => '#/student/' + encodeURIComponent(r.id) + '?t=move' : null, menu: r => [['Holatni tuzatish', () => fixDlg(r, p(r))], r.phone ? [`Qoʻngʻiroq: ${r.phone}`, 'tel:' + r.phone.replace(/[^\d+]/g, '')] : null].filter(Boolean) }) : h('div', { class: 'card' }, task && !q ? taskDone(clearAll) : empty('Bu holatda talaba yoʻq')));
+    clear(body, list.length ? dataTable('live', [{ h: 'F.I.Sh.', t: true, v: r => r.name }, { h: 'Xona', v: r => r.room, s: r => +r.room || r.room }, { h: 'Holat', v: r => [chip(p(r).status), p(r).noFace ? h('div', { class: 'small muted' }, 'Face ID kiritilmagan') : null, p(r).blocked ? h('span', { class: 'tag tag-red' }, ' karta bloklangan') : null], s: r => GS[p(r).status]?.[0] }, { h: 'Oxirgi kirish', n: true, v: r => hm(p(r).lastIn), s: r => p(r).lastIn || 0 }, { h: 'Oxirgi chiqish', n: true, v: r => hm(p(r).lastOut), s: r => p(r).lastOut || 0 }], list, draw,
+      { href: canCard ? r => '#/student/' + encodeURIComponent(r.id) + '?t=move' : null, menu: r => [['Holatni tuzatish', () => fixDlg(r, p(r))], r.phone ? [`Qoʻngʻiroq: ${r.phone}`, 'tel:' + r.phone.replace(/[^\d+]/g, '')] : null].filter(Boolean) }) : h('div', { class: 'card' }, task && !q ? taskDone(clearAll) : residents.length ? empty('Bu holatda talaba yoʻq', null, h('button', { class: 'btn btn-ghost', type: 'button', onclick: clearAll }, 'Filtrni tozalash')) : empty('Hali talaba yoʻq', 'Talabalar joylashtirilgach, holati shu yerda koʻrinadi.')));
   }
   function fixDlg(r, p) {
     const note = area({ maxlength: 200, placeholder: 'Masalan: tungi tekshiruvda xonada edi' }), dir = h('select', { class: 'select' }, h('option', { value: 'in' }, 'TTJ ichida'), h('option', { value: 'out' }, 'Tashqarida'));
@@ -135,7 +138,7 @@ export function livePage({ S, api, query = {} }) {
   }
   const stops = [api.watchPresence(p => { pres = p; draw(); }), api.watchResidents({ status: 'active' }, l => { residents = l; draw(); })];
   return { el: h('div', { class: 'stack' }, pageHead(u.role === 'leader' && u.floor ? `${u.floor}-qavat: kirish-chiqish holati` : 'Kirish-chiqish holati'),
-    counts, bar.el, body), stop: () => stops.forEach(f => f?.()) };
+    counts, faceBox, bar.el, body), stop: () => stops.forEach(f => f?.()) };
 }
 
 // ---------------- Talaba: oʻz holati ----------------
@@ -145,7 +148,7 @@ export function studentGateCard(api, here = false) {
   return h('section', { class: 'card card-b gate-me' },
     h('div', { class: 'row between' }, h('div', null, h('div', { class: 'small muted' }, 'Hozirgi holatingiz'), h('div', { class: 'gate-me-st' }, chip(g.status))),
       here ? null : h('a', { class: 'btn btn-ghost btn-sm', href: '#/my-gate' }, 'Tarix')),
-    h('div', { class: 'small' }, `Oxirgi kirish: ${hm(g.lastIn)}, oxirgi chiqish: ${hm(g.lastOut)}`),
+    g.noFace ? h('div', { class: 'small' }, 'Face ID kiritilmagan, shuning uchun turniket sizni tanimaydi') : h('div', { class: 'small' }, `Oxirgi kirish: ${hm(g.lastIn)}, oxirgi chiqish: ${hm(g.lastOut)}`),
     g.leave ? h('div', { class: 'small' }, `Faol ariza: qaytish muddati ${hm(g.leave.to)}`) : null,
     g.blocked ? h('div', { class: 'small', style: { color: 'var(--red-d)' } }, `Karta ${hm(g.blocked)} da bloklangan`) : null);
 }
@@ -163,5 +166,5 @@ export function myGatePage({ S, api, go }) {
     pageHead('Kirish-chiqish tarixim', h('div', { class: 'row' },
       h('a', { class: 'btn btn-ghost', href: '#/new?cat=attendance' }, icon('flag'), 'E’tiroz bildirish'), lost)),
     studentGateCard(api, true),
-    g.events.length ? gateDays(g.events) : h('div', { class: 'card' }, empty('Soʻnggi 48 soatda yozuv yoʻq')));
+    g.events.length ? gateDays(g.events) : h('div', { class: 'card' }, empty('Soʻnggi 48 soatda yozuv yoʻq', 'Turniketdan oʻtganingizda shu yerda chiqadi.')));
 }

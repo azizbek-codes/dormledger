@@ -105,7 +105,7 @@ function adminView({ S, api }) {
     const byDay = {}; shown.forEach(a => (byDay[a.date] ||= []).push(a));
     return h('div', { class: 'stack' }, h('div', { class: 'row' }, h('button', { class: 'chip' + (span === 'day' ? ' on' : ''), type: 'button', onclick: () => { span = 'day'; draw(); } }, 'Bugun'), h('button', { class: 'chip' + (span === 'week' ? ' on' : ''), type: 'button', onclick: () => { span = 'week'; draw(); } }, 'Hafta'),
       h('span', { class: 'muted small' }, `Tasdiq kutayotgan: ${wait.length}`)),
-      Object.keys(byDay).length ? Object.entries(byDay).map(([d, l]) => h('section', { class: 'card card-b stack' }, h('h3', null, dlabel(d)), l.map(item))) : empty('Uchrashuv yoʻq'));
+      Object.keys(byDay).length ? Object.entries(byDay).map(([d, l]) => h('section', { class: 'card card-b stack' }, h('h3', null, dlabel(d)), l.map(item))) : empty('Uchrashuv yoʻq', 'Talaba qabulga yozilganda shu yerda chiqadi.'));
   }
   function item(a) {
     const [txt, col] = APPT_ST[a.status];

@@ -26,7 +26,7 @@ export default function studentPage(ctx) {
     const r = c.r, m = r.hemis || {}, a = acc(), items = D.menu({ ...r, id: c.id });
     clear(head, h('section', { class: 'card person-head' }, h('span', { class: 'avatar avatar-xl', 'aria-hidden': 'true' }, initials(r.name)),
       h('div', { class: 'grow' }, h('h1', null, r.name), h('p', { class: 'muted' }, [m.group, m.faculty, m.course && `${m.course}-kurs`].filter(Boolean).join(', ') || 'HEMIS ma’lumoti yoʻq'),
-        h('div', { class: 'row' }, h('a', { href: '#/room/' + r.room }, `${r.room}-xona, ${r.floor}-qavat`), r.status !== 'active' ? pillOf('user', r.status) : c.gate ? pillOf('gate', c.gate.status) : null, a ? pillOf('pay', a.color) : null)),
+        h('div', { class: 'row' }, h('a', { href: '#/room/' + r.room }, `${r.room}-xona, ${r.floor}-qavat`), r.status !== 'active' ? pillOf('user', r.status) : c.gate ? pillOf('gate', c.gate.status) : null, r.face === false ? h('span', { class: 'pill pill-amber' }, 'Face ID kiritilmagan') : null, a ? pillOf('pay', a.color) : null)),
       h('div', { class: 'row' }, r.phone ? h('a', { class: 'btn btn-ghost nowrap', href: 'tel:' + r.phone.replace(/[^\d+]/g, '') }, r.phone) : null, items.length ? menuBtn(null, items, { label: 'Amallar', cls: 'icon-btn' }) : null)));
   }
   const V = {
@@ -38,7 +38,7 @@ export default function studentPage(ctx) {
         list(inM.filter(x => x.s !== 'p' && x.note), x => [x.date.split('-').reverse().join('.'), x.note, pillOf('mark', x.s)])];
     },
     pay() {
-      const a = acc(); if (!a) return [h('div', { class: 'card' }, empty('Toʻlov miqdori belgilanmagan'))];
+      const a = acc(); if (!a) return [h('div', { class: 'card' }, empty('Toʻlov miqdori belgilanmagan', 'Toʻlov sozlamasi kiritilgach hisob shu yerda chiqadi.'))];
       const next = a.next && !a.overdue ? h('p', null, `Keyingi toʻlov: ${fmtDate(a.next.date)} gacha ${money(a.next.amount)}`) : a.overdue ? h('p', { class: 'danger-t' }, `Muddati oʻtgan: ${money(a.overdue)}`) : null;
       return [statRow([['Jami', money(a.due)], ['Toʻlangan', money(a.paid)], ['Qoldiq', money(a.remaining), { tone: a.overdue ? 'red' : null }]]), next, list([...c.pays].sort((x, y) => y.date - x.date), p => [fmtDate(p.date), `${money(p.amount)}${p.method ? ', ' + p.method : ''}`, pillOf('receipt', p.status)], 'Toʻlov yoʻq')];
     },

@@ -1,6 +1,7 @@
 // Oflayn rejim: tarmoq holati, davomat navbati va kechikkan soʻrovlar.
 // Qoida: oflayn saqlash davomatning vaqt cheklovini chetlab oʻtmaydi. Internet qaytganda yuborilganda baza (request.time) muddatni oʻzi tekshiradi.
 // Muddat oʻtgan boʻlsa, ma’lumot «kechikkan soʻrov» (attLate) boʻlib tarbiyachi tekshiruviga tushadi.
+import { dateTime } from '../core/fmt.js';
 const QK = uid => 'sd_late_q_' + uid;
 export const readQ = uid => { try { return JSON.parse(localStorage.getItem(QK(uid)) || '[]'); } catch { return []; } };
 const writeQ = (uid, l) => (l.length ? localStorage.setItem(QK(uid), JSON.stringify(l)) : localStorage.removeItem(QK(uid)));
@@ -37,19 +38,23 @@ export async function processQueue(api, S) {
 }
 
 export function startNetwork(api, S, onChange) {
-  const bar = document.createElement('div');
-  bar.className = 'net-bar'; bar.setAttribute('role', 'status'); bar.hidden = true; document.body.prepend(bar);
+  const bar = document.createElement('div'), txt = document.createElement('span'), again = document.createElement('button');
+  bar.className = 'net-bar'; bar.setAttribute('role', 'status'); bar.hidden = true; again.type = 'button'; again.textContent = 'Qayta urinish'; again.className = 'btn btn-ghost btn-sm'; bar.append(txt, again); document.body.prepend(bar);
+  // Oxirgi marta tarmoq bor boʻlgan vaqt: uzilganda ekrandagi ma’lumot qachonniki ekani yoziladi
+  let seen = Date.now();
+  again.onclick = async () => { again.disabled = true; try { await fetch('/manifest.webmanifest?t=' + Date.now(), { cache: 'no-store' }); if (navigator.onLine) location.reload(); else throw 0; } catch { txt.textContent = `Hali ulanib boʻlmadi. Ekrandagi ma’lumot ${dateTime(seen)} holatiga.`; } finally { again.disabled = false; } };
   const set = async () => {
-    if (!navigator.onLine) { bar.hidden = false; bar.className = 'net-bar off'; bar.textContent = 'Internet yoʻq. Ma’lumotlar qurilmada saqlanadi va internet qaytganda yuboriladi.'; }
-    else {
+    again.hidden = navigator.onLine;
+    if (!navigator.onLine) { bar.hidden = false; bar.className = 'net-bar off'; txt.textContent = `Internet yoʻq. Ekrandagi ma’lumot ${dateTime(seen)} holatiga.${S.user?.role === 'leader' ? ' Davomat qurilmada saqlanadi va internet qaytganda yuboriladi.' : ''}`; }
+    else { seen = Date.now();
       const was = !bar.hidden && bar.classList.contains('off');
-      if (was) { bar.className = 'net-bar on'; bar.textContent = 'Internet qaytdi. Sinxronlanmoqda...'; }
+      if (was) { bar.className = 'net-bar on'; txt.textContent = 'Internet qaytdi. Sinxronlanmoqda...'; }
       const r = await processQueue(api, S).catch(() => ({ sent: 0, late: 0 }));
-      if (was) { bar.textContent = r.late ? `Sinxronlandi. ${r.late} ta davomat muddatdan keyin yuborilgani uchun tarbiyachi tekshiruviga tushdi.` : r.sent ? `Sinxronlandi: ${r.sent} ta davomat yuborildi.` : 'Sinxronlandi.'; setTimeout(() => { bar.hidden = true; }, 5000); }
+      if (was) { txt.textContent = r.late ? `Sinxronlandi. ${r.late} ta davomat muddatdan keyin yuborilgani uchun tarbiyachi tekshiruviga tushdi.` : r.sent ? `Sinxronlandi: ${r.sent} ta davomat yuborildi.` : 'Sinxronlandi.'; setTimeout(() => { bar.hidden = true; }, 5000); }
     }
     onChange?.(navigator.onLine);
   };
   addEventListener('online', set); addEventListener('offline', set); set();
-  const iv = setInterval(() => navigator.onLine && processQueue(api, S).catch(() => {}), 60000);
+  const iv = setInterval(() => navigator.onLine && (seen = Date.now()) && processQueue(api, S).catch(() => {}), 60000);
   return () => { removeEventListener('online', set); removeEventListener('offline', set); clearInterval(iv); bar.remove(); };
 }

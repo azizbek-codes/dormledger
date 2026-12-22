@@ -19,7 +19,7 @@ const once = (api, fn, ...a) => new Promise((res, rej) => { let s; s = fn.call(a
 const num = r => 'SD-' + String(r.no).padStart(6, '0');
 
 async function load(api, S) {
-  const u = S.user, key = u.uid + u.role + u.floor;
+  const u = S.user, key = u.uid + u.role + u.floor + S.notifs.length;
   if (CACHE.key === key && Date.now() - CACHE.at < TTL) return CACHE.docs;
   const names = Object.fromEntries(allCats().map(c => [c.id, c.name]));
   const D = [], add = (type, title, sub, hay, href, extra = {}) => D.push({ type, title, sub, hay: normQ(`${title} ${sub} ${hay}`), href, ...extra });

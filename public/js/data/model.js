@@ -98,6 +98,16 @@ export function canManage(u, g) {
 export const ONE_PER_TTJ = ['admin', 'binobon'];
 // Binobon ishchi qoʻshganda tanlaydigan lavozimlar: [lavozim, rol]
 export const WORKER_TITLES = [['Santexnik', 'tech'], ['Usta', 'tech'], ['Elektrik', 'tech'], ['Farrosh', 'cleaner'], ['Qorovul', 'guard']];
+// Lavozimga mos toifalar: yangi ishchi faqat oʻz ishiga biriktiriladi (elektrikka suv, santexnikka lampa tushmaydi).
+// Roʻyxatda yoʻq lavozim («Boshqa») avtomatik hech narsaga biriktirilmaydi: binobon oʻzi tanlaydi.
+export const TITLE_CATS = { Santexnik: ['water', 'heating', 'sanitary'], Elektrik: ['electric'], Usta: ['doors', 'furniture'] };
+export function fitsCat(role, title, cat) {
+  const kind = catOf(cat)?.kind ?? CATS.find(c => c.id === cat)?.route;
+  if (role === 'cleaner') return kind === 'cleaner';
+  if (role !== 'tech' || kind !== 'tech') return false;
+  if (!title) return true;
+  return !!TITLE_CATS[title]?.includes(cat) || (title === 'Usta' && !CATS.some(c => c.id === cat)); // tarbiyachi qoʻshgan texnik toifa — ustaga
+}
 // Fakultetlar roʻyxati (namuna: haqiqiysi HEMIS dan keladi)
 export const FACULTIES = ['Axborot texnologiyalari', 'Iqtisodiyot', 'Muhandislik', 'Pedagogika', 'Filologiya', 'Tibbiyot'];
 // Texnik murojaat: binobon va uning ishchilariga boradi (elektr, suv, tozalik ...). Qolganlari tarbiyachiga.
@@ -151,6 +161,19 @@ export function housingTotals(registry, config, residents) {
   return { floors: layout.floors.length, rooms: layout.rooms.length, cap, free, emptyRooms, residents: active };
 }
 
+// Qavat rejasi chegaralari (oyna ham, saqlash qatlami ham shuni tekshiradi). Xato boʻlsa: { i: qator, text }
+export const PLAN_MAX = { floors: 200, rooms: 999, cap: 30 };
+export function planError(plan) {
+  const int = (v, max) => Number.isInteger(v) && v >= 1 && v <= max;
+  if (!Array.isArray(plan) || !plan.length) return { i: 0, text: 'Kamida bitta qavat kiriting' };
+  if (plan.length > PLAN_MAX.floors) return { i: PLAN_MAX.floors, text: `Bir martada ${PLAN_MAX.floors} tagacha qavat kiritiladi` };
+  for (const [i, p] of plan.entries()) {
+    if (p.rooms == null) return { i, text: `${p.floor}-qavatdagi xonalar sonini kiriting` };
+    if (!int(p.rooms, PLAN_MAX.rooms)) return { i, text: `${p.floor}-qavat: xonalar soni 1 dan ${PLAN_MAX.rooms} gacha butun son boʻlsin` };
+    if (!int(p.cap, PLAN_MAX.cap)) return { i, cap: true, text: `${p.floor}-qavat: bir xonadagi oʻrin 1 dan ${PLAN_MAX.cap} gacha boʻlsin` };
+  }
+  return null;
+}
 // Bir rejada barcha qavatlarning xona raqamlari noyob boʻlsin. Eski xonalarning raqami saqlanadi.
 export function roomsFromPlan(plan, existing = []) {
   const ids = new Set(existing.map(room => room.id));
@@ -207,7 +230,7 @@ export function dueSoon(r, now = Date.now()) {
 }
 // Talaba 7 kun ichida tasdiqlamasa, murojaat yopilgan hisoblanadi (server yoʻq, koʻrsatishda hisoblanadi).
 export const autoClosed = (r, now = Date.now()) => r.status === 'done' && !r.confirmed && r.doneAt && now - r.doneAt > REOPEN_DAYS * DAY;
-export const closedOk = r => r.status === 'done' && (r.confirmed || autoClosed(r));
+export const closedOk = (r, now = Date.now()) => r.status === 'done' && (r.confirmed || autoClosed(r, now));
 
 // ---- Kim nimani koʻradi ----
 export function scopeOf(u) {
@@ -245,9 +268,9 @@ export function can(u, action, r, now = Date.now()) {
 // ---- Talabaga koʻrinadigan 3 ta status (ichki tarix toʻliq saqlanadi) ----
 // sent — qizil «Yuborildi», accepted — sariq «Qabul qilindi», confirmed — yashil «Tasdiqlandi»,
 // rejected / cancelled — kulrang, sababi bilan.
-export function simpleStatus(r) {
+export function simpleStatus(r, now = Date.now()) {
   if (r.status === 'rejected' || r.status === 'cancelled') return r.status;
-  if (r.status === 'done') return closedOk(r) ? 'confirmed' : 'check';
+  if (r.status === 'done') return closedOk(r, now) ? 'confirmed' : 'check';
   if (r.status === 'new' || (r.status === 'queued' && !r.accepted)) return 'sent';
   return 'accepted';
 }
@@ -321,13 +344,19 @@ export function accountOf(fees, accs, pays, who, now = Date.now()) {
 
 // ---- Murojaat: yagona status nomi va «faol» tushunchasi (hamma rol va hisobotda bir xil) ----
 export const reqStatus = r => T.simple[simpleStatus(r)];
-export const isActiveReq = r => ['sent', 'accepted', 'check'].includes(simpleStatus(r));
+// Roʻyxat guruhi — bitta qoida: open — ish davom etyapti; wait — bajarildi, talaba javobi yoki tekshiruv kutilmoqda; closed — tasdiqlangan, 7 kundan keyin oʻzi yopilgan yoki bekor qilingan; rejected — rad etilgan.
+// Bosh sahifa, tablar va sonlar shundan olinadi. Avtomatik yopilgan ish faolga qaytmaydi, faqat «Qayta ochish» qaytaradi.
+const GROUP = { sent: 'open', accepted: 'open', check: 'wait', confirmed: 'closed', cancelled: 'closed', rejected: 'rejected' };
+export const reqGroup = (r, now = Date.now()) => GROUP[simpleStatus(r, now)];
+export const isActiveReq = r => ['open', 'wait'].includes(reqGroup(r));
 // Bajarilgan ishni tekshirib yopish muddati (oʻtsa murojaat oʻzi yopiladi)
 export const checkBy = r => (r.doneAt || 0) + REOPEN_DAYS * DAY;
 
 // ---- Vazifa va roʻyxat uchun bitta filtr qoidasi: «Bugungi ishlar» soni ham, ochilgan sahifa ham shundan sanaydi ----
-export const leaveLate = (l, now = Date.now()) => l.status === 'approved' && !l.returnedAt && l.to < now && (!l.gate || !!l.exitAt);
-export const leaveOut = (l, now = Date.now()) => l.status === 'approved' && !l.returnedAt && (l.gate ? !!l.exitAt && now <= l.to : l.from <= now && now <= l.to);
+// l.noFace — talaba Face ID kiritmagan: turniket uni koʻrmaydi, shuning uchun «tashqarida» ham, «kechikdi» ham deyilmaydi
+export const leaveLate = (l, now = Date.now()) => l.status === 'approved' && !l.returnedAt && !l.noFace && l.to < now && (!l.gate || !!l.exitAt);
+export const leaveUnknown = (l, now = Date.now()) => l.status === 'approved' && !l.returnedAt && !!l.noFace && l.from <= now;
+export const leaveOut = (l, now = Date.now()) => l.status === 'approved' && !l.returnedAt && !l.noFace && (l.gate ? !!l.exitAt && now <= l.to : l.from <= now && now <= l.to);
 export const GATE_CHECK = ['out_bad', 'late', 'unknown', 'never'];
 
 // ---- Davomat foizi: sahifa, hisobot, grafik va fayllarda yagona hisob ----
@@ -352,8 +381,27 @@ export function checkReport(v, touched, src = null) {
     else if (x < 0 || !Number.isInteger(x)) err[k] = 'Manfiy yoki kasr son boʻlmaydi'; }
   if (Object.keys(err).length) return err;
   if (has('cap', 'residents', 'free') && v.cap !== v.residents + v.free) put(['cap', 'residents', 'free'], `Band va boʻsh oʻrin yigʻindisi sigʻimga teng emas: ${v.residents} + ${v.free} = ${v.residents + v.free}, sigʻim ${v.cap}`);
+  // Boʻsh xona — hech kim joylashtirilmagan yashash xonasi: har birida kamida bitta boʻsh oʻrin bor
+  if (has('free', 'emptyRooms') && v.emptyRooms > v.free) put(['free', 'emptyRooms'], `Boʻsh xonalar boʻsh oʻrinlardan koʻp boʻlmaydi (boʻsh oʻrin ${v.free})`);
   if (has('reqTotal', 'reqDone') && v.reqDone > v.reqTotal) put(['reqTotal', 'reqDone'], `Hal etilgan jami murojaatdan koʻp (${v.reqTotal})`);
   if (has('reqTotal', 'reqDone', 'reqOpen') && v.reqDone <= v.reqTotal && v.reqDone + v.reqOpen > v.reqTotal) put(['reqTotal', 'reqDone', 'reqOpen'], `Hal etilgan va ochiq birga jami murojaatdan koʻp (${v.reqTotal})`);
   if (has('reqOpen', 'reqLate') && v.reqLate > v.reqOpen) put(['reqOpen', 'reqLate'], `Muddati oʻtgan ochiq murojaatdan koʻp (${v.reqOpen})`);
   return err;
+}
+
+// ---- HEMIS roʻyxatini qoʻshish: kalit — HEMIS ID. Qayta yuklansa talaba takrorlanmaydi, qoʻlda kiritilgan joylashuv va hisob saqlanadi ----
+// Roʻyxatda koʻrinmagan talaba oʻchirilmaydi, faqat soni qaytariladi (qaror xodimniki). Javob: { residents, added, updated, same, missing, bad }
+export function mergeHemis(residents, list, { newId, now = Date.now() }) {
+  const out = { ...residents }, by = new Map(Object.entries(out).filter(([, r]) => r.hemisId).map(([id, r]) => [String(r.hemisId), id])), seen = new Set(), n = { added: 0, updated: 0, same: 0, missing: 0, bad: 0 };
+  for (const x of list || []) {
+    const key = String(x?.hemisId || '').trim(), name = String(x?.name || '').trim();
+    if (!key || name.length < 3) { n.bad++; continue; }
+    if (seen.has(key)) continue; seen.add(key);
+    const next = { name, hemisId: key, hemis: { ...(x.hemis || {}) }, ...(x.phone ? { phone: x.phone } : {}) }, id = by.get(key);
+    if (!id) { out[newId()] = { patronymic: '', phone: '', uid: null, status: 'active', floor: +x.floor || 0, room: String(x.room || ''), paid: true, addedBy: 'hemis', addedByName: 'HEMIS', addedAt: now, updatedAt: now, ...next }; n.added++; continue; }
+    const old = out[id], merged = { ...old, ...next, hemis: { ...(old.hemis || {}), ...next.hemis } };
+    if (JSON.stringify(old) === JSON.stringify(merged)) n.same++; else { out[id] = { ...merged, updatedAt: now }; n.updated++; }
+  }
+  n.missing = [...by.keys()].filter(k => !seen.has(k)).length;
+  return { residents: out, ...n };
 }

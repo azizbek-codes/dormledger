@@ -11,7 +11,7 @@ export default function dashboard(ctx, opt = {}) {
   const { S, api } = ctx;
   const B = !!opt.binobon, TITLE = S.user.superAs ? `${S.pub?.dormName || 'TTJ'} boshqaruvi` : B ? 'Binobon paneli' : 'Tarbiyachi paneli';
   setTitle(TITLE);
-  const top = h('div', null, loading(2));
+  const SCOPE = S.user.superAs ? 'TTJ boʻyicha jami' : B ? 'Texnik ishlar' : 'Mening yoʻnalishim', top = h('div', null, loading(2));
   const attention = h('div', null, loading(3));
   const cats = h('div', { class: 'card-b' }, loading(3));
   const flow = h('div'), today = h('div');
@@ -28,26 +28,29 @@ export default function dashboard(ctx, opt = {}) {
   const staff = h('div', null, loading(2));
   const stops = [], trend = h('div', { class: 'card-b' }), trendChart = () => { try { return attChart(api.attTrend(30)); } catch { return null; } };
 
-  stops.push(api.watchRequests({ scope: 'all', max: 500 }, list => {
-    const now = Date.now(), d30 = now - 30 * DAY;
-    const today = todayStart(), week = now - 7 * DAY;
+  stops.push(api.watchRequests({ scope: 'all', max: 5000 }, list => {
+    const now = api.now(), d30 = now - 30 * DAY;
+    const today = todayStart(now);
     const open = list.filter(r => OPEN.includes(r.status));
     const late = open.filter(r => isOverdue(r, now));
     const recent = list.filter(r => r.createdAt >= d30);
     const solved = recent.filter(r => r.status === 'done' && r.doneAt);
 
-    let all = { late: late.length }; try { all = api.ttjCounts?.() || all; } catch { }
-    clear(top, statRow([
-      ['Yangi, qabul qilinmagan', list.filter(r => simpleStatus(r) === 'sent').length, { href: '#/requests?status=sent', sub: `bugun kelgan: ${list.filter(r => r.createdAt >= today).length}` }],
-      ['Qabul qilingan', open.filter(r => simpleStatus(r) === 'accepted').length, { href: '#/requests?status=accepted', sub: `shu hafta kelgan: ${list.filter(r => r.createdAt >= week).length}` }],
-      ['Muddati oʻtgan, butun TTJ', all.late, { href: '#/requests?f=overdue', tone: all.late ? 'red' : null, sub: `sizga biriktirilgan: ${late.length} kechikkan` }],
-      ['Hal qilingan (30 kun)', solved.length, { href: '#/requests?status=confirmed' }]]));
+    // Har son va u ochadigan roʻyxat bitta doiradan: tarbiyachida oʻz yoʻnalishi, binobonda texnik ishlar. Butun TTJ boʻyicha jami — faqat son, yopiq ishlar ochilmaydi.
+    const fresh = list.filter(r => simpleStatus(r) === 'sent').length; let all = null; try { all = api.ttjCounts?.() || null; } catch { }
+    clear(top, h('section', { class: 'card' }, h('div', { class: 'card-h' }, h('h2', null, SCOPE), h('a', { href: '#/requests?status=open' }, `Ochiq ${open.length}, shundan yangi ${fresh}`)),
+      statRow([
+        ['Yangi, qabul qilinmagan', fresh, { href: '#/requests?status=sent', sub: `bugun kelgan: ${list.filter(r => r.createdAt >= today).length}` }],
+        ['Jarayonda', open.filter(r => simpleStatus(r) === 'accepted').length, { href: '#/requests?status=accepted', sub: 'ishga olingan' }],
+        ['Muddati oʻtgan', late.length, { href: '#/requests?f=overdue', tone: late.length ? 'red' : null, sub: late.length ? null : 'shu yoʻnalishda yoʻq' }],
+        ['Hal qilingan', list.filter(r => r.status === 'done' && r.doneAt >= d30).length, { href: '#/requests?done=30', sub: 'oxirgi 30 kunda' }]]),
+      all && !S.user.superAs ? h('div', { class: 'table-caption' }, `TTJ boʻyicha jami: ochiq ${all.open}, muddati oʻtgan ${all.late}. ` + (B ? `Tarbiyachi yoʻnalishida: ochiq ${all.open - all.techOpen}, muddati oʻtgan ${all.late - all.techLate}.` : `Texnik ishlar binobonda: ochiq ${all.techOpen}, muddati oʻtgan ${all.techLate}.`)) : null));
 
     // Diqqat: muddati oʻtganlar va 2 soatdan beri hech kimga biriktirilmagan yangilar
     const stale = open.filter(r => r.status === 'new' && !r.assignees?.length && now - r.createdAt > 2 * HOUR && !isOverdue(r, now));
     const att = [...late.sort((a, b) => dueOf(a) - dueOf(b)), ...stale].slice(0, 8);
     clear(attention, att.length ? h('div', { class: 'list' }, att.map(r => reqItem(r, { showAuthor: true, now })))
-      : empty(B ? 'Kechikkan murojaat yoʻq' : 'Sizga biriktirilgan kechikkan murojaat yoʻq'));
+      : empty(B ? 'Texnik ishlarda kechikkan murojaat yoʻq' : 'Sizning yoʻnalishingizda kechikkan murojaat yoʻq', 'Muddati oʻtgan yoki 2 soatdan beri biriktirilmagan ish shu yerda chiqadi.'));
 
     clear(cats, bars(count(recent, r => r.category).slice(0, 6).map(([k, n]) => [catLabel(k), n, '#/requests?status=&cat=' + k])) || emptyLine());
     clear(floors, bars([...floorsOf(S.pub).map(f => [`${f}-qavat`, recent.filter(r => r.floor === f).length, '#/requests?status=&floor=' + f]),

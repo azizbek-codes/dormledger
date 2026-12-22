@@ -1,8 +1,8 @@
 // Qayta ishlatiladigan UI boʻlaklari: toast, modal, holatlar, status belgilari, murojaat kartasi.
-import { h, add } from './dom.js';
+import { h, add, clear } from './dom.js';
 import { icon } from './icons.js';
 import T from '../i18n/uz.js';
-import { urgencyLabel, catLabel, catIcon, placeLabel, reqNo, dueOf, isOverdue, dueSoon, simpleStatus } from '../data/model.js';
+import { urgencyLabel, catLabel, catIcon, placeLabel, reqNo, dueOf, isOverdue, dueSoon, simpleStatus, checkBy } from '../data/model.js';
 import { ago, dur, dateTime, num } from './fmt.js';
 import { holat } from '../data/holat.js';
 
@@ -137,6 +137,14 @@ export const loading = (n = 4) => h('div', { class: 'skel', 'aria-label': 'Yukla
 export const empty = (title, text, action) => h('div', { class: 'state' }, icon('inbox'), h('b', null, title), text && h('p', null, text), action);
 export const failed = (e, retry) => h('div', { class: 'state err' }, icon('alert'), h('b', null, 'Ma’lumotni yuklab boʻlmadi'),
   h('p', null, errMsg(e)), retry && h('button', { class: 'btn btn-ghost btn-sm', onclick: retry }, 'Qayta urinish'));
+// Yangilab boʻlmaganda: oxirgi yuklangan ma’lumot ekranda qoladi, tepasida uning vaqti va «Qayta urinish». Hech narsa yuklanmagan boʻlsa — oddiy xato koʻrinishi.
+// const live = keepLast(quti); ma’lumot kelganda live.ok(), xatoda live.fail(xato, qayta)
+export function keepLast(box) {
+  let at = 0, bar = null;
+  return { ok() { at = Date.now(); bar?.remove(); bar = null; },
+    fail(e, retry) { if (!at) return void clear(box, failed(e, retry)); bar?.remove();
+      bar = h('div', { class: 'stale', role: 'status' }, h('span', null, `${errMsg(e)} Ekrandagi ma’lumot ${dateTime(at)} da yuklangan.`), retry ? h('button', { class: 'btn btn-ghost btn-sm', type: 'button', onclick: retry }, 'Qayta urinish') : null); box.before(bar); } };
+}
 export const note = (kind, ic, ...kids) => h('div', { class: 'note note-' + kind }, icon(ic), h('div', null, kids));
 
 // ---- Belgilar ----
@@ -161,7 +169,7 @@ export function reqItem(r, { showAuthor, now = Date.now() } = {}) {
     h('div', { class: 'item-title' }, r.title),
     h('div', { class: 'item-meta' }, statusBadge(r), h('span', { class: 'tag' }, icon('pin'), placeLabel(r)),
       showAuthor && h('span', { class: 'tag' }, `Yuborgan: ${r.authorName}`),
-      urgTag(r), dueTag(r, now),
+      urgTag(r), dueTag(r, now), simpleStatus(r) === 'check' ? h('span', { class: 'tag tag-amber' }, `Javob ${dateTime(checkBy(r))} gacha`) : null,
       r.assigneeNames?.length ? h('span', { class: 'tag' }, `Mas’ul: ${r.assigneeNames.join(', ')}`) : null));
 }
 

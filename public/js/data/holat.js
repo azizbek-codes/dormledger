@@ -9,7 +9,7 @@ export const HOLAT = {
   // Turniket
   gate: { in: ['TTJ ichida', 'green'], out: ['Tashqarida', 'gray'], out_ok: ['Tashqarida, ruxsatli', 'blue'], out_bad: ['Ruxsatsiz tashqarida', 'red'], late: ['Qaytmagan', 'red'], never: ['Yozuv yoʻq', 'amber'], unknown: ['Holati noma’lum', 'amber'], manual: ['Qoʻlda tasdiqlangan', 'gray'] },
   // Kelib-ketish arizasi
-  leave: { pending: ['Kutilmoqda', 'amber'], approved: ['Tasdiqlangan', 'green'], rejected: ['Rad etilgan', 'red'], info: ['Aniqlashtirish kerak', 'amber'], cancelled: ['Bekor qilingan', 'gray'], back: ['Qaytgan', 'green'], late: ['Qaytmagan', 'red'], away: ['Tashqarida, ruxsatli', 'blue'], wait: ['Hali chiqmagan', 'gray'] },
+  leave: { pending: ['Kutilmoqda', 'amber'], approved: ['Tasdiqlangan', 'green'], rejected: ['Rad etilgan', 'red'], info: ['Aniqlashtirish kerak', 'amber'], cancelled: ['Bekor qilingan', 'gray'], back: ['Qaytgan', 'green'], late: ['Qaytmagan', 'red'], away: ['Tashqarida, ruxsatli', 'blue'], wait: ['Hali chiqmagan', 'gray'], unknown: ['Holati noma’lum', 'amber'] },
   // Toʻlov hisobi va kvitansiya
   pay: { green: ['Toʻliq toʻlangan', 'green'], amber: ['Qisman toʻlangan', 'amber'], red: ['Toʻlov muddati oʻtgan', 'red'], gray: ['Muddati hali kelmagan', 'gray'] },
   receipt: { pending: ['Tekshiruvda', 'amber'], confirmed: ['Tasdiqlangan', 'green'], rejected: ['Rad etilgan', 'red'], cancelled: ['Bekor qilingan', 'gray'] },

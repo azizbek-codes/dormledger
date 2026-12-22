@@ -41,6 +41,7 @@ import ttjs from './pages/ttjs.js';
 import tasks from './pages/tasks.js';
 import records from './pages/records.js';
 import help from './pages/help.js';
+import setupPage from './pages/setup.js';
 import { ttjPage } from './pages/univ-home.js';
 import { isUniv } from './data/model.js';
 import { startReminders } from './data/reminders.js';
@@ -73,6 +74,7 @@ router.on('/leaves', arizalar, { roles: ['admin', 'student', 'dean'] });
 router.on('/live', livePage, { roles: ['admin', 'leader'] });
 router.on('/my-gate', myGatePage, { roles: ['student'] });
 router.on('/ttjs', ttjs, { roles: ['super', 'uadmin'] });
+router.on('/ulanish', setupPage, { roles: ['super', 'uadmin'] });
 router.on('/records', records, { roles: ['super', 'uadmin', 'curator'] });
 router.on('/tasks', tasks, { roles: ['prorector', 'uadmin', 'curator', 'super'] });
 router.on('/activity', activity, { roles: ['admin', 'leader', 'student'] });
@@ -129,7 +131,7 @@ function onUser() {
   if (!u || u.status !== 'active') return;
   stopUserSubs.push(api.watchStaff(s => { S.staff = s; }));
   // Universitet darajasidagi rollar (admin, prorektor, dekan, mas’ul shaxs) TTJ ichki sozlamalarini yuklamaydi
-  if (isUniv(u)) { stopUserSubs.push(api.watchNotifs(list => { S.notifs = list; mountShell(S); dispatchEvent(new Event('sd:notifs')); })); return; }
+  if (isUniv(u)) { stopUserSubs.push(api.watchNotifs(list => { S.notifs = list; mountShell(S); dispatchEvent(new Event('sd:notifs')); }), startNetwork(api, S)); return; }
   // Toifalar mudir sozlamasidan: oʻzgarsa sahifa yangilanadi
   let catsKey = '';
   stopUserSubs.push(api.watchCats(list => { const k = JSON.stringify(list); setCats(list); if (catsKey && k !== catsKey) render(); catsKey = k; }));

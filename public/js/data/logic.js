@@ -1,6 +1,6 @@
 // Ikkala backend (demo va Firebase) uchun umumiy mantiq: murojaat yaratish, yoʻnaltirish va amallar.
 // NOW — "server vaqti" belgisi. Demo uni Date.now() ga, Firebase serverTimestamp() ga almashtiradi.
-import { allCats, isSensitive, SLA_H, reqNo, catLabel, techCat } from './model.js';
+import { allCats, isSensitive, SLA_H, reqNo, catLabel, techCat, fitsCat } from './model.js';
 
 export const NOW = Object.freeze({ __now: true });
 
@@ -141,11 +141,11 @@ export function syncStaff(staff, users) {
     if (s.routing[k][0] === '@floor') continue;
     s.routing[k] = s.routing[k].filter(id => ids.has(id));
   }
-  // Yangi usta/tozalik xodimi: oʻz toifalari boʻsh boʻlsa, avtomatik biriktiriladi.
+  // Yangi usta/tozalik xodimi: faqat lavozimiga mos toifalarga avtomatik biriktiriladi (model.js fitsCat).
   const fresh = [];
   for (const u of active) {
     if ((u.role === 'tech' || u.role === 'cleaner') && !u.routeApplied) {
-      for (const c of allCats()) if (!c.deleted && c.kind === u.role && !(s.routing[c.id] || []).includes(u.uid)) (s.routing[c.id] ||= []).push(u.uid);
+      for (const c of allCats()) if (!c.deleted && fitsCat(u.role, u.title, c.id) && !(s.routing[c.id] || []).includes(u.uid)) (s.routing[c.id] ||= []).push(u.uid);
       fresh.push(u.uid);
     }
   }

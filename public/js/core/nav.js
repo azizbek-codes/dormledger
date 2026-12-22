@@ -7,7 +7,7 @@ const HOME = ['home', 'Bosh sahifa', [['/', 'Bosh sahifa']]];
 const EVENTS = tabs => ['star', 'Tadbirlar', tabs];
 const CONTACT = ['phone', 'Bogʻlanish', [['/contacts', 'Bogʻlanish']]];
 const FORMS = ['list', 'Soʻrovnomalar', [['/forms', 'Soʻrovnomalar']]];
-const UNIV = (people, chain) => [HOME, ['building', 'TTJlar', [['/ttjs', 'TTJlar']]], ['users', people, [['/people', people]]], ['chart', 'Hisobotlar', [['/chain', chain]]], ['flag', 'Topshiriqlar', [['/tasks', 'Topshiriqlar']]]];
+const UNIV = (people, chain) => [HOME, ['building', 'TTJlar', [['/ttjs', 'TTJlar'], ['/ulanish', 'Ulanishlar']]], ['users', people, [['/people', people]]], ['chart', 'Hisobotlar', [['/chain', chain]]], ['flag', 'Topshiriqlar', [['/tasks', 'Topshiriqlar']]]];
 
 const SECTIONS = {
   admin: [HOME,

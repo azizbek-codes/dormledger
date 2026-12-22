@@ -39,7 +39,7 @@ export function notifications({ S, api, go }) {
         h('div', null, n.text)),
       n.act?.type === 'going' ? h('button', { class: 'btn btn-primary btn-sm', type: 'button', onclick: e => busy(e.currentTarget, () => api.setGoing(n.act.id, true)).then(() => { toast('Roʻyxatga yozildingiz'); if (!n.read) api.markRead([n.id]).catch(() => {}); }) }, icon('check'), 'Qatnashaman') : null,
       h('button', { class: 'icon-btn', type: 'button', title: n.arch ? 'Arxivdan chiqarish' : 'Arxivlash', 'aria-label': n.arch ? 'Arxivdan chiqarish' : 'Arxivlash', onclick: () => api.archiveNotifs([n.id], !n.arch).catch(() => {}) }, icon('archive')))))
-      : h('div', { class: 'card' }, empty('Bildirishnoma yoʻq', null)));
+      : h('div', { class: 'card' }, empty('Bildirishnoma yoʻq', S.notifs.length ? null : 'Sizga tegishli yangilik boʻlganda shu yerda chiqadi.')));
   }
   draw();
   addEventListener('sd:notifs', draw);

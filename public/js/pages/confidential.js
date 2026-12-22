@@ -65,7 +65,7 @@ function inbox({ S, api }) {
     const n = list.filter(x => x.status === 'new').length;
     clear(bar, tabsBar([['new', `Yangi (${n})`], ['all', 'Barchasi']], tab, k => { tab = k; draw(); }));
     const rows = list.filter(x => tab === 'all' || x.status === 'new' || x.status === 'read');
-    clear(box, rows.length ? h('div', { class: 'stack' }, rows.map(item)) : empty('Murojaat yoʻq'));
+    clear(box, rows.length ? h('div', { class: 'stack' }, rows.map(item)) : empty('Maxfiy murojaat yoʻq', 'Talaba yuborganda faqat sizga shu yerda koʻrinadi.'));
   }
   function item(x) {
     return h('section', { class: 'card card-b stack' }, h('div', { class: 'row between' }, h('b', null, x.cat), pill(SEC_ST[x.status][0], SEC_ST[x.status][1])),
