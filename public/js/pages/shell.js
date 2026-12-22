@@ -56,7 +56,7 @@ export function shell(root, S, path) {
         [['Profil', '#/profile'], ['Qoʻllanma', '#/help'], ['Ilovani oʻrnatish', '#/install'], ['Chiqish', () => api.signOut()]], { label: 'Profil menyusi', cls: 'user-chip', head: h('div', { class: 'menu-pop-h' }, h('b', null, user.name), h('small', null, roleLabel(user))) }))));
   // Yoʻl: Bosh sahifa › boʻlim › sahifa. Ichki sahifa nomini setTitle toʻldiradi.
   const crumbs = path === '/' ? null : h('nav', { class: 'wrap crumbs', 'aria-label': 'Sahifa joylashuvi' }, h('a', { href: '#/' }, 'Bosh sahifa'),
-    at.section && at.section.tabs[0][0] !== '/' ? (!at.exact || at.section.tabs.length > 1 ? [icon('right'), h('a', { href: '#' + at.section.tabs[0][0] }, at.section.name)] : null) : null,
+    at.section && at.section.tabs[0][0] !== '/' ? (!at.exact || (at.section.tabs.length > 1 && at.tab[1] !== at.section.name) ? [icon('right'), h('a', { href: '#' + at.section.tabs[0][0] }, at.section.name)] : null) : null,
     icon('right'), h('span', { class: 'crumb-cur', 'aria-current': 'page' }, at.exact ? (at.section.tabs.length > 1 ? at.tab[1] : at.section.name) : at.extra?.[2] || ''));
   const bar = (cls, ...kids) => h('div', { class: 'strip ' + cls }, h('div', { class: 'wrap' }, kids));
   clear(root, h('a', { class: 'skip-main', href: '#main', onclick: e => { e.preventDefault(); main.focus(); } }, 'Asosiy qismga oʻtish'),

@@ -19,7 +19,7 @@ const SECTIONS = {
     ['calendar', 'Davomat', [['/attendance', 'Davomat']]],
     ['door', 'Kirish-chiqish', [['/live', 'Kirish-chiqish holati'], ['/leaves', 'Kelib-ketish arizalari']]],
     ['users', 'Talabalar', [['/users', 'Roʻyxat'], ['/people', 'Sardorlar'], ['/contacts', 'Bogʻlanish']]],
-    ['building', 'Xonalar', [['/rooms', 'Bandlik'], ['/inventory', 'Inventar']]],
+    ['building', 'Xonalar', [['/rooms', 'Xonalar'], ['/inventory', 'Inventar']]],
     ['wallet', 'Toʻlovlar', [['/payments', 'Toʻlovlar']]],
     ['chart', 'Hisobotlar', [['/reports', 'Tayyorlash'], ['/chain', 'Rahbariyatga yuborish'], ['/history', 'Oʻzgarishlar tarixi']]],
     EVENTS([['/activity', 'Faollik'], ['/forms', 'Soʻrovnomalar'], ['/reception', 'Qabul']]),
@@ -61,7 +61,7 @@ export function locate(path, u) {
 const GROUPS = [['Kundalik ishlar', ['/requests', '/attendance', '/leaves', '/live', '/secret', '/reception']], ['TTJ boshqaruvi', ['/rooms', '/users', '/payments', '/inventory', '/people', '/contacts']],
   ['Hisobot va nazorat', ['/chain', '/reports', '/history']], ['Tadbirlar va soʻrovnomalar', ['/activity', '/forms']], ['Tizim', ['/settings', '/agent', '/health']]];
 // Tab nomi guruh ichida tushunarli, lekin alohida katakda yetarli emas: toʻliq nomi
-const FULL = { Oddiy: 'Murojaatlar', Maxfiy: 'Maxfiy murojaatlar', Roʻyxat: 'Talabalar', Bandlik: 'Xonalar', Tayyorlash: 'Hisobot tayyorlash', Qabul: 'Tarbiyachi qabuli', Faollik: 'Tadbirlar', Kalendar: 'Davomat', Tasdiqlash: 'Hisobotlarni tasdiqlash', Tekshirish: 'Hisobotlarni tekshirish', Tasdiqlangan: 'Tasdiqlangan hisobotlar' };
+const FULL = { Oddiy: 'Murojaatlar', Maxfiy: 'Maxfiy murojaatlar', Roʻyxat: 'Talabalar', Tayyorlash: 'Hisobot tayyorlash', Qabul: 'Tarbiyachi qabuli', Faollik: 'Tadbirlar', Kalendar: 'Davomat', Tasdiqlash: 'Hisobotlarni tasdiqlash', Tekshirish: 'Hisobotlarni tekshirish', Tasdiqlangan: 'Tasdiqlangan hisobotlar' };
 // Hamma ochiladigan sahifalar («Barcha boʻlimlar» sahifasi va sinov uchun): [[guruh, [[manzil, ikonka, nom]]]]. Bosh sahifa menyuda.
 export function menuGroups(u) {
   const all = sections(u).flatMap(s => s.tabs.map(([p, l]) => [p, ICONS[p] || s.icon, FULL[s.tabs.length > 1 ? l : s.name] || (s.tabs.length > 1 ? l : s.name)])).filter(([p, , l]) => p !== '/' || l !== 'Bosh sahifa');

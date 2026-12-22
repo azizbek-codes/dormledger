@@ -63,7 +63,7 @@ function overview({ S, api }) {
     clear(table, h('div', { class: 'tbl-wrap stackable', tabindex: 0 }, h('table', { class: 'tbl num-table' },
       h('thead', null, h('tr', null, H.map(([t, g]) => h('th', { scope: 'col', class: g ? 'group-start' : null }, t)))),
       h('tbody', null, [...list].sort((a, b) => (SF.by === 'n' ? a.ttj - b.ttj : 0) || b.late - a.late || b.att.absent - a.att.absent || a.ttj - b.ttj).map(x => h('tr', null, h('td', { class: 'td-t' }, h('a', { class: 'record-link', href: '#/ttj/' + x.ttj }, x.name)), cells(x.ttj, { cap: x.cap, residents: x.residents, free: x.free, p: x.att.present, e: x.att.excused, a: x.att.absent, open: x.open, late: x.late })))),
-      h('tfoot', null, h('tr', null, h('td', { class: 'td-t' }, `Jami · ${list.length} TTJ`), cells(0, { cap, residents: res, free: sum('free'), p: A('present'), e: A('excused'), a: A('absent'), open: sum('open'), late: sum('late') }))))), h('div', { class: 'table-caption tap-hint' }, 'Tafsilot uchun sonni bosing', h('span', { class: 'swipe-hint' }, ', qolgan ustunlar uchun jadvalni yonga suring')));
+      h('tfoot', null, h('tr', null, h('td', { class: 'td-t' }, `Jami · ${list.length} TTJ`), cells(0, { cap, residents: res, free: sum('free'), p: A('present'), e: A('excused'), a: A('absent'), open: sum('open'), late: sum('late') }))))), h('div', { class: 'table-caption tap-hint' }, 'Tafsilot uchun sonni bosing'));
     updated.textContent = `Yangilandi: ${hm(Date.now())}`;
   }
   // Har TTJning oxirgi hisoboti qaysi bosqichda, kim javobgar
@@ -72,18 +72,18 @@ function overview({ S, api }) {
     const latest = n => reports.filter(r => r.ttj === n).sort((a, b) => b.updatedAt - a.updatedAt)[0];
     const rows = last.map(x => ({ x, r: latest(x.ttj) })), cnt = f => rows.filter(f).length;
     clear(status, h('div', { class: 'table-caption top' }, `Yuborgan: ${cnt(o => o.r && !o.r.status.startsWith('returned'))}, qaytarilgan: ${cnt(o => o.r?.status.startsWith('returned'))}, yubormagan: ${cnt(o => !o.r)}`),
-      h('div', { class: 'tbl-wrap', tabindex: 0 }, h('table', { class: 'tbl' }, h('thead', null, h('tr', null, ['TTJ', 'Hisobot bosqichi', 'Hisobot davri', 'Oʻzgargan vaqti', 'Tarbiyachi', 'Binobon', 'Murojaatlar'].map(t => h('th', { scope: 'col' }, t)))),
-        h('tbody', null, rows.map(({ x, r }) => h('tr', null, h('td', null, h('a', { class: 'record-link', href: '#/ttj/' + x.ttj }, x.name)),
-          h('td', null, r ? h('a', { class: 'num-link', href: '#/chain?id=' + r.id }, STAGE[r.official ? 'revising' : r.status]) : STAGE.none), h('td', null, r ? `${dm2(r.from)}–${dm2(r.to)}` : '—'), h('td', null, r ? when(r.updatedAt) : '—'),
-          h('td', null, x.tarbiyachi || 'Biriktirilmagan'), h('td', null, x.binobon || 'Biriktirilmagan'), h('td', null, x.reason)))))));
+      h('div', { class: 'tbl-wrap stackable', tabindex: 0 }, h('table', { class: 'tbl' }, h('thead', null, h('tr', null, ['TTJ', 'Hisobot bosqichi', 'Hisobot davri', 'Oʻzgargan vaqti', 'Tarbiyachi', 'Binobon', 'Murojaatlar'].map(t => h('th', { scope: 'col' }, t)))),
+        h('tbody', null, rows.map(({ x, r }) => h('tr', null, h('td', { class: 'td-t' }, h('a', { class: 'record-link', href: '#/ttj/' + x.ttj }, x.name)),
+          h('td', { 'data-l': 'Bosqich' }, r ? h('a', { class: 'num-link', href: '#/chain?id=' + r.id }, STAGE[r.official ? 'revising' : r.status]) : STAGE.none), h('td', { 'data-l': 'Davri' }, r ? `${dm2(r.from)}–${dm2(r.to)}` : '—'), h('td', { 'data-l': 'Oʻzgargan' }, r ? when(r.updatedAt) : '—'),
+          h('td', { 'data-l': 'Tarbiyachi' }, x.tarbiyachi || 'Biriktirilmagan'), h('td', { 'data-l': 'Binobon' }, x.binobon || 'Biriktirilmagan'), h('td', { 'data-l': 'Murojaatlar' }, x.reason)))))));
   }
 
   // Hisobotlar navbati: mas’ul shaxs — tekshiruvga kelganlar; admin — tasdiqlash navbati; prorektor — tasdiqlanganlar
   function drawQueue() {
     const want = { curator: ['curator', 'returned_c'], uadmin: ['admin'], super: ['admin'], prorector: ['approved'] }[role] || [];
     const l = reports.filter(r => want.includes(r.status)), more = l.length - 6;
-    clear(queue, l.length ? h('div', { class: 'tbl-wrap', tabindex: 0 }, h('table', { class: 'tbl' }, h('thead', null, h('tr', null, ['Hisobot', pro ? 'Tasdiqlangan' : 'Kelgan vaqti', pro ? 'Xulosa' : 'Yuborgan', ''].map(t => h('th', { scope: 'col' }, t)))),
-      h('tbody', null, l.slice(0, 6).map(r => h('tr', null, h('td', null, h('b', null, ttjName(r.ttj)), h('div', { class: 'small muted' }, `${dm2(r.from)}–${dm2(r.to)}`)), h('td', null, when(pro ? r.approvedAt || r.updatedAt : r.updatedAt)), h('td', null, pro ? r.adminNote || r.issues || '—' : r.byName),
+    clear(queue, l.length ? h('div', { class: 'tbl-wrap stackable', tabindex: 0 }, h('table', { class: 'tbl' }, h('thead', null, h('tr', null, ['Hisobot', pro ? 'Tasdiqlangan' : 'Kelgan vaqti', pro ? 'Xulosa' : 'Yuborgan', ''].map(t => h('th', { scope: 'col' }, t)))),
+      h('tbody', null, l.slice(0, 6).map(r => h('tr', null, h('td', { class: 'td-t' }, h('b', null, ttjName(r.ttj)), h('div', { class: 'small muted' }, `${dm2(r.from)}–${dm2(r.to)}`)), h('td', { 'data-l': pro ? 'Tasdiqlangan' : 'Kelgan vaqti' }, when(pro ? r.approvedAt || r.updatedAt : r.updatedAt)), h('td', { 'data-l': pro ? 'Xulosa' : 'Yuborgan' }, pro ? r.adminNote || r.issues || '—' : r.byName),
         h('td', { class: 'cell-act' }, h('a', { class: 'btn btn-ghost btn-sm', href: '#/chain?id=' + r.id }, pro ? 'Koʻrish' : 'Tekshirish')))))))
       : empty(pro ? 'Tasdiqlangan hisobot yoʻq' : 'Tekshiriladigan hisobot yoʻq', pro ? 'Admin tasdiqlagan hisobot shu yerda chiqadi.' : 'Navbatga yangi hisobot kelganda shu yerda chiqadi.'), more > 0 ? h('div', { class: 'table-caption' }, h('a', { href: '#/chain' }, `Yana ${more} ta hisobot`)) : null);
   }
