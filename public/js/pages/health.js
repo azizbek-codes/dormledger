@@ -1,4 +1,4 @@
-// Tizim salomatligi. MUHIM CHEKLOV: bepul tarifda serverda ishlaydigan monitoring yoʻq. Tekshiruv faqat tarbiyachi sayt ochiq turganda
+// Tizim holati. MUHIM CHEKLOV: bepul tarifda serverda ishlaydigan monitoring yoʻq. Tekshiruv faqat tarbiyachi sayt ochiq turganda
 // (kirganda va shu sahifada) bajariladi; sayt yopiq boʻlsa, hech kim kuzatmaydi. Firestore/Hosting ning haqiqiy kunlik oʻqish-yozish
 // hisobini faqat Firebase konsoli koʻrsatadi: bu yerda hujjatlar sonidan taxminiy hisob beriladi.
 import { h, clear } from '../core/dom.js';
@@ -59,7 +59,7 @@ export async function collect(api, S) {
 const KIND = { js: 'JavaScript xatosi', promise: 'bajarilmagan soʻrov', db: 'baza xatosi', img: 'rasm xatosi', net: 'tarmoq' };
 
 export default function health({ S, api }) {
-  setTitle('Tizim salomatligi');
+  setTitle('Tizim holati');
   const box = h('div', null, loading(4));
   async function run() {
     clear(box, loading(4));
@@ -77,7 +77,7 @@ export default function health({ S, api }) {
     return h('section', { class: 'card card-b stack' }, h('h3', null, 'Zaxira nusxasi'), h('p', { class: 'small' }, 'Barcha asosiy ma’lumotlar (talabalar, davomat, murojaatlar, toʻlovlar, jihozlar, formalar, sozlamalar) bitta faylga yigʻiladi. Fayl rasm va kvitansiya rasmlarisiz, shuning uchun hajmi kichik. Faylni kompyuteringizda va flesh-xotirada saqlang. Tiklash qoʻlda amalga oshiriladi (dasturchi yordami kerak boʻlishi mumkin).'), b);
   }
   run();
-  return { el: h('div', { class: 'stack' }, pageHead('Tizim salomatligi', h('button', { class: 'btn btn-ghost', type: 'button', onclick: run }, icon('refresh'), 'Qayta tekshirish')), box) };
+  return { el: h('div', { class: 'stack' }, pageHead('Tizim holati', h('button', { class: 'btn btn-ghost', type: 'button', onclick: run }, icon('refresh'), 'Qayta tekshirish')), box) };
 }
 
 export async function makeBackup(api, S) {

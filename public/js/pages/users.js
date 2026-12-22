@@ -3,7 +3,7 @@ import { h, clear } from '../core/dom.js';
 import { dataTable } from './kit.js';
 import { icon } from '../core/icons.js';
 import { loading, empty, failed, toast, busy, field, modal, dangerBtn, note, errMsg, setTitle, pageHead, statusPill, menuBtn, confirmDlg } from '../core/ui.js';
-import { roleLabel, floorsOf, roomsOf } from '../data/model.js';
+import { roleLabel, floorsOf, roomsOf, normQ } from '../data/model.js';
 import { newCode } from '../data/api.js';
 import { date, dateTime } from '../core/fmt.js';
 import T from '../i18n/uz.js';
@@ -41,7 +41,7 @@ export default function users(ctx) {
     if (tab === 'invites') return invites();
     invStop?.(); invStop = null;
     if (!data) return;
-    const list = data.filter(groups[tab]).filter(u => !q || [u.name, u.email, u.room].join(' ').toLowerCase().includes(q))
+    const list = data.filter(groups[tab]).filter(u => !q || normQ([u.name, u.email, u.room].join(' ')).includes(normQ(q)))
       .sort((a, b) => (a.floor - b.floor) || String(a.room).localeCompare(String(b.room)) || a.name.localeCompare(b.name));
     if (!list.length) return clear(body, h('div', { class: 'card' }, empty('Hech kim topilmadi')));
     clear(body, dataTable('users-' + tab, [{ h: 'F.I.Sh.', t: true, v: u => u.name + (u.uid === me.uid ? ' (siz)' : '') }, tab === 'staff' ? { h: 'Lavozimi', v: roleLabel } : { h: 'Xona', v: u => u.room || '—', s: u => +u.room || u.room }, { h: 'Email', v: u => u.email, w: false },

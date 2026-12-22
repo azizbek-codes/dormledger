@@ -13,7 +13,7 @@ const SECTIONS = {
   admin: [HOME,
     ['inbox', 'Murojaatlar', [['/requests', 'Oddiy'], ['/secret', 'Maxfiy']]],
     ['calendar', 'Davomat', [['/attendance', 'Davomat']]],
-    ['door', 'Kirish-chiqish', [['/live', 'Hozirgi holat'], ['/leaves', 'Arizalar']]],
+    ['door', 'Kirish-chiqish', [['/live', 'Kirish-chiqish holati'], ['/leaves', 'Kelib-ketish arizalari']]],
     ['users', 'Talabalar', [['/users', 'Roʻyxat'], ['/people', 'Sardorlar'], ['/contacts', 'Bogʻlanish']]],
     ['building', 'Xonalar', [['/rooms', 'Bandlik'], ['/inventory', 'Inventar']]],
     ['wallet', 'Toʻlovlar', [['/payments', 'Toʻlovlar']]],
@@ -53,7 +53,18 @@ export function locate(path, u) {
   const par = PARENT.find(([rx]) => rx.test(path)), up = par && (find(par[1]) || (par[1] === '/users' && find('/attendance')) || find('/'));
   return up ? { ...up, exact: false } : { section: null, tab: null, exact: false, extra: EXTRA.find(([p]) => p === path) };
 }
-// Hamma ochiladigan sahifalar («Barcha boʻlimlar» sahifasi va qidiruv uchun): [[boʻlim, [[manzil, ikonka, nom]]]]
+// «Barcha boʻlimlar» kataklari: guruh va undagi tartib. Roʻyxatda yoʻq sahifa ikkinchi guruh oxiriga tushadi, yoʻqolib qolmaydi.
+const GROUPS = [['Kundalik ishlar', ['/requests', '/attendance', '/leaves', '/live', '/secret', '/reception']], ['TTJ boshqaruvi', ['/rooms', '/users', '/payments', '/inventory', '/people', '/contacts']],
+  ['Hisobot va nazorat', ['/chain', '/reports', '/history']], ['Tadbirlar va soʻrovnomalar', ['/activity', '/forms']], ['Tizim', ['/settings', '/agent', '/health']]];
+const ICONS = { '/requests': 'inbox', '/attendance': 'checklist', '/leaves': 'file', '/live': 'route', '/my-gate': 'route', '/secret': 'lock', '/reception': 'clock', '/rooms': 'door', '/users': 'users', '/payments': 'wallet', '/inventory': 'box', '/people': 'userCheck', '/contacts': 'phone',
+  '/chain': 'send', '/reports': 'chart', '/history': 'history', '/activity': 'calendar', '/achievements': 'star', '/forms': 'list', '/settings': 'settings', '/agent': 'message', '/health': 'activity', '/ttjs': 'building', '/ulanish': 'refresh', '/tasks': 'flag', '/clean': 'brush' };
+// Tab nomi guruh ichida tushunarli, lekin alohida katakda yetarli emas: toʻliq nomi
+const FULL = { Oddiy: 'Murojaatlar', Maxfiy: 'Maxfiy murojaatlar', Roʻyxat: 'Talabalar', Bandlik: 'Xonalar', Tayyorlash: 'Hisobot tayyorlash', Qabul: 'Tarbiyachi qabuli', Faollik: 'Tadbirlar', Kalendar: 'Davomat', Tasdiqlash: 'Hisobotlarni tasdiqlash', Tekshirish: 'Hisobotlarni tekshirish', Tasdiqlangan: 'Tasdiqlangan hisobotlar' };
+// Hamma ochiladigan sahifalar («Barcha boʻlimlar» sahifasi va sinov uchun): [[guruh, [[manzil, ikonka, nom]]]]. Bosh sahifa menyuda.
 export function menuGroups(u) {
-  return [...sections(u).map(s => [s.name, s.tabs.map(([p, l]) => [p, s.icon, s.tabs.length > 1 ? l : s.name])]), ['Boshqa', EXTRA.filter(([p]) => allowed(p, u))]].filter(([, l]) => l.length);
+  const all = sections(u).flatMap(s => s.tabs.map(([p, l]) => [p, ICONS[p] || s.icon, FULL[s.tabs.length > 1 ? l : s.name] || (s.tabs.length > 1 ? l : s.name)])).filter(([p, , l]) => p !== '/' || l !== 'Bosh sahifa');
+  // Sahifasi oz rolda guruhlarga boʻlinmaydi: bitta katakli guruh qolmasin
+  const at = p => GROUPS.findIndex(([, l]) => l.includes(p)), groups = all.length <= 10 ? [['Ish boʻlimlari', all]]
+    : GROUPS.map(([name, l], i) => [name, [...l.map(p => all.find(x => x[0] === p)).filter(Boolean), ...(i === 1 ? all.filter(([p]) => at(p) < 0) : [])]]);
+  return [...groups, ['Qidiruv va profil', EXTRA.filter(([p]) => allowed(p, u))]].filter(([, l]) => l.length);
 }

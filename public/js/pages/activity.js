@@ -3,7 +3,7 @@ import { h, clear } from '../core/dom.js';
 import { icon } from '../core/icons.js';
 import { loading, empty, toast, busy, field, setTitle, modal, errMsg, pageHead, confirmDlg } from '../core/ui.js';
 import { compress } from '../core/image.js';
-import { floorsOf } from '../data/model.js';
+import { floorsOf, normQ } from '../data/model.js';
 import T from '../i18n/uz.js';
 import { inp, sel, area, pill, fmtDate, fmtDT, parseLocal, ymd } from './kit.js';
 
@@ -13,7 +13,7 @@ const AKIND = { cert: 'Sertifikat', diploma: 'Diplom', honor: 'Faxriy yorliq' };
 
 export default function activity(ctx) {
   const { S, api } = ctx, u = S.user;
-  setTitle('Ijtimoiy faollik');
+  setTitle('Tadbirlar');
   return u.role === 'student' ? studentView(ctx) : staffView(ctx);
 }
 
@@ -88,7 +88,7 @@ function staffView({ S, api }) {
       const open = a.status === 'open';
       const byId = Object.fromEntries(residents.map(r => [r.id, r]));
       const ids = [...new Set([...Object.keys(a.going || {}), ...Object.keys(a.attended || {}).filter(r => a.attended[r])])].filter(r => byId[r]);
-      const add = q.length >= 2 ? residents.filter(r => !ids.includes(r.id) && (!a.floor || r.floor === a.floor) && `${r.name} ${r.room}`.toLowerCase().includes(q)).slice(0, 6) : [];
+      const add = q.length >= 2 ? residents.filter(r => !ids.includes(r.id) && (!a.floor || r.floor === a.floor) && normQ(`${r.name} ${r.room}`).includes(normQ(q))).slice(0, 6) : [];
       const search = inp({ type: 'search', placeholder: 'Roʻyxatda yoʻq talabani qoʻshish: ism yoki xona', value: q, oninput: e => { q = e.target.value.trim().toLowerCase(); drawM(a); setTimeout(() => wrap.querySelector('input[type=search]')?.focus()); } });
       clear(wrap, h('div', { class: 'row between' }, h('div', null, h('b', null, a.title), h('div', { class: 'small muted' }, `${fmtDT(a.at)}, ${KIND[a.kind]}`)),
         h('div', { class: 'small' }, `Yozilgan: ${Object.keys(a.going || {}).length}, Qatnashdi: ${Object.values(a.attended || {}).filter(Boolean).length}`)),
@@ -139,7 +139,7 @@ function achDlg(api, residents) {
   const date = inp({ type: 'date', value: ymd(Date.now()) }), file = inp({ type: 'file', accept: 'image/*' }), prev = h('div');
   const drawF = () => { const s = q.value.trim().toLowerCase();
     clear(found, pick ? h('div', { class: 'item row between' }, h('b', null, `${pick.name}, ${pick.room}-xona`), h('button', { class: 'btn btn-ghost btn-sm', type: 'button', onclick: () => { pick = null; drawF(); } }, 'Oʻzgartirish'))
-      : s.length < 2 ? null : residents.filter(r => `${r.name} ${r.room}`.toLowerCase().includes(s)).slice(0, 6).map(r => h('button', { class: 'item row between pick', type: 'button', onclick: () => { pick = r; drawF(); } }, h('span', null, r.name), h('span', { class: 'muted small' }, `${r.room}-xona`)))); q.hidden = !!pick; };
+      : s.length < 2 ? null : residents.filter(r => normQ(`${r.name} ${r.room}`).includes(normQ(s))).slice(0, 6).map(r => h('button', { class: 'item row between pick', type: 'button', onclick: () => { pick = r; drawF(); } }, h('span', null, r.name), h('span', { class: 'muted small' }, `${r.room}-xona`)))); q.hidden = !!pick; };
   q.oninput = drawF;
   file.onchange = async () => { try { photo = file.files[0] ? await compress(file.files[0], { side: 1000, limit: 160000 }) : ''; clear(prev, photo ? h('img', { src: photo, alt: '', class: 'thumb-img' }) : null); } catch (e) { toast(errMsg(e), 'bad'); file.value = ''; } };
   const b = h('button', { class: 'btn btn-primary', type: 'button' }, 'Saqlash');

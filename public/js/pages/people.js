@@ -6,7 +6,7 @@ import { dataTable } from './kit.js';
 import { holat } from '../data/holat.js';
 import { icon } from '../core/icons.js';
 import { loading, empty, failed, toast, busy, field, errMsg, setTitle, modal, pageHead, confirmDlg, filterBar } from '../core/ui.js';
-import { TTJS, ttjName, FACULTIES, WORKER_TITLES, floorsOf, grantRoles, canManage, TTJ_ROLES, WORKER_ROLES, POWER } from '../data/model.js';
+import { TTJS, ttjName, FACULTIES, WORKER_TITLES, floorsOf, grantRoles, canManage, TTJ_ROLES, WORKER_ROLES, POWER, normQ } from '../data/model.js';
 import T from '../i18n/uz.js';
 
 const HEAD = { super: 'Xodimlar va kirish', uadmin: 'Xodimlar va kirish', curator: 'TTJ rahbarlari', admin: 'Sardorlar', binobon: 'Ishchilar' };
@@ -30,7 +30,7 @@ export default function people({ S, api }) {
     g.status === 'revoked' ? ['Qayta ochish', () => api.revokeGrant(g.email, false).then(() => toast('Kirish qayta ochildi')).catch(e => toast(errMsg(e), 'bad'))] : [g.status === 'waiting' ? 'Bekor qilish' : 'Kirishni yopish', () => revoke(g), { danger: true }]]);
   function draw() {
     if (!data) return;
-    const l = data.filter(g => (fTtj === '' || String(g.ttj || 0) === fTtj) && (!q || `${g.name} ${g.email} ${posLabel(g)}`.toLowerCase().includes(q))), shown = l.filter(groups[tab]);
+    const l = data.filter(g => (fTtj === '' || String(g.ttj || 0) === fTtj) && (!q || normQ(`${g.name} ${g.email} ${posLabel(g)}`).includes(normQ(q)))), shown = l.filter(groups[tab]);
     clear(tabs, Object.keys(groups).map(k => h('button', { class: tab === k ? 'on' : null, role: 'tab', onclick: () => { tab = k; draw(); } }, names[k], h('span', { class: 'cnt' }, l.filter(groups[k]).length))));
     bar.set(shown.length, !!(q || fTtj));
     clear(list, shown.length ? dataTable('people', [{ h: 'F.I.Sh.', t: true, v: g => g.name }, { h: 'Lavozimi', v: posLabel }, me.ttj ? null : { h: 'Joyi', v: g => (g.ttj ? ttjName(g.ttj) : 'Universitet'), s: g => g.ttj || 0 }, { h: 'Email', v: g => g.email, w: false },

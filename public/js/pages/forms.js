@@ -133,7 +133,7 @@ function adminView({ S, api }) {
     clear(bar, tabsBar([['open', `Ochiq (${g.open.length})`], ['draft', `Qoralama/yopiq (${g.draft.length})`], ['archived', 'Arxiv'], ['trash', 'Savatcha']], tab, k => { tab = k; draw(); }));
     clear(box, g[tab].length ? h('div', { class: 'stack' }, g[tab].map(card)) : h('div', { class: 'card' }, empty('Soʻrovnoma yoʻq', tab === 'open' ? 'Yangisini yaratish uchun yuqoridagi «Yangi forma» tugmasini bosing.' : 'Bu boʻlimda yozuv yoʻq.')));
   }
-  async function patch(f, p, label) { const before = Object.fromEntries(Object.keys(p).map(k => [k, f[k] ?? null])); await api.gupdate('forms', f.id, { ...p, updatedAt: api.NOW }); await track(api, S, { area: 'Formalar', label: `${f.title}: ${label}`, path: 'forms', id: f.id, before, after: p }); }
+  async function patch(f, p, label) { const before = Object.fromEntries(Object.keys(p).map(k => [k, f[k] ?? null])); await api.gupdate('forms', f.id, { ...p, updatedAt: api.NOW }); await track(api, S, { area: 'Soʻrovnomalar', label: `${f.title}: ${label}`, path: 'forms', id: f.id, before, after: p }); }
   function card(f) {
     const [txt, col] = FORM_ST[f.status] || ['', 'gray'];
     return h('section', { class: 'card card-b stack' }, h('div', { class: 'row between' }, h('b', null, f.title), pill(txt, col)), h('div', { class: 'small muted' }, `${f.fields?.length || 0} savol, v${f.version || 1}${f.ownerName ? ', mas’ul: ' + f.ownerName : ''}${f.deadline ? ', muddat: ' + fmtDate(f.deadline) : ''}`),
@@ -193,7 +193,7 @@ function adminView({ S, api }) {
       const data = { title: title.value.trim(), desc: desc.value.trim(), fields: f.fields, roles: [...roles], floors: [...floors], deadline: dl.value ? dayEnd(dl.value) : 0, maxPer: +mp.value || 1, ownerUid: owner.value, ownerName: staffNames[owner.value] || '' };
       if (isNew) { await api.gadd('forms', { ...data, status: publish ? 'open' : 'draft', version: 1, deleted: false, createdAt: api.NOW, updatedAt: api.NOW }); }
       else { const changed = JSON.stringify(f0.fields) !== JSON.stringify(data.fields); const next = { ...data, version: (f0.version || 1) + (changed ? 1 : 0), updatedAt: api.NOW, ...(publish ? { status: 'open' } : {}) };
-        await api.gupdate('forms', f0.id, next); await track(api, S, { area: 'Formalar', label: `${data.title} tahrirlandi`, path: 'forms', id: f0.id, before: { title: f0.title, desc: f0.desc, fields: f0.fields, roles: f0.roles, floors: f0.floors, deadline: f0.deadline, maxPer: f0.maxPer, version: f0.version }, after: { title: next.title, desc: next.desc, fields: next.fields, roles: next.roles, floors: next.floors, deadline: next.deadline, maxPer: next.maxPer, version: next.version } }); }
+        await api.gupdate('forms', f0.id, next); await track(api, S, { area: 'Soʻrovnomalar', label: `${data.title} tahrirlandi`, path: 'forms', id: f0.id, before: { title: f0.title, desc: f0.desc, fields: f0.fields, roles: f0.roles, floors: f0.floors, deadline: f0.deadline, maxPer: f0.maxPer, version: f0.version }, after: { title: next.title, desc: next.desc, fields: next.fields, roles: next.roles, floors: next.floors, deadline: next.deadline, maxPer: next.maxPer, version: next.version } }); }
       m.close(); toast(publish ? 'E’lon qilindi' : 'Saqlandi');
     };
     const b1 = h('button', { class: 'btn btn-ghost', type: 'button' }, 'Saqlash'), b2 = h('button', { class: 'btn btn-primary', type: 'button' }, 'Saqlash va e’lon qilish');
@@ -218,5 +218,5 @@ function adminView({ S, api }) {
       stats.length ? h('div', { class: 'stack' }, stats) : null, table(head, rows.slice(0, 60), 'Javob yoʻq'), rows.length > 60 ? h('p', { class: 'muted small' }, `Koʻrsatilgan 60 / ${rows.length}. Eksport hammasini oladi.`) : null);
   }
   const newBtn = h('button', { class: 'btn btn-primary', type: 'button', onclick: () => builder() }, icon('plus'), 'Yangi forma');
-  return { el: h('div', { class: 'stack' }, pageHead('Formalar konstruktori', newBtn), bar, box), stop };
+  return { el: h('div', { class: 'stack' }, pageHead('Soʻrovnomalar', newBtn), bar, box), stop };
 }

@@ -7,15 +7,16 @@ import { inp, area, sel, fmtDT, dmy, dayEnd, keepF, saveF, num, exportCSV } from
 import { DAY, tkDate, dayBase, REP_KEYS, ttjName } from '../data/model.js';
 import { repNums, showRep } from './chain.js';
 
-// Holat qoidasi: ijro 80% va yuqori — me’yorida, 65–80% — e’tibor kerak, undan past yoki 5+ kechikkan — muammoli
-const PWHY = { ok: 'ijro 80% va undan yuqori', warn: 'ijro 65–80%', bad: 'ijro 65% dan past yoki 5 va undan koʻp murojaat kechikkan', gray: 'admin tasdiqlagan hisobot yoʻq, jamiga kirmaydi', nodata: 'hisobotda murojaat soni yoʻq', partial: 'hisobot davri tanlangan davrga toʻliq sigʻmaydi, jamiga kirmaydi' };
+// Holat qoidasi: ijro 80% va yuqori — me’yorida, 65% dan 80% gacha (80 kirmaydi) — e’tibor kerak, undan past yoki 5+ kechikkan — muammoli
+const PWHY = { ok: 'ijro 80% va undan yuqori', warn: 'ijro 65% dan 80% gacha, 80% kirmaydi', bad: 'ijro 65% dan past yoki 5 va undan koʻp murojaat kechikkan', gray: 'admin tasdiqlagan hisobot yoʻq, jamiga kirmaydi', nodata: 'hisobotda murojaat soni yoʻq', partial: 'hisobot tanlangan davrdan keyin tugaydi, jamiga kirmaydi' };
 export const PSTATE = Object.fromEntries(Object.keys(PWHY).map(k => { const [t, c] = HOLAT.ttj[k] || HOLAT.ttj.none; return [k, [c, k === 'nodata' ? 'Ma’lumot toʻliq emas' : t, PWHY[k]]]; }));
-export const STAGE = { ...names('report'), draft: HOLAT.report.none[0], revising: 'Tasdiqlangan, tuzatish koʻrilmoqda', partial: 'Davrga toʻliq sigʻmaydi' };
-export const PERIODS = [['day', 'Bugun'], ['week', 'Oxirgi 7 kun'], ['month', 'Shu oy'], ['quarter', 'Shu chorak'], ['year', 'Shu yil'], ['custom', 'Ixtiyoriy davr']];
+export const STAGE = { ...names('report'), draft: HOLAT.report.none[0], revising: 'Tasdiqlangan, tuzatish koʻrilmoqda', partial: 'Davrdan keyin tugaydi' };
+export const PERIODS = [['last', 'Oxirgi tasdiqlangan hisobotlar'], ['day', 'Bugun'], ['week', 'Oxirgi 7 kun'], ['month', 'Shu oy'], ['quarter', 'Shu chorak'], ['year', 'Shu yil'], ['custom', 'Ixtiyoriy davr']];
 const pc = v => (v == null ? '—' : num(v, 1) + '%');
 
 // Davr chegarasi Toshkent kuni boʻyicha: boshlanish kuni 00:00 dan tugash kuni 23:59 gacha
 export function range(period, now = Date.now()) {
+  if (period === 'last') return [null, null]; // davr emas: har TTJning eng oxirgi rasmiy hisoboti
   const today = tkDate(now), start = dayBase(today), end = start + DAY - 1, [year, month] = today.split('-');
   if (period === 'day') return [start, end];
   if (period === 'week') return [start - 6 * DAY, end];
@@ -31,19 +32,21 @@ const whoOf = x => WHO[x.stage] === 'Tarbiyachi' ? `Tarbiyachi${x.tarbiyachi ? '
 const savedRange = F => (F.p === 'custom' && F.a && F.b ? [dayBase(F.a), dayEnd(F.b)] : range(F.p === 'custom' ? (F.p = 'month') : F.p));
 // Rasmiy javobdagi nomlar → hisobot koʻrsatkichlari (jadval, tafsilot va fayl bitta roʻyxatdan)
 const FIELD = { reqTotal: 'total', reqDone: 'done', reqOpen: 'open', reqLate: 'late' }, valOf = (x, k) => x[FIELD[k] || k] ?? null;
-// Davr qoidasi (foydalanuvchi qarori): faqat boshlanishi ham, tugashi ham tanlangan davrga tushgan tasdiqlangan hisobot olinadi. Qisman tushgani boʻlinmaydi va jamiga kirmaydi.
-const RULE = 'Faqat boshlanishi ham, tugashi ham tanlangan davrga tushgan tasdiqlangan hisobot olinadi';
+// Davr qoidasi (foydalanuvchi qarori): tugash sanasi tanlangan davrga tushgan tasdiqlangan hisobot olinadi, raqamlari boʻlinmaydi. Haqiqiy qamrov alohida yoziladi.
+const ruleOf = from => (from == null ? 'Har TTJning eng oxirgi tasdiqlangan hisoboti olinadi' : 'Tugash sanasi tanlangan davrga tushgan tasdiqlangan hisobotlar olinadi');
+const LAST = 'Oxirgi tasdiqlangan hisobotlar', titleOf = (from, to) => (from == null ? LAST : period(from, to));
 export function coverOf(list) { const u = list.flatMap(x => x.report?.used || []); return u.length ? { from: Math.min(...u.map(x => x.from)), to: Math.max(...u.map(x => x.to)) } : null; }
-const period = (from, to) => `${dmy(from)} – ${dmy(to)}`, fileOf = (from, to) => `${tkDate(from)}_${tkDate(to)}`;
+const period = (from, to) => `${dmy(from)} – ${dmy(to)}`, fileOf = (from, to) => (from == null ? 'oxirgi' : `${tkDate(from)}_${tkDate(to)}`);
 
 export function proSection({ api }) {
-  const F = keepF('pro', { p: 'month', a: '', b: '' });
+  const F = keepF('pro', { p: 'last', a: '', b: '' });
   let [from, to] = savedRange(F);
   const tableBox = h('div'), figures = h('div'), meta = h('div', { class: 'pro-meta' });
   const reviewState = h('span', { class: 'small muted' }), leaves = h('div'), csv = h('button', { class: 'btn btn-ghost btn-sm', type: 'button' }, 'CSV yuklab olish');
-  const detail = x => { location.hash = `#/ttj/${x.ttj}?from=${tkDate(from)}&to=${tkDate(to)}`; };
+  const detail = x => { location.hash = `#/ttj/${x.ttj}?` + (from == null ? 'p=last' : `from=${tkDate(from)}&to=${tkDate(to)}`); };
+  let lastKey = 'oxirgi'; // oxirgi hisobotlar xulosasi shu hisobotlar toʻplamiga bogʻlanadi: yangi tasdiq kelsa, qayta koʻrib chiqiladi
   const note = area({ rows: 3, maxlength: 2000, placeholder: 'Xulosa va koʻrsatma' });
-  const key = () => tkDate(from) + '_' + tkDate(to);
+  const key = () => (from == null ? lastKey : tkDate(from) + '_' + tkDate(to));
   let reviewKey = '', savedText = '';
   const save = h('button', { class: 'btn btn-primary', type: 'button', onclick: () => busy(save, async () => {
     await api.saveProReview(key(), note.value); savedText = note.value; toast('Xulosa saqlandi'); drawReview();
@@ -54,7 +57,7 @@ export function proSection({ api }) {
     reviewState.textContent = review ? 'Koʻrib chiqilgan: ' + fmtDT(review.at) : 'Hali koʻrib chiqilmagan';
   }
   const perSel = sel(PERIODS, F.p);
-  const first = inp({ type: 'date', value: tkDate(from), required: true }), last = inp({ type: 'date', value: tkDate(to), required: true });
+  const [d1, d2] = from == null ? range('month') : [from, to], first = inp({ type: 'date', value: tkDate(d1), required: true }), last = inp({ type: 'date', value: tkDate(d2), required: true });
   const keep = () => { Object.assign(F, { p: perSel.value, a: first.value, b: last.value }); saveF('pro', F); };
   const custom = h('form', { class: 'filter-row', hidden: F.p !== 'custom', novalidate: true, onsubmit: e => {
     e.preventDefault();
@@ -64,7 +67,7 @@ export function proSection({ api }) {
   } }, field('Boshlanish sanasi', first), field('Tugash sanasi', last), h('button', { type: 'submit', class: 'btn btn-ghost' }, 'Davrni qoʻllash'));
   perSel.onchange = () => {
     custom.hidden = perSel.value !== 'custom';
-    if (custom.hidden) { [from, to] = range(perSel.value); first.value = tkDate(from); last.value = tkDate(to); keep(); load(); } else first.focus();
+    if (custom.hidden) { [from, to] = range(perSel.value); if (from != null) { first.value = tkDate(from); last.value = tkDate(to); } keep(); load(); } else first.focus();
   };
   const COLS = [['cap', 'Sigʻim'], ['residents', 'Band oʻrinlar'], ['free', 'Boʻsh oʻrinlar'], ['attPct', 'Davomat, %'], ['total', 'Jami murojaat'], ['done', 'Hal etilgan'], ['open', 'Ochiq'], ['late', 'Muddati oʻtgan']];
   const stateTag = x => h('span', { class: 'pill pill-' + PSTATE[x.state][0] }, PSTATE[x.state][1]);
@@ -75,18 +78,19 @@ export function proSection({ api }) {
   const attAll = l => { const has = l.filter(x => x.attPct != null && x.attN), N = has.reduce((s, x) => s + x.attN, 0); return N ? Math.round(has.reduce((s, x) => s + x.attPct * x.attN, 0) / N * 100) / 100 : null; };
   const totalOf = (l, k) => (k === 'attPct' ? attAll(l) : sumOf(l, k));
   function cellOf(k, v, p, fixed) {
-    return h('td', { 'data-l': COLS.find(c => c[0] === k)[1], class: ['cap', 'free'].includes(k) ? 'td-x' : k === 'total' ? 'group-start' : k === 'late' && v ? 'urg-urgent' : null }, k === 'attPct' && v != null ? num(v) + '%' : num(v), p != null ? h('small', null, pc(p)) : null, fixed ? h('small', null, 'Tuzatilgan') : null);
+    return h('td', { 'data-l': COLS.find(c => c[0] === k)[1], class: k === 'total' ? 'group-start' : k === 'late' && v ? 'urg-urgent' : null }, k === 'attPct' && v != null ? num(v) + '%' : num(v), p != null ? h('small', null, pc(p)) : null, fixed ? h('small', null, 'Tuzatilgan') : null);
   }
   function drawTable(list) {
     const ok = list.filter(x => x.report), at = Math.max(0, ...ok.map(x => x.report.approvedAt));
-    const cov = coverOf(ok), part = list.filter(x => x.near); clear(meta, h('b', null, `${dmy(from)} – ${dmy(to)}`), h('span', null, cov ? ['Hisobotlar qamrovi: ', h('b', null, period(cov.from, cov.to))] : 'Davrga toʻliq sigʻgan hisobot yoʻq'));
+    const cov = coverOf(ok), part = list.filter(x => x.near); if (from == null) lastKey = cov ? `oxirgi_${tkDate(cov.from)}_${tkDate(cov.to)}_${at}` : 'oxirgi';
+    clear(meta, from == null ? null : h('b', null, period(from, to)), h('span', null, cov ? ['Hisobotlar qamrovi: ', h('b', null, period(cov.from, cov.to))] : from == null ? 'Tasdiqlangan hisobot yoʻq' : 'Bu davrda tugagan tasdiqlangan hisobot yoʻq'));
     // Taqqoslash: faqat ikkala davrda ham hisoboti bor TTJlar
     const both = ok.filter(x => x.total != null && x.done != null && x.prevTotal != null && x.prevDone != null);
     const a = ratio(both, 'done', 'total'), b = ratio(both, 'prevDone', 'prevTotal');
     const d = a == null || b == null ? null : Math.round((a - b) * 10) / 10;
     const late = sumOf(ok, 'late'), open = sumOf(ok, 'open'), res = sumOf(ok, 'residents'), cap = sumOf(ok, 'cap'), wait = list.filter(x => !x.report);
     clear(figures, statRow([
-      ['Murojaatlar ijrosi', pc(ratio(ok, 'done', 'total')), { sub: d == null ? null : `oldingi davrga nisbatan ${d > 0 ? '+' : d < 0 ? '−' : ''}${num(Math.abs(d))} foiz bandi` }],
+      ['Murojaatlar ijrosi', pc(ratio(ok, 'done', 'total')), { sub: d == null ? null : `oldingi ${from == null ? 'hisobotga' : 'davrga'} nisbatan ${d > 0 ? '+' : d < 0 ? '−' : ''}${num(Math.abs(d))} foiz bandi` }],
       ['Muddati oʻtgan murojaat', late ?? '—', { sub: open == null ? null : `ochiq: ${num(open)}`, tone: late ? 'red' : null }],
       ['Band oʻrinlar', res == null ? '—' : `${num(res)} / ${num(cap)}`, { sub: res == null ? null : pc(ratio(ok, 'residents', 'cap')) + ' band' }],
       ['Tasdiqlangan hisobot', `${ok.length} / ${list.length}`, { sub: at ? `oxirgisi ${fmtDT(at)}` : null }]]));
@@ -101,12 +105,12 @@ export function proSection({ api }) {
         h('tfoot', null, h('tr', null, h('td', { colspan: 3, class: 'td-t' }, `Jami · ${ok.length}/${list.length} TTJ tasdiqlangan`),
           COLS.map(([k]) => cellOf(k, totalOf(ok, k), !ok.length ? null : k === 'residents' ? ratio(ok, 'residents', 'cap') : k === 'done' ? ratio(ok, 'done', 'total') : null)))))),
       miss.length ? h('div', { class: 'table-caption' }, miss.map(([l, n]) => `«${l}» ${n} ta hisobotda yoʻq, jamiga kirmagan`).join('. ') + '.') : null,
-      h('div', { class: 'table-caption' }, `${RULE}.`, part.length ? ` ${part.length} ta TTJ hisoboti sigʻmagani uchun olinmadi, ularni koʻrish uchun kengroq davr tanlang.` : ''));
+      h('div', { class: 'table-caption' }, `${ruleOf(from)}.`, part.length ? ` ${part.length} ta TTJ hisoboti tanlangan davrdan keyin tugaydi, jamiga kirmadi.` : ''));
     const at2 = [...ok].sort((x, y) => x.ttj - y.ttj);
     csv.disabled = !ok.length;
     csv.onclick = () => { const K = Object.keys(REP_KEYS), row2 = x => [x.name, ...K.map(k => numCell(valOf(x, k))), x.fixed.map(k => REP_KEYS[k]).join(', '), x.report.used.map(u => period(u.from, u.to)).join('; '), fmtDT(x.report.approvedAt)];
       const sum = k => totalOf(ok, FIELD[k] || k);
-      exportCSV(`rasmiy-hisobot_${fileOf(from, to)}`, ['TTJ', ...K.map(k => REP_KEYS[k]), 'Tuzatilgan', 'Hisobot davri', 'Tasdiqlangan'], [...[...list].sort((x, y) => x.ttj - y.ttj).map(x => (x.report ? row2(x) : [x.name, ...K.map(() => ''), '', '', x.near ? `Olinmagan: davrga toʻliq sigʻmaydi (${period(x.near.from, x.near.to)})` : `Tasdiqlanmagan: ${STAGE[x.stage].toLowerCase()}`])), [`Jami (${ok.length}/${list.length} TTJ)`, ...K.map(k => numCell(sum(k))), '', '', '']], [['Davr', period(from, to)], ['Maqomi', 'Rasmiy, tasdiqlangan hisobotlar'], ['Hisoblash qoidasi', RULE], ['Raqamlar qamrovi', period(cov.from, cov.to)], ...(wait.length ? [['Jamiga kirmagan', wait.map(x => `${x.name} (${STAGE[x.stage].toLowerCase()})`).join(', ')]] : []), []]); };
+      exportCSV(`rasmiy-hisobot_${fileOf(from, to)}`, ['TTJ', ...K.map(k => REP_KEYS[k]), 'Tuzatilgan', 'Hisobot davri', 'Tasdiqlangan'], [...[...list].sort((x, y) => x.ttj - y.ttj).map(x => (x.report ? row2(x) : [x.name, ...K.map(() => ''), '', '', x.near ? `Olinmagan: davrdan keyin tugaydi (${period(x.near.from, x.near.to)})` : `Tasdiqlanmagan: ${STAGE[x.stage].toLowerCase()}`])), [`Jami (${ok.length}/${list.length} TTJ)`, ...K.map(k => numCell(sum(k))), '', '', '']], [['Davr', titleOf(from, to)], ['Maqomi', 'Rasmiy, tasdiqlangan hisobotlar'], ['Hisoblash qoidasi', ruleOf(from)], ['Raqamlar qamrovi', period(cov.from, cov.to)], ...(wait.length ? [['Jamiga kirmagan', wait.map(x => `${x.name} (${STAGE[x.stage].toLowerCase()})`).join(', ')]] : []), []]); };
   }
   function load() {
     try { drawTable(api.ttjPeriod(from, to)); drawReview(); }
@@ -131,8 +135,8 @@ const numCell = v => (v == null ? '' : String(v).replace('.', ','));
 
 // ---------------- Bitta TTJ, tanlangan davr: faqat rasmiy hisobotlar ----------------
 export function proTtj({ S, api, params, query }) {
-  const n = +params.n, F = keepF('pro', { p: 'month', a: '', b: '' });
-  const ymdOk = s => /^\d{4}-\d{2}-\d{2}$/.test(s || ''), [from, to] = ymdOk(query.from) && ymdOk(query.to) ? [dayBase(query.from), dayEnd(query.to)] : savedRange(F);
+  const n = +params.n, F = keepF('pro', { p: 'last', a: '', b: '' });
+  const ymdOk = s => /^\d{4}-\d{2}-\d{2}$/.test(s || ''), [from, to] = query.p === 'last' ? [null, null] : ymdOk(query.from) && ymdOk(query.to) ? [dayBase(query.from), dayEnd(query.to)] : savedRange(F);
   setTitle(ttjName(n));
   let x; try { x = api.ttjPeriod(from, to).find(t => t.ttj === n); } catch (e) { return h('div', { class: 'stack' }, pageHead(ttjName(n)), failed(e)); }
   if (!x) return h('div', { class: 'stack' }, pageHead(ttjName(n)), h('div', { class: 'card' }, empty('Bu TTJ boʻyicha rasmiy hisobot yoʻq')));
@@ -140,14 +144,14 @@ export function proTtj({ S, api, params, query }) {
   const K = Object.keys(REP_KEYS), fixedOf = l => Object.fromEntries(l.map(k => [k, true]));
   const csv = () => exportCSV(`${x.name}_rasmiy_${fileOf(from, to)}`, ['Hisobot davri', 'Tasdiqlangan', ...K.map(k => REP_KEYS[k]), 'Tuzatilgan'],
     [...r.used.map(u => [period(u.from, u.to), fmtDT(u.approvedAt), ...K.map(k => numCell(u.v[k])), u.fixed.map(k => REP_KEYS[k]).join(', ')]), ['Davr boʻyicha', fmtDT(r.approvedAt), ...K.map(k => numCell(valOf(x, k))), x.fixed.map(k => REP_KEYS[k]).join(', ')]],
-    [['TTJ', x.name], ['Davr', period(from, to)], ['Maqomi', 'Rasmiy, tasdiqlangan'], ['Hisoblash qoidasi', RULE], ['Raqamlar qamrovi', period(cov.from, cov.to)], []]);
+    [['TTJ', x.name], ['Davr', titleOf(from, to)], ['Maqomi', 'Rasmiy, tasdiqlangan'], ['Hisoblash qoidasi', ruleOf(from)], ['Raqamlar qamrovi', period(cov.from, cov.to)], []]);
   return h('div', { class: 'stack' },
     pageHead(x.name, r ? h('button', { class: 'btn btn-ghost', type: 'button', onclick: csv }, 'CSV yuklab olish') : null, h('a', { class: 'btn btn-primary', href: '#/tasks?ttj=' + n }, 'Topshiriq berish')),
-    h('div', { class: 'toolbar pro-toolbar' }, h('div', { class: 'pro-meta' }, h('b', null, period(from, to)), h('span', { class: 'pill pill-' + col }, name), r ? h('span', { class: 'small muted' }, `Tasdiqlangan: ${fmtDT(r.approvedAt)}`) : null), h('a', { class: 'btn-link', href: '#/' }, 'TTJlar roʻyxatiga qaytish')),
+    h('div', { class: 'toolbar pro-toolbar' }, h('div', { class: 'pro-meta' }, h('b', null, from == null ? cov ? `Oxirgi hisobot: ${period(cov.from, cov.to)}` : LAST : period(from, to)), h('span', { class: 'pill pill-' + col }, name), r ? h('span', { class: 'small muted' }, `Tasdiqlangan: ${fmtDT(r.approvedAt)}`) : null), h('a', { class: 'btn-link', href: '#/' }, 'TTJlar roʻyxatiga qaytish')),
     r ? [h('section', { class: 'card' }, h('div', { class: 'card-h' }, h('h2', null, 'Rasmiy koʻrsatkichlar')), h('div', { class: 'card-b' }, repNums({ snap: Object.fromEntries(K.map(k => [k, valOf(x, k)])), corr: {} }, { fixed: fixedOf(x.fixed) }))),
-      h('section', { class: 'card' }, h('div', { class: 'card-h' }, h('h2', null, 'Shu davrga kirgan rasmiy hisobotlar')), h('div', { class: 'tbl-wrap stackable', tabindex: 0 }, h('table', { class: 'tbl' }, h('thead', null, h('tr', null, ['Hisobot davri', 'Tasdiqlangan', 'Jami murojaat', 'Hal etilgan', 'Ochiq', 'Muddati oʻtgan', 'Davomat'].map(t => h('th', { scope: 'col' }, t)))),
+      h('section', { class: 'card' }, h('div', { class: 'card-h' }, h('h2', null, from == null ? 'Oxirgi rasmiy hisobot' : 'Shu davrga kirgan rasmiy hisobotlar')), h('div', { class: 'tbl-wrap stackable', tabindex: 0 }, h('table', { class: 'tbl' }, h('thead', null, h('tr', null, ['Hisobot davri', 'Tasdiqlangan', 'Jami murojaat', 'Hal etilgan', 'Ochiq', 'Muddati oʻtgan', 'Davomat'].map(t => h('th', { scope: 'col' }, t)))),
         h('tbody', null, r.used.map(u => h('tr', null, h('td', { class: 'td-t' }, h('a', { class: 'record-link', href: '#/chain?id=' + u.id }, period(u.from, u.to))), h('td', { 'data-l': 'Tasdiqlangan' }, fmtDT(u.approvedAt)), [['reqTotal', 'Jami murojaat'], ['reqDone', 'Hal etilgan'], ['reqOpen', 'Ochiq'], ['reqLate', 'Muddati oʻtgan'], ['attPct', 'Davomat']].map(([k, l]) => h('td', { 'data-l': l }, showRep(k, u.v[k])))))))),
-        h('div', { class: 'table-caption' }, `${RULE}.`, r.skipped ? ` ${r.skipped} ta hisobot hisobga olinmagan: davri boshqasi bilan ustma-ust.` : '')),
+        h('div', { class: 'table-caption' }, `${ruleOf(from)}.`, r.skipped ? ` ${r.skipped} ta hisobot hisobga olinmagan: davri boshqasi bilan ustma-ust.` : '')),
       h('section', { class: 'card' }, h('div', { class: 'card-h' }, h('h2', null, 'Xulosa')), kv([['Muammo', r.issues || 'Koʻrsatilmagan'], ['Kerakli qaror', r.help || 'Soʻralmagan'], r.note && ['Admin izohi', r.note], ['Mas’ul', x.resp], x.stage === 'revising' ? ['Hisobot bosqichi', STAGE.revising] : null, x.pending ? ['Yangi hisobot', STAGE[x.pending]] : null]))]
-      : h('section', { class: 'card' }, h('div', { class: 'card-h' }, h('h2', null, x.near ? 'Bu davrga toʻliq sigʻadigan hisobot yoʻq' : 'Bu davr uchun tasdiqlangan hisobot yoʻq')), kv([['Sabab', whyOf(x)], x.near ? null : ['Mas’ul bosqich', whoOf(x)], ['Hisobot bosqichi', STAGE[x.stage]]])));
+      : h('section', { class: 'card' }, h('div', { class: 'card-h' }, h('h2', null, from == null ? 'Tasdiqlangan hisobot hali yoʻq' : x.near ? 'Bu davrda tugagan hisobot yoʻq' : 'Bu davr uchun tasdiqlangan hisobot yoʻq')), kv([['Sabab', whyOf(x)], x.near ? null : ['Mas’ul bosqich', whoOf(x)], ['Hisobot bosqichi', STAGE[x.stage]]])));
 }

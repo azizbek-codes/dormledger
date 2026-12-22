@@ -16,7 +16,7 @@ export const HOLAT = {
   // Hisobot bosqichi
   report: { none: ['Yuborilmagan', 'gray'], draft: ['Qoralama', 'gray'], curator: ['Mas’ul shaxsda', 'blue'], admin: ['Adminda', 'blue'], returned_t: ['Tarbiyachiga qaytarilgan', 'amber'], returned_c: ['Mas’ul shaxsga qaytarilgan', 'amber'], approved: ['Tasdiqlangan', 'green'], revising: ['Tuzatish koʻrilmoqda', 'blue'] },
   // Prorektor panelida TTJ holati
-  ttj: { ok: ['Me’yorida', 'green'], warn: ['E’tibor kerak', 'amber'], bad: ['Muammoli', 'red'], none: ['Tasdiqlanmagan', 'gray'], partial: ['Davrga sigʻmaydi', 'gray'] },
+  ttj: { ok: ['Me’yorida', 'green'], warn: ['E’tibor kerak', 'amber'], bad: ['Muammoli', 'red'], none: ['Tasdiqlanmagan', 'gray'], partial: ['Davrdan keyin', 'gray'] },
   task: { new: ['Yangi', 'gray'], progress: ['Ijroda', 'blue'], review: ['Tekshirish kerak', 'amber'], returned: ['Qaytarilgan', 'amber'], done: ['Bajarildi', 'green'] },
   priority: { high: ['Muhim', 'amber'], normal: ['Oddiy', 'gray'], low: ['Past', 'gray'] },
   inv: { ok: ['Yaxshi', 'green'], fix: ['Ta’mirlash kerak', 'amber'], fixing: ['Ta’mirlanmoqda', 'blue'], bad: ['Yaroqsiz', 'amber'], written: ['Hisobdan chiqarilgan', 'gray'] },

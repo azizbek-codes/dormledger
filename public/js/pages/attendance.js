@@ -7,7 +7,7 @@ import { attChart } from './chart.js';
 import { dateInput } from '../core/date.js';
 import { icon } from '../core/icons.js';
 import { loading, empty, failed, toast, busy, field, note, modal, setTitle, errMsg, pageHead, statRow, statusPill, filterBar } from '../core/ui.js';
-import { roomsOf, floorsOf, attCan, attState, attWindows, dutyDate, tkDate, dayBase, hm, HOUR, DAY, capOf, roomInfo as regRoom, attMarks, attCover } from '../data/model.js';
+import { roomsOf, floorsOf, attCan, attState, attWindows, dutyDate, tkDate, dayBase, hm, HOUR, DAY, capOf, roomInfo as regRoom, attMarks, attCover, normQ } from '../data/model.js';
 import { dur, attPct } from '../core/fmt.js';
 import T from '../i18n/uz.js';
 import { isOfflineErr, queueAtt } from '../data/offline.js';
@@ -162,7 +162,7 @@ function marker(ctx, { date, floor, mode, onBack }) {
   const noRoom = (r, n) => { const x = regRoom(r); return x?.type && x.type !== 'live' ? 'Yashash xonasi emas' : x?.state && x.state !== 'ok' ? 'Xona yopiq yoki ta’mirda' : n >= capOf(S.pub, r) ? `Xona toʻla: ${n} / ${capOf(S.pub, r)}` : ''; };
   function drawList() {
     if (!residents) return;
-    const list = q ? residents.filter(x => x.name.toLowerCase().includes(q) || x.room.includes(q)) : inRoom(room);
+    const list = q ? residents.filter(x => normQ(x.name).includes(normQ(q)) || x.room.includes(q)) : inRoom(room);
     const i = rooms().indexOf(room);
     const go = d => { room = rooms()[i + d]; drawRooms(); drawList(); };
     clear(listBox, h('section', { class: 'card' },

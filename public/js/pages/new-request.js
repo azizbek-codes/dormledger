@@ -144,7 +144,7 @@ export default function newRequest(ctx) {
     section('4', 'Rasm va muhimlik', thumbs, file, h('div', { style: { marginTop: '12px' } }, urg)),
     h('div', { class: 'card card-b stack' }, whoBox, dupBox,
       note('red', 'phone', h('b', null, 'Hayot yoki sogʻliq uchun xavf boʻlsa '), '(yongʻin, gaz hidi, tok urishi), darhol ',
-        (S.pub?.emergency || []).slice(0, 3).map((x, i) => [i ? ', ' : '', h('a', { href: 'tel:' + x.phone }, x.phone)]), (S.pub?.emergency || []).length ? ' raqamlariga' : ' tegishli xizmatga', ' qoʻngʻiroq qiling.'),
+        (S.pub?.emergency || []).map((x, i) => [i ? ', ' : '', h('a', { href: 'tel:' + x.phone }, x.phone), ` (${x.name.toLowerCase()})`]), (S.pub?.emergency || []).length ? ' raqamlariga' : ' tegishli xizmatga', ' qoʻngʻiroq qiling.'),
       submit));
 
   form.addEventListener('submit', async e => {

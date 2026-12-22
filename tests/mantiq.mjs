@@ -95,9 +95,10 @@ as('u:u_pro'); const oct = api.ttjPeriod(dayBase('2026-10-01'), K.dayEnd('2026-1
 t('Bir oyda bir necha hisobot jamlanadi, takror davr bir marta (yangi tasdiq)', [q(1).total, q(1).done, q(1).report.skipped], [10, 6, 1]);
 t('Oʻrinlar oxirgi hisobotdan', q(1).cap, 130);
 t('Eski hisobotda yoʻq son «0» emas, boʻsh', [q(3).total, q(3).state, q(3).residents], [null, 'nodata', 50]);
-t('Ikki oyga boʻlingan hisobot hech bir oyga kirmaydi, ikkalasini qamragan davrga kiradi', [q(4).state, row(api.ttjPeriod(dayBase('2026-11-01'), K.dayEnd('2026-11-30')), 4).state, row(api.ttjPeriod(dayBase('2026-10-01'), K.dayEnd('2026-11-30')), 4).total], ['partial', 'partial', 3]);
+t('Ikki oyga boʻlingan hisobot tugagan oyiga kiradi, boshlangan oyida «davrdan keyin»', [q(4).state, row(api.ttjPeriod(dayBase('2026-11-01'), K.dayEnd('2026-11-30')), 4).state, row(api.ttjPeriod(dayBase('2026-10-01'), K.dayEnd('2026-11-30')), 4).total], ['partial', 'ok', 3]);
 t('Oldingi teng davr shu qoida bilan', [q(1).prevTotal, q(1).prevDone, q(2).prevTotal], [10, 6, null]);
-t('Bir kunlik davr: uzunroq hisobot olinmaydi, sababi «sigʻmaydi»', [row(api.ttjPeriod(dayBase('2026-10-14'), K.dayEnd('2026-10-14')), 1).total, row(api.ttjPeriod(dayBase('2026-10-14'), K.dayEnd('2026-10-14')), 1).state], [null, 'partial']);
+t('Bir kunlik davr: shu kuni tugagan hisobot olinadi', [row(api.ttjPeriod(dayBase('2026-10-14'), K.dayEnd('2026-10-14')), 1).total, row(api.ttjPeriod(dayBase('2026-10-14'), K.dayEnd('2026-10-14')), 1).state], [9, 'bad']);
+const oxirgi = api.ttjPeriod(null, null); t('Oxirgi tasdiqlangan hisobotlar: har TTJning eng oxirgisi, taqqoslash undan oldingisi bilan', [row(oxirgi, 1).total, row(oxirgi, 1).prevTotal, row(oxirgi, 2).total, row(oxirgi, 4).total, row(oxirgi, 1).report.used.length, row(oxirgi, 5).stage], [9, 1, 9, 3, 1, 'none']);
 patch(R => { R.univ.reports = { a: mk(1, '2026-10-01', '2026-10-07', D('2026-10-08'), sn(1, 1)), b: mk(2, '2026-10-01', '2026-10-07', D('2026-10-08'), sn(9, 1)) }; });
 as('u:u_pro'); const two = api.ttjPeriod(dayBase('2026-10-01'), K.dayEnd('2026-10-31')).filter(x => x.report);
 t('Ijro: 1/1 va 1/9 → 2/10 = 20%', two.reduce((s, x) => s + x.done, 0) / two.reduce((s, x) => s + x.total, 0) * 100, 20);

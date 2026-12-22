@@ -1,8 +1,9 @@
 // Kutubxonasiz brauzer boshqaruvi: kompyuterdagi Chrome’ni yashirin rejimda ochadi (alohida vaqtinchalik profil).
 import { spawn } from 'node:child_process';
-import { mkdtempSync, rmSync, writeFileSync, existsSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, rmSync, writeFileSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 const CHROME = [process.env.CHROME, '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '/usr/bin/google-chrome', '/usr/bin/chromium',
   'C:/Program Files/Google/Chrome/Application/chrome.exe'].find(p => p && existsSync(p));
@@ -28,6 +29,8 @@ export async function openBrowser(extra = []) {
     if (m.method === 'Page.javascriptDialogOpening') send('Page.handleJavaScriptDialog', { accept: true });
   };
   const send = (method, params = {}) => new Promise((ok, no) => { wait.set(++id, { ok, no }); ws.send(JSON.stringify({ id, method, params })); });
+  // Sinovda yuklangan fayllar kompyuterning Downloads papkasiga emas, loyiha ichidagi vaqtincha/ ga tushadi (git va deployga kirmaydi)
+  const tushum = join(dirname(fileURLToPath(import.meta.url)), '../vaqtincha/yuklangan'); mkdirSync(tushum, { recursive: true }); await send('Browser.setDownloadBehavior', { behavior: 'allow', downloadPath: tushum });
   await send('Page.enable'); await send('Runtime.enable'); await send('Network.enable'); await send('Network.setCacheDisabled', { cacheDisabled: !UZOQ });
   const b = {
     errors, send,

@@ -51,18 +51,19 @@ export function authPage(path, S) {
 // Kirish: talaba — HEMIS login va paroli; xodim — email va oʻzi qoʻygan parol.
 function login(S) {
   let mode = sessionStorage.getItem('sd_login_mode') || 'student';
-  const box = h('div'), demo = h('div');
+  const box = h('div'), DEMO = api.mode === 'demo';
   const seg = h('div', { class: 'seg', role: 'tablist' });
   const draw = () => {
     sessionStorage.setItem('sd_login_mode', mode);
     seg.replaceChildren(
       h('button', { type: 'button', class: mode === 'student' ? 'on' : null, onclick: () => { mode = 'student'; draw(); } }, 'Talaba (HEMIS)'),
       h('button', { type: 'button', class: mode === 'staff' ? 'on' : null, onclick: () => { mode = 'staff'; draw(); } }, 'Xodim'));
-    const f = mode === 'student' ? studentForm(S) : staffForm(); box.replaceChildren(f);
-    demo.replaceChildren(...(api.mode === 'demo' ? [mode === 'student' ? demoHemis(f) : demoAccounts(f)] : []));
+    const f = mode === 'student' ? studentForm(S) : staffForm();
+    // Demoda birinchi va eng oson yoʻl — namuna hisobni tanlash; login va parol shakli alohida ochiladi
+    box.replaceChildren(...(DEMO ? [mode === 'student' ? demoHemis(f) : demoAccounts(f), h('details', { class: 'demo-form' }, h('summary', null, 'Kirish shaklini sinash'), h('p', { class: 'small muted' }, 'Namuna parol: demo1234'), f)] : [f]));
   };
   draw();
-  return frame(S, 'Kirish', null, h('div', { class: 'form' }, seg, box), demo);
+  return frame(S, 'Kirish', null, h('div', { class: 'form' }, DEMO ? note('warn', 'alert', h('b', null, 'Namuna hisobni tanlang. '), 'Haqiqiy HEMIS parolingizni kiritmang.') : null, seg, box));
 }
 
 function studentForm(S) {
@@ -101,9 +102,9 @@ function staffForm() {
 }
 
 // Namuna hisoblar formadan tashqarida: haqiqiy kirish formasi oʻzgarmaydi
-const demoBox = (text, items) => h('details', { class: 'demo-acc', open: true }, h('summary', null, 'Namuna hisoblar'), h('p', { class: 'small muted' }, text), h('div', { class: 'demo-acc-list' }, items.map(([t, f]) => h('button', { class: 'btn btn-ghost btn-sm', type: 'button', onclick: f }, t))));
-const demoHemis = form => demoBox('Parol: demo1234. HEMIS hali ulanmagan.', [...api.demoHemis().map(x => [x.login, `${x.name}, ${x.ttj}-TTJ`]), ['399900001', 'Yoʻllanmasiz talaba (kira olmaydi)']].map(([l, t]) => [t, () => { form.login.value = l; form.pass.value = 'demo1234'; form.requestSubmit(); }]));
-const demoAccounts = form => demoBox('Parol: demo1234', [['Superadmin', 'superadmin'], ['Admin', 'admin'], ['Prorektor', 'prorektor'], ['Mas’ul shaxs', 'masul'], ['Dekan', 'dekan.it'], ['Tarbiyachi (1-TTJ)', 'tarbiyachi1'], ['Binobon (1-TTJ)', 'binobon1'], ['Koordinator', 'koordinator1'], ['Qavat sardori', 'sardor1.3'], ['Santexnik', 'santexnik1'], ['Farrosh', 'farrosh1']]
+const demoBox = items => h('div', { class: 'demo-acc', role: 'group', 'aria-label': 'Namuna hisoblar' }, h('div', { class: 'demo-acc-list' }, items.map(([t, f]) => h('button', { class: 'btn btn-ghost btn-sm', type: 'button', onclick: f }, t))));
+const demoHemis = form => demoBox([...api.demoHemis().map(x => [x.login, `${x.name}, ${x.ttj}-TTJ`]), ['399900001', 'Yoʻllanmasiz talaba (kira olmaydi)']].map(([l, t]) => [t, () => { form.login.value = l; form.pass.value = 'demo1234'; form.requestSubmit(); }]));
+const demoAccounts = form => demoBox([['Superadmin', 'superadmin'], ['Admin', 'admin'], ['Prorektor', 'prorektor'], ['Mas’ul shaxs', 'masul'], ['Dekan', 'dekan.it'], ['Tarbiyachi (1-TTJ)', 'tarbiyachi1'], ['Binobon (1-TTJ)', 'binobon1'], ['Koordinator', 'koordinator1'], ['Qavat sardori', 'sardor1.3'], ['Santexnik', 'santexnik1'], ['Farrosh', 'farrosh1']]
   .map(([t, m]) => [t, () => { form.email.value = m + '@demo.uz'; form.pass.value = 'demo1234'; form.requestSubmit(); }]));
 
 // Xodim birinchi marta: rahbari kiritgan email va oʻzi oʻylagan parol. Keyin email tasdiqlanadi.

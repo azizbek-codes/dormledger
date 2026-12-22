@@ -4,7 +4,7 @@ import { h, clear } from '../core/dom.js';
 import { icon } from '../core/icons.js';
 import { loading, empty, toast, busy, field, note, setTitle, modal, dangerBtn, errMsg, pageHead, filterBar, askDlg } from '../core/ui.js';
 import { compress } from '../core/image.js';
-import { floorsOf, roomsOf } from '../data/model.js';
+import { floorsOf, roomsOf, normQ } from '../data/model.js';
 import { INV_STATE } from './rooms.js';
 import { inp, sel, area, fmtDate, pickFile, exportCSV, track, ymd, keepF, saveF, parseLocal, pillOf, money, dataTable } from './kit.js';
 
@@ -12,7 +12,7 @@ export const INV_DEFAULT_CATS = ['Karavat', 'Matras', 'Stol', 'Stul', 'Shkaf', '
 
 export default function inventory(ctx) {
   const { S, api } = ctx, u = S.user, admin = u.role === 'admin', canFix = admin || u.role === 'tech' || u.role === 'cleaner';
-  setTitle('Inventarizatsiya');
+  setTitle('Inventar');
   let shown = 50, list = [], cats = INV_DEFAULT_CATS, F = { ...keepF('inv', { q: '', floor: '', room: '', state: '', cat: '' }), ...(ctx.query?.q ? { q: ctx.query.q, floor: '', state: '', cat: '' } : {}) }, trash = false;
   const box = h('div', null, loading(3)), bar = h('div'); let fb = null;
   const wh = u.role === 'leader' && u.floor ? [['floor', '==', u.floor]] : [];
@@ -31,7 +31,7 @@ export default function inventory(ctx) {
     clear(bar, fb.el);
   }
   const visible = () => list.filter(x => !!x.deleted === trash).filter(x => (!F.floor || x.floor === +F.floor) && (!F.state || x.state === F.state) && (!F.cat || x.cat === F.cat)
-    && (!F.q || `${x.name} ${x.code} ${x.room} ${x.cat}`.toLowerCase().includes(F.q.toLowerCase()))).sort((a, b) => (a.code || '').localeCompare(b.code || ''));
+    && (!F.q || normQ(`${x.name} ${x.code} ${x.room} ${x.cat}`).includes(normQ(F.q)))).sort((a, b) => (a.code || '').localeCompare(b.code || ''));
   function draw() {
     saveF('inv', F);
     const v = visible(); fb?.set(v.length, !!(F.q || F.floor || F.state || F.cat));

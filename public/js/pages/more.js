@@ -13,7 +13,7 @@ export default function more({ S }) {
   function draw() {
     const q = normQ(search.value);
     const list = groups.map(([name, items]) => [name, items.filter(([, , label]) => normQ(label + ' ' + name).includes(q))]).filter(([, l]) => l.length);
-    clear(results, list.length ? list.map(([name, l]) => h('section', { class: 'index-group' }, l.length > 1 || l[0][2] !== name ? h('h2', null, name) : null, l.map(([url, , label]) => h('a', { href: '#' + url }, label, icon('right'))))) : empty('Mos boʻlim topilmadi'));
+    clear(results, list.length ? list.map(([name, l]) => h('section', { class: 'index-group' }, h('h2', null, name), h('div', { class: 'tiles' }, l.map(([url, ic, label]) => h('a', { class: 'tile', href: '#' + url }, icon(ic), h('span', null, label)))))) : empty('Mos boʻlim topilmadi'));
   }
   draw();
   return h('div', { class: 'stack' }, pageHead('Barcha boʻlimlar', h('label', { class: 'search' }, icon('search'), search)), results);

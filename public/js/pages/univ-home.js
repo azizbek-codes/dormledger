@@ -4,13 +4,13 @@ import { h, clear } from '../core/dom.js';
 import { attChart } from './chart.js';
 import { proSection, proTtj, STAGE } from './pro.js';
 import { recHref } from './records.js';
-import { dmy, parseLocal, ymd, num, inp, fmtDT } from './kit.js';
+import { sel, keepF, saveF, dmy, parseLocal, ymd, num, inp, fmtDT } from './kit.js';
 import { icon } from '../core/icons.js';
 import { loading, failed, fold, setTitle, empty, busy, toast, modal, pageHead, statRow, keepLast } from '../core/ui.js';
 import { dateText, attPct } from '../core/fmt.js';
 import { setupCard } from './setup.js';
 import arizalar, { isOut, isLate } from './arizalar.js';
-import { catLabel, ttjName, TTJS, dayBase, todayStart, hm } from '../data/model.js';
+import { catLabel, ttjName, TTJS, dayBase, todayStart, hm, normQ } from '../data/model.js';
 import T from '../i18n/uz.js';
 
 
@@ -34,6 +34,8 @@ function overview({ S, api }) {
   // Raqam bosilsa — aynan shu sonni hosil qilgan yozuvlar (#/records)
   const LAB = { cap: 'Sigʻim', residents: 'Band', free: 'Boʻsh', p: 'TTJda bor', e: 'Ruxsatli yoʻq', a: 'Sababsiz yoʻq', open: 'Ochiq murojaat', late: 'Muddati oʻtgan' };
   const dcell = (n, kind, v, cls) => h('td', { 'data-l': LAB[kind], class: [cls, ['cap', 'p', 'e'].includes(kind) && 'td-x'].filter(Boolean).join(' ') || null }, v > 0 ? h('a', { class: 'num-link', href: recHref(kind, n), 'aria-label': `${n ? ttjName(n) : 'Barcha TTJlar'}: ${num(v)} ta yozuvni ochish` }, num(v)) : num(v));
+  // Jadval tartibi nomi bilan: muddati oʻtgani koʻp TTJ tepada yoki TTJ raqami boʻyicha
+  const SF = keepF('adm-sort', { by: 'late' }), sortSel = sel([['late', 'Muddati oʻtgani koʻp'], ['n', 'TTJ raqami']], SF.by); sortSel.onchange = () => { SF.by = sortSel.value; saveF('adm-sort', SF); if (last.length) draw(last, lastEv); };
   const P = pro ? proSection({ api }) : null;
   let last = [], lastEv = [];
   function draw(list, evs) {
@@ -57,8 +59,8 @@ function overview({ S, api }) {
     const cells = (n, x) => [dcell(n, 'cap', x.cap), dcell(n, 'residents', x.residents), h('td', { 'data-l': 'Bandlik' }, pct(x.residents, x.cap) || '—'), dcell(n, 'free', x.free), dcell(n, 'p', x.p, 'group-start'), dcell(n, 'e', x.e), dcell(n, 'a', x.a, x.a ? 'urg-urgent' : null), dcell(n, 'open', x.open, 'group-start'), dcell(n, 'late', x.late, x.late ? 'urg-urgent' : null)];
     clear(table, h('div', { class: 'tbl-wrap stackable', tabindex: 0 }, h('table', { class: 'tbl num-table' },
       h('thead', null, h('tr', null, H.map(([t, g]) => h('th', { scope: 'col', class: g ? 'group-start' : null }, t)))),
-      h('tbody', null, [...list].sort((a, b) => b.late - a.late || b.att.absent - a.att.absent || a.ttj - b.ttj).map(x => h('tr', null, h('td', { class: 'td-t' }, h('a', { class: 'record-link', href: '#/ttj/' + x.ttj }, x.name)), cells(x.ttj, { cap: x.cap, residents: x.residents, free: x.free, p: x.att.present, e: x.att.excused, a: x.att.absent, open: x.open, late: x.late })))),
-      h('tfoot', null, h('tr', null, h('td', { class: 'td-t' }, `Jami · ${list.length} TTJ`), cells(0, { cap, residents: res, free: sum('free'), p: A('present'), e: A('excused'), a: A('absent'), open: sum('open'), late: sum('late') }))))));
+      h('tbody', null, [...list].sort((a, b) => (SF.by === 'n' ? a.ttj - b.ttj : 0) || b.late - a.late || b.att.absent - a.att.absent || a.ttj - b.ttj).map(x => h('tr', null, h('td', { class: 'td-t' }, h('a', { class: 'record-link', href: '#/ttj/' + x.ttj }, x.name)), cells(x.ttj, { cap: x.cap, residents: x.residents, free: x.free, p: x.att.present, e: x.att.excused, a: x.att.absent, open: x.open, late: x.late })))),
+      h('tfoot', null, h('tr', null, h('td', { class: 'td-t' }, `Jami · ${list.length} TTJ`), cells(0, { cap, residents: res, free: sum('free'), p: A('present'), e: A('excused'), a: A('absent'), open: sum('open'), late: sum('late') }))))), h('div', { class: 'table-caption tap-hint' }, 'Tafsilot uchun sonni bosing'));
     updated.textContent = `Yangilandi: ${hm(Date.now())}`;
   }
   // Har TTJning oxirgi hisoboti qaysi bosqichda, kim javobgar
@@ -107,7 +109,7 @@ function overview({ S, api }) {
       // Jurnal: joy (TTJ), xodim, amal matni va sana boʻyicha filtr
       const AF = { where: '', q: '', from: '' }, auBox = h('div');
       const drawAu = () => { const a = parseLocal(AF.from);
-        const l = d.audit.filter(x => (!AF.where || x.where === AF.where) && (!AF.q || `${x.action} ${x.details || ''} ${x.byName || ''}`.toLowerCase().includes(AF.q)) && x.at >= a);
+        const l = d.audit.filter(x => (!AF.where || x.where === AF.where) && (!AF.q || normQ(`${x.action} ${x.details || ''} ${x.byName || ''}`).includes(normQ(AF.q))) && x.at >= a);
         clear(auBox, l.length ? h('ul', { class: 'log-list' }, l.slice(0, 40).map(x => h('li', null, h('span', null, `${x.where}: ${x.action}${x.details ? ' — ' + x.details : ''} (${x.byName || '—'}${x.as ? ', ' + x.as : ''})`), h('time', null, when(x.at)))))
           : h('div', { class: 'card-b' }, empty('Yozuv yoʻq'))); };
       const wheres = [...new Set(d.audit.map(x => x.where))];
@@ -138,7 +140,7 @@ function overview({ S, api }) {
   if (!pro) load();
   const t = pro ? null : setInterval(load, 30000);
   const head = pageHead(title, pro ? null : updated);
-  const main = h('section', { class: 'card' }, h('div', { class: 'card-h sheet-heading' }, h('h2', null, 'TTJlar: joylar, davomat, murojaatlar'), tableSub), table);
+  const main = h('section', { class: 'card' }, h('div', { class: 'card-h sheet-heading' }, h('h2', null, 'TTJlar: joylar, davomat, murojaatlar'), tableSub, h('label', { class: 'choice-select' }, 'Tartib', sortSel)), table);
   // Ishga tushirish roʻyxati: xona yoki xodim kiritilmagan boʻlsa tepada, faqat ulanish qolgan boʻlsa asosiy jadvaldan keyin
   const su = ['uadmin', 'super'].includes(role) ? setupCard(api) : {}, first = su.first ? su.el : null, later = su.first ? null : su.el;
   const layouts = {

@@ -1,11 +1,11 @@
 // Demo backend: localStorage’da ishlaydi, haqiqiy bazaga tegmaydi. Barcha ism va murojaatlar — namuna.
 // Ruxsatlar firestore.rules’ga oʻxshatib tekshiriladi, shunda demoda sinash ma’noli boʻladi.
 import { NOW, buildRequest, createdNotifs, act as doAct, syncStaff, sameStaff } from './logic.js';
-import { ownerText, planError, mergeHemis, leaveLate, GATE_CHECK, attRate, checkReport, can, HOUR, DAY, MIN, defaultCats, catsDoc, ATT_DEFAULT, attCan, dutyDate, tkDate, dayBase, tkMinutes, GRANTS, ONE_PER_TTJ, TTJS, ttjName, roleLabel, OPEN, isOverdue, dueOf, grantRoles, canManage, TTJ_ROLES, POWER, techCat, setTtjs, ttjActive, housingTotals, availableCapacity, defaultRooms, REP_KEYS, accountOf, simpleStatus, placeLabel, roomsFromPlan, UNIVERSITY } from './model.js';
+import { ownerText, planError, mergeHemis, leaveLate, GATE_CHECK, checkBy, attRate, checkReport, can, HOUR, DAY, MIN, defaultCats, catsDoc, ATT_DEFAULT, attCan, dutyDate, tkDate, dayBase, tkMinutes, GRANTS, ONE_PER_TTJ, TTJS, ttjName, roleLabel, OPEN, isOverdue, dueOf, grantRoles, canManage, TTJ_ROLES, POWER, techCat, setTtjs, ttjActive, housingTotals, availableCapacity, defaultRooms, REP_KEYS, accountOf, simpleStatus, placeLabel, roomsFromPlan, UNIVERSITY } from './model.js';
 import { seedAll, LEAVE_TEMPLATE, emptyStore, EMERGENCY, hash, timeOn, yearStart, nightIn } from './demo-seed.js';
 import { hashCode, normCode } from './api.js';
 import { UzError } from '../core/ui.js';
-import { dur } from '../core/fmt.js';
+import { dur, dateText } from '../core/fmt.js';
 import T from '../i18n/uz.js';
 
 const KEY = 'sd_demo_v8', KEY_E = 'sd_demo_empty', PH = 'sd_demo_ph_', PASS = 'demo1234';
@@ -583,18 +583,20 @@ export function createDemo() {
     async delAchv(id) { const u = active(), a = actsOf(db) && db.achv[id]; if (!['admin', 'leader'].includes(u.role) || !a) throw deny(); delete db.achv[id]; try { localStorage.removeItem(PH + 'ach_' + id); } catch { } log('Yutuq oʻchirildi', a.title); save(); },
     achvPhoto(id) { const a = db.achv?.[id]; if (!a || (me.role === 'student' && a.rid !== me.residentId)) throw deny(); return getPhotos('ach_' + id)[0]?.data || ''; },
     // ---- Prorektor: davr boʻyicha TTJlar (ijro, holat, xulosa) ----
-    // Davrga faqat TOʻLIQ SIGʻGAN (boshlanishi ham, tugashi ham davr ichida) tasdiqlangan hisobot kiradi — foydalanuvchi qarori, 22.12.2026. Raqamlar faqat rasmiy nusxadan (tuzatishlari bilan) olinadi.
+    // Davrga TUGASH SANASI shu davrga tushgan tasdiqlangan hisobot kiradi — foydalanuvchi qarori, 22.12.2026. Raqamlar faqat rasmiy nusxadan (tuzatishlari bilan) olinadi.
+    // from berilmasa — «Oxirgi tasdiqlangan hisobotlar»: har TTJning eng oxirgi rasmiy hisoboti, taqqoslash undan oldingisi bilan.
     // Murojaat sonlari kunlari ustma-ust tushmaydigan hisobotlar boʻyicha jamlanadi (bir kun ikki marta sanalmaydi); oʻrinlar — eng oxirgi hisobotdan.
     // Holat: tasdiqlanmagan — kulrang (jamiga qoʻshilmaydi); ijro ≥80% — me’yorida; 65–80% — e’tibor kerak; <65% yoki 5+ muddati oʻtgan — muammoli
     ttjPeriod(from, to) {
       const u = userRec(); if (!u || !['prorector', 'uadmin', 'super', 'curator'].includes(u.role)) throw deny();
-      if (!(from <= to)) throw new UzError('Davr notoʻgʻri: tugash sanasi boshlanish sanasidan oldin.', 'dates');
+      const latest = from == null; if (!latest && !(from <= to)) throw new UzError('Davr notoʻgʻri: tugash sanasi boshlanish sanasidan oldin.', 'dates');
       const len = to - from + 1, all = Object.entries(R.univ.reports || {}).map(([id, r]) => ({ id, ...r }));
       return clone(TTJS.filter(ttjActive).map(n => {
-        const reports = all.filter(r => r.ttj === n), cur = officialSum(reports, from, to), prev = officialSum(reports, from - len, from - 1);
-        const inP = reports.filter(r => fits(r, from, to)).sort((a, b) => b.updatedAt - a.updatedAt);
-        // Davrga qisman tushgan hisobot olinmaydi, lekin borligi va davri aytiladi («yubormagan» deyilmaydi)
-        const near = reports.filter(r => r.status !== 'draft' && r.from <= to && r.to >= from).sort((a, b) => b.to - a.to)[0];
+        const reports = all.filter(r => r.ttj === n), off = latest ? reports.filter(isOff).sort((a, b) => b.to - a.to || offAt(b) - offAt(a)) : [], top = off[0], before = top && off.find(r => r.to < top.from), one = r => (r ? officialSum([r], r.from, r.to) : null);
+        const cur = latest ? one(top) : officialSum(reports, from, to), prev = latest ? one(before) : officialSum(reports, from - len, from - 1);
+        const inP = reports.filter(r => (latest ? !top || r.to >= top.to : fits(r, from, to))).sort((a, b) => b.updatedAt - a.updatedAt);
+        // Davrdan keyin tugaydigan hisobot olinmaydi, lekin borligi va davri aytiladi («yubormagan» deyilmaydi)
+        const near = latest ? null : reports.filter(r => r.status !== 'draft' && r.from <= to && r.to >= from).sort((a, b) => b.to - a.to)[0];
         const wait = inP.find(r => r.status !== 'approved' && r.status !== 'draft');
         const stage = cur ? (wait && wait.official ? 'revising' : 'approved') : wait?.status || (near ? 'partial' : 'none');
         const v = cur?.v || {}, ijro = v.reqTotal ? v.reqDone == null ? null : v.reqDone / v.reqTotal * 100 : null;
@@ -734,25 +736,25 @@ export function createDemo() {
       const u = active(); if (u.role !== 'admin') throw deny();
       const now = nowMs(), out = [], cfg = { ...ATT_DEFAULT, ...(db.attCfg || {}) }, min = tkMinutes(now), date = dutyDate(now);
       const floors = Object.keys(db.staff?.leaders || {}).filter(f => f !== '0');
-      if (min >= cfg.dueMin || min < 12 * 60) { const miss = floors.filter(f => !db.att[`${date}_${f}`]?.submittedAt); if (miss.length) out.push({ p: 1, kind: 'att', text: `Davomat yuborilmagan: ${miss.map(f => f + '-qavat').join(', ')}`, link: '#/attendance' }); }
+      if (min >= cfg.dueMin || min < 12 * 60) { const miss = floors.filter(f => !db.att[`${date}_${f}`]?.submittedAt); if (miss.length) out.push({ p: 1, kind: 'att', text: `Davomat yuborilmagan: ${miss.map(f => f + '-qavat').join(', ')}`, due: [`Muddati oʻtgan, ${String(Math.floor(cfg.dueMin / 60) % 24).padStart(2, '0')}:${String(cfg.dueMin % 60).padStart(2, '0')} gacha edi`, 'red'], act: 'Koʻrish', link: '#/attendance' }); }
       // Har qatordagi son va havola ochadigan roʻyxat bitta qoidadan (model.js): v=1 — vazifadan kelingan, tugasa «Bu vazifa bajarilgan»
       syncLeaves(db, now); const late = Object.values(R.univ.leaves || {}).filter(l => l.ttj === u.ttj && leaveLate(l, now)).sort((a, b) => a.to - b.to);
       const few = (l, n = 2) => l.slice(0, n).join(', ') + (l.length > n ? ` va yana ${l.length - n} ta` : ''), ago = ms => dur(now - ms);
-      if (late.length) out.push({ p: 1, kind: 'leave', n: late.length, text: late.length === 1 ? `${late[0].name} TTJga qaytmagan` : `${late.length} talaba TTJga qaytmagan`, sub: late.length === 1 ? `${late[0].room}-xona, ${ago(late[0].to)} kechikdi` : few(late.map(l => `${l.name} (${l.room})`)), link: '#/leaves?f=late&v=1', tel: late.length === 1 ? late[0].phone : '' });
-      if (gateOn(db)) { const nf = Object.values(db.residents).filter(r => r.status === 'active' && r.face === false).length; if (nf) out.push({ p: 3, kind: 'face', n: nf, text: `${nf} talaba Face ID kiritmagan`, sub: 'Kiritilmaguncha turniketdagi holati noma’lum', link: '#/live?s=noface&v=1' }); }
+      if (late.length) out.push({ p: 1, kind: 'leave', n: late.length, text: late.length === 1 ? `${late[0].name} TTJga qaytmagan` : `${late.length} talaba TTJga qaytmagan`, sub: late.length === 1 ? `${late[0].room}-xona` : few(late.map(l => `${l.name} (${l.room})`)), due: [`${ago(late[0].to)} kechikdi`, 'red'], act: 'Koʻrish', link: '#/leaves?f=late&v=1', tel: late.length === 1 ? late[0].phone : '' });
+      if (gateOn(db)) { const nf = Object.values(db.residents).filter(r => r.status === 'active' && r.face === false).length; if (nf) out.push({ p: 3, kind: 'face', n: nf, text: `${nf} talaba Face ID kiritmagan`, sub: 'Kiritilmaguncha turniketdagi holati noma’lum', act: 'Koʻrish', link: '#/live?s=noface&v=1' }); }
       if (gateOn(db)) { const pr = presence(db), ids = k => Object.keys(pr).filter(id => db.residents[id]?.status === 'active' && k.includes(pr[id].status)), all = ids(GATE_CHECK), bad = ids(['out_bad']);
-        if (all.length) out.push({ p: bad.length ? 1 : 2, kind: 'check', n: all.length, text: `${all.length} talabaning holatini tekshirish kerak`, sub: [['out_bad', 'ruxsatsiz tashqarida'], ['late', 'qaytmagan'], ['unknown', 'holati noma’lum'], ['never', 'yozuvi yoʻq']].map(([k, t]) => [ids([k]).length, t]).filter(([n]) => n).map(([n, t]) => `${n} tasi ${t}`).join(', '), link: '#/live?s=exc&v=1' }); }
+        if (all.length) out.push({ p: bad.length ? 1 : 2, kind: 'check', n: all.length, text: `Kirish-chiqishni tekshirish: ${all.length} talaba`, due: bad.length ? ['Darhol', 'red'] : ['Bugun', 'amber'], act: 'Tekshirish', sub: [['out_bad', 'ruxsatsiz tashqarida'], ['late', 'qaytmagan'], ['unknown', 'holati noma’lum'], ['never', 'yozuvi yoʻq']].map(([k, t]) => [ids([k]).length, t]).filter(([n]) => n).map(([n, t]) => `${n} tasi ${t}`).join(', '), link: '#/live?s=exc&v=1' }); }
       const mineR = Object.values(db.requests).filter(r => !techCat(r.category)), od = mineR.filter(r => isOverdue(r, now)).sort((a, b) => a.createdAt - b.createdAt);
-      if (od.length) out.push({ p: 2, kind: 'req', n: od.length, text: `${od.length} murojaat muddati oʻtgan`, sub: few(od.map(r => r.title)), link: '#/requests?f=overdue&v=1' });
+      if (od.length) out.push({ p: 2, kind: 'req', n: od.length, text: `${od.length} murojaat muddati oʻtgan`, sub: few(od.map(r => r.title)), due: [`${ago(Math.min(...od.map(dueOf)))} kechikdi`, 'red'], act: 'Koʻrish', link: '#/requests?f=overdue&v=1' });
       const chk2 = mineR.filter(r => simpleStatus(r) === 'check').sort((a, b) => a.doneAt - b.doneAt);
-      if (chk2.length) out.push({ p: 3, kind: 'verify', n: chk2.length, text: `${chk2.length} bajarilgan ishni tekshirib yopish`, sub: few(chk2.map(r => r.title)), link: '#/requests?status=check&v=1' });
+      if (chk2.length) out.push({ p: 3, kind: 'verify', n: chk2.length, text: `${chk2.length} bajarilgan ishni tekshirib yopish`, sub: few(chk2.map(r => r.title)), due: [`${dateText(Math.min(...chk2.map(checkBy)))} gacha`, 'amber'], act: 'Tekshirish', link: '#/requests?status=check&v=1' });
       const recs = Object.values(db.g?.payments || {}).filter(p => p.status === 'pending');
-      if (recs.length) out.push({ p: 2, kind: 'receipt', n: recs.length, text: `${recs.length} kvitansiya tekshiruvni kutmoqda`, sub: few(recs.map(p => p.name)), link: '#/payments?tab=rec&v=1' });
+      if (recs.length) out.push({ p: 2, kind: 'receipt', n: recs.length, text: `${recs.length} kvitansiya tekshiruvni kutmoqda`, sub: few(recs.map(p => p.name)), due: ['Bugun', 'amber'], act: 'Tekshirish', link: '#/payments?tab=rec&v=1' });
       const rep = Object.values(R.univ.reports || {}).filter(x => x.ttj === u.ttj).sort((a, b) => b.updatedAt - a.updatedAt)[0];
-      if (Object.keys(db.residents).length) if (!rep || rep.status === 'returned_t' || rep.status === 'draft' || now - rep.to > 7 * DAY) out.push({ p: rep?.status === 'returned_t' ? 1 : 3, kind: 'report', text: !rep ? 'Rahbariyatga hisobot topshirilmagan' : rep.status === 'returned_t' ? 'Hisobot qaytarilgan, tuzatib yuboring' : rep.status === 'draft' ? 'Hisobot qoralamada turibdi' : 'Haftalik hisobot vaqti keldi', sub: rep?.status === 'returned_t' ? rep.curatorNote : rep ? `oxirgisi ${tkDate(rep.to).split('-').reverse().join('.')} gacha` : '', link: '#/chain' });
+      if (Object.keys(db.residents).length) if (!rep || rep.status === 'returned_t' || rep.status === 'draft' || now - rep.to > 7 * DAY) out.push({ p: rep?.status === 'returned_t' ? 1 : 3, kind: 'report', text: !rep ? 'Rahbariyatga hisobot topshirilmagan' : rep.status === 'returned_t' ? 'Hisobot qaytarilgan, tuzatib yuboring' : rep.status === 'draft' ? 'Hisobot qoralamada turibdi' : 'Haftalik hisobot vaqti keldi', sub: rep?.status === 'returned_t' ? rep.curatorNote : rep ? `oxirgisi ${tkDate(rep.to).split('-').reverse().join('.')} gacha` : '', due: rep?.status === 'returned_t' ? ['Bugun', 'amber'] : null, act: rep?.status === 'returned_t' ? 'Tuzatish' : 'Tayyorlash', link: '#/chain' });
       const fees = db.g?.config?.fees;
       if (fees) { const pays = Object.values(db.g.payments || {}), accs = Object.values(db.g.feeAcc || {}); let n = 0, sum = 0; for (const [rid, r] of Object.entries(db.residents)) if (r.status === 'active') { const c = accountOf(fees, accs, pays, { rid, uid: r.uid }, now); if (c.color === 'red') { n++; sum += c.overdue; } }
-        if (n) out.push({ p: 3, kind: 'pay', n, text: `${n} talabaning toʻlov muddati oʻtgan`, sub: `jami ${String(Math.round(sum)).replace(/\B(?=(\d{3})+$)/g, '\u00a0')} soʻm`, link: '#/payments?st=red&v=1' }); }
+        if (n) out.push({ p: 3, kind: 'pay', n, text: `${n} talabaning toʻlov muddati oʻtgan`, sub: `jami ${String(Math.round(sum)).replace(/\B(?=(\d{3})+$)/g, '\u00a0')} soʻm`, due: ['Muddati oʻtgan', 'red'], act: 'Koʻrish', link: '#/payments?st=red&v=1' }); }
       return out.sort((a, b) => a.p - b.p);
     },
     // Superadmin: demo qurilma qoʻshish va TTJga biriktirish
@@ -1340,9 +1342,10 @@ function repVer(r, by, label) {
 }
 // Bitta TTJning davrdagi rasmiy raqamlari. Bir xil davr takrorlansa — eng yangi tasdiq; davrlar kesishsa — kengrogʻi olinadi, qolgani hisobga qoʻshilmaydi.
 const REP_FLOW = ['absent', 'reqTotal', 'reqDone', 'reqOpen', 'reqLate'], REP_STOCK = ['cap', 'residents', 'free', 'emptyRooms'];
-const fits = (r, from, to) => r.from >= from && r.to <= to;
+const fits = (r, from, to) => r.to >= from && r.to <= to;
+const isOff = r => r.status === 'approved' || !!r.official, offAt = r => (r.status === 'approved' ? r.approvedAt : r.official?.approvedAt) || r.updatedAt;
 function officialSum(reports, from, to) {
-  const off = reports.filter(r => fits(r, from, to) && (r.status === 'approved' || r.official)).map(r => {
+  const off = reports.filter(r => fits(r, from, to) && isOff(r)).map(r => {
     const o = r.status === 'approved' ? r : { ...r, ...r.official };
     return { ...o, id: r.id, from: r.from, to: r.to, approvedAt: o.approvedAt || r.updatedAt };
   }).sort((a, b) => (b.to - b.from) - (a.to - a.from) || b.approvedAt - a.approvedAt);

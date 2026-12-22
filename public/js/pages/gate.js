@@ -5,7 +5,7 @@ import { HOLAT, holat } from '../data/holat.js';
 import { icon } from '../core/icons.js';
 import { loading, empty, toast, busy, field, setTitle, modal, card, pageHead, statRow, filterBar, statusPill, taskDone } from '../core/ui.js';
 import { setQuery } from '../core/router.js';
-import { floorsOf, tkDate, todayStart, hm as clock, GATE_CHECK } from '../data/model.js';
+import { floorsOf, tkDate, todayStart, hm as clock, GATE_CHECK, normQ } from '../data/model.js';
 import { inp, area, sel, paged, dataTable } from './kit.js';
 
 export const GS = HOLAT.gate;
@@ -32,7 +32,7 @@ export function guardHome({ S, api }) {
       k === 'bad' ? h('span', { class: 'cnt' + (bad.length ? ' danger-t' : '') }, bad.length) : k === 'guests' ? h('span', { class: 'cnt' }, guests.filter(g => !g.out).length) : k === 'inside' && pres ? h('span', { class: 'cnt' }, Object.values(pres.map).filter(x => x.in).length) : null)));
     clear(devBox, api.gateDevices().map(d => h('span', { class: 'pill pill-' + (d.online ? 'green' : 'red') }, `${d.name}: ${d.online ? 'onlayn' : 'oflayn'}, ${(d.methods || []).map(m => METHODS[m].toLowerCase()).join(', ')}`)));
     if (tab === 'bad') return clear(body, bad.length ? h('div', { class: 'card list' }, paged('feed-bad', bad, feedRow, draw)) : h('div', { class: 'card' }, empty('Bugun qoidabuzarlik yoʻq', 'Ruxsatsiz chiqish yoki tanilmagan urinish boʻlsa, shu yerda chiqadi.')));
-    if (tab === 'feed') { const l = fq ? feed.filter(e => `${e.name} ${e.room}`.toLowerCase().includes(fq)) : feed;
+    if (tab === 'feed') { const l = fq ? feed.filter(e => normQ(`${e.name} ${e.room}`).includes(normQ(fq))) : feed;
       return clear(body, l.length ? h('div', { class: 'card list' }, paged('feed', l, feedRow, draw)) : h('div', { class: 'card' }, empty(fq ? 'Topilmadi' : 'Hali hodisa yoʻq', fq ? null : 'Kimdir turniketdan oʻtganda shu yerda chiqadi.'))); }
     if (tab === 'guests') return clear(body, guestForm(), guests.length ? h('div', { class: 'card list' }, guests.map(g => h('div', { class: 'item person' },
       h('div', { class: 'grow' }, h('b', null, g.name), h('div', { class: 'small muted' }, [g.host && `kimga: ${g.host}`, g.room && `${g.room}-xona`, g.doc, `kirdi ${hm(g.in)}`, g.out && `chiqdi ${hm(g.out)}`].filter(Boolean).join(', '))),
@@ -56,7 +56,7 @@ export function guardHome({ S, api }) {
   function pickStudent(onPick) {
     const q = inp({ type: 'search', placeholder: 'Ism yoki xona raqami' }), list = h('div', { class: 'card list' });
     const drawL = () => { const s = q.value.trim().toLowerCase(); clear(list, s.length < 2 ? h('div', { class: 'card-b small muted' }, 'Kamida 2 harf yoki xona raqami') :
-      residents.filter(r => `${r.name} ${r.room}`.toLowerCase().includes(s)).slice(0, 12).map(r => h('div', { class: 'item person' },
+      residents.filter(r => normQ(`${r.name} ${r.room}`).includes(normQ(s))).slice(0, 12).map(r => h('div', { class: 'item person' },
         h('div', { class: 'grow' }, h('b', null, r.name), h('div', { class: 'small muted' }, `${r.room}-xona, `, chip(pres?.map[r.id]?.status))), onPick(r)))); };
     q.oninput = drawL; drawL();
     return h('div', { class: 'stack' }, q, list);
@@ -121,7 +121,7 @@ export function livePage({ S, api, query = {} }) {
     const fk = base.filter(r => r.face != null).length, nf = n('noface');
     clear(faceBox, base.length ? h('p', { class: 'small face-line' }, fk ? ['Face ID kiritganlar: ', h('b', null, `${base.length - nf - (base.length - fk)} / ${base.length}`), nf ? h('button', { class: 'btn-link', type: 'button', 'aria-pressed': String(fStatus === 'noface'), onclick: () => { fStatus = fStatus === 'noface' ? '' : 'noface'; keep(); draw(); } }, `Kiritmaganlar: ${nf}`) : null] : 'Face ID ma’lumoti hali kelmagan') : null);
     stSel.value = GS[fStatus] ? fStatus : '';
-    const list = base.filter(r => { return hit(r, fStatus) && (!q || `${r.name} ${r.room}`.toLowerCase().includes(q)); })
+    const list = base.filter(r => { return hit(r, fStatus) && (!q || normQ(`${r.name} ${r.room}`).includes(normQ(q))); })
       .sort((a, b) => a.room.localeCompare(b.room, 'uz', { numeric: true }));
     bar.set(list.length, !!(q || fStatus || (floorSel && floor)), fStatus ? GN[fStatus] || GS[fStatus]?.[0] || '' : '');
     const p = r => pres.map[r.id] || {}, canCard = u.role === 'admin' || u.role === 'leader';

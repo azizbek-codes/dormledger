@@ -26,7 +26,7 @@ export default function home(ctx) {
 }
 
 // Favqulodda yordam bloki: har bir rolda koʻrinadi
-export function sosCard(S) {
+export function sosCard(S, { staff = true } = {}) {
   if (S.user && S.user.role !== 'student') return null; // faqat talabaga
   const em = S.pub?.emergency || [];
   return h('section', { class: 'card sos' },
@@ -35,7 +35,7 @@ export function sosCard(S) {
       h('p', { class: 'small' }, h('b', null, 'Yongʻin, gaz hidi, tok urishi yoki sogʻliq uchun xavf boʻlsa, darhol qoʻngʻiroq qiling.')),
       em.length ? h('div', { class: 'sos-list' }, em.map(x => h('a', { class: 'sos-num', href: 'tel:' + x.phone }, h('b', null, x.phone), h('span', null, x.name))))
         : h('p', { class: 'small muted' }, 'Tarbiyachi hali favqulodda raqamlarni kiritmagan.'),
-      contactsBox(S)));
+      staff ? contactsBox(S) : null)); // «Bogʻlanish» sahifasida xodimlar roʻyxatning oʻzida, takrorlanmaydi
 }
 // TTJ aloqalari: ism va raqam «Bogʻlanish» roʻyxatidan olinadi, shuning uchun hamma joyda bir xil
 function contactsBox(S) {

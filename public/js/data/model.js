@@ -201,7 +201,8 @@ export const setAi = v => { AI_ON = !!v; };
 export const aiOn = () => AI_ON;
 export const setModules = m => { MODS = m || {}; };
 export const modOn = k => MODS[k] !== false;
-export const normQ = s => String(s || '').toLowerCase().replace(/[ʻʼ‘’`´']/g, "'").replace(/\s+/g, ' ').trim();
+// Qidiruv uchun: oʻ, o‘, o', o` va o bir xil (gʻ ham), «tolov» — «Toʻlovlar»ni, «boglanish» — «Bogʻlanish»ni topadi
+export const normQ = s => String(s || '').toLowerCase().replace(/[ʻʼ‘’`´'ʹ′]/g, '').replace(/\s+/g, ' ').trim();
 
 // ---- Matnlar ----
 export const catLabel = id => catOf(id)?.name || T.cats[id] || id;

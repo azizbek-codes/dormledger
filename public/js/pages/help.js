@@ -27,7 +27,7 @@ const G = {
     ['Qaytmagan talabalarni koʻrish', '/', 'Arizalarni ochish', ['«Qaytmaganlar» boʻlimini oching.', 'Telefon raqamini bosib, qoʻngʻiroq qiling.']],
   ],
   admin: [
-    ['Kunni boshlash', '/', 'Bugungi ishlarni ochish', ['«Bugungi ishlar» roʻyxatini yuqoridan pastga bajaring.', '«Darhol» belgisi bor ishlar birinchi turadi.']],
+    ['Kunni boshlash', '/', 'Bugungi ishlarni ochish', ['«Bugungi ishlar» roʻyxatini yuqoridan pastga bajaring.', 'Muddati oʻtgan ishlar birinchi turadi, muddati qizil yozilgan.']],
     ['Davomatni tekshirish', '/attendance', 'Davomatni ochish', ['Qavatni bosing, belgilarni koʻring.', 'Uzrli sababi bor talabani «U» bilan belgilang.', 'Toʻgʻri boʻlsa, «Tasdiqlash» tugmasini bosing yoki sardorga qaytaring.']],
     ['Rahbariyatga hisobot yuborish', '/chain', 'Hisobot yuborish', ['«Yangi hisobot» tugmasini bosib, davrni tanlang. Raqamlar oʻzi hisoblanadi.', 'Muammo va kerakli yordamni yozing.', 'Mas’ul shaxsga yuboring. Qaytarilsa, sababini shu yerda koʻrasiz.']],
     ['Hisobotni fayl qilib olish', '/reports', 'Hisobot tayyorlash', ['Davr va hisobot turini tanlang.', '«Hisobotni tayyorlash» tugmasini bosing.', 'PDF, Word, Excel yoki CSV shaklida oling.']],

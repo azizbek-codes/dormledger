@@ -20,11 +20,12 @@ export function shell(root, S, path) {
   const user = S.user, list = sections(user), at = locate(path, user);
   const link = s => h('a', { href: '#' + s.tabs[0][0], class: 'menu-link', title: s.name, 'aria-current': at.section?.name === s.name ? 'page' : null }, icon(s.icon), h('span', null, s.name));
   const navigation = () => h('nav', { class: 'side-nav', 'aria-label': 'Asosiy menyu' }, list.map(link));
+  const allLink = () => h('a', { href: '#/more', class: 'menu-link menu-all', title: 'Barcha boʻlimlar', 'aria-current': path === '/more' ? 'page' : null }, icon('grid'), h('span', null, 'Barcha boʻlimlar'));
   const place = isUniv(user) ? (S.pub?.university || 'Toshkent davlat iqtisodiyot universiteti') : (S.pub?.dormName || T.app.sub);
   const brand = () => h('a', { class: 'side-brand', href: '#/' }, logo(), h('span', null, h('b', null, T.app.name), h('small', null, 'TDIU')));
-  const side = h('aside', { id: 'side', class: 'side' }, brand(), navigation());
+  const side = h('aside', { id: 'side', class: 'side' }, brand(), navigation(), allLink());
   const drawer = h('dialog', { class: 'menu-drawer', 'aria-label': 'Menyu', onclick: e => { if (e.target === drawer || e.target.closest('a[href]')) drawer.close(); } },
-    h('div', { class: 'drawer-h' }, brand(), h('button', { class: 'icon-btn', type: 'button', 'aria-label': 'Menyuni yopish', onclick: () => drawer.close() }, icon('x'))), navigation());
+    h('div', { class: 'drawer-h' }, brand(), h('button', { class: 'icon-btn', type: 'button', 'aria-label': 'Menyuni yopish', onclick: () => drawer.close() }, icon('x'))), navigation(), allLink());
 
   // 1280 px dan keng: toʻliq menyu. 1040–1279: faqat belgilar (jadvallar sigʻishi uchun), nomlari bilan tugma orqali ochiladi
   const isWide = () => matchMedia('(min-width: 1280px)').matches;

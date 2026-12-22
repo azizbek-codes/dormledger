@@ -14,7 +14,7 @@ export default function contacts({ S, api }) {
     clear(box, mine.length ? h('div', { class: 'record-list' }, mine.map(x => person(x, u.role))) :
       empty('Aloqa roʻyxati hali kiritilmagan', 'Tarbiyachi mas’ullarni kiritganda shu yerda chiqadi.'));
   }, e => clear(box, failed(e)));
-  const emergency = sosCard(S);
+  const emergency = sosCard(S, { staff: false });
   const el = h('div', { class: 'stack' },
     pageHead('Bogʻlanish', u.role === 'admin' ? h('a', { class: 'btn btn-ghost', href: '#/settings?tab=contacts' }, 'Roʻyxatni tahrirlash') : null),
     h('div', { class: 'directory-layout' + (emergency ? ' has-emergency' : '') }, box, emergency));
@@ -30,7 +30,7 @@ function person(x, role) {
     h('div', null, x.duties ? h('p', { class: 'small' }, x.duties) : null,
       x.hours ? h('p', { class: 'small muted' }, 'Ish vaqti: ' + x.hours) : null),
     h('div', { class: 'row' },
-      x.phone ? h('a', { class: 'record-link small', href: 'tel:' + x.phone.replace(/[^\d+]/g, ''), 'aria-label': x.name + 'ga qoʻngʻiroq qilish, ' + x.phone }, x.phone) : null,
+      x.phone ? h('a', { class: 'btn btn-ghost btn-sm nowrap', href: 'tel:' + x.phone.replace(/[^\d+]/g, ''), 'aria-label': x.name + 'ga qoʻngʻiroq qilish, ' + x.phone }, x.phone) : null,
       tg ? h('a', { class: 'btn btn-ghost btn-sm', href: 'https://t.me/' + encodeURIComponent(tg), target: '_blank', rel: 'noopener' }, 'Telegram') : null,
-      cat && role === 'student' ? h('a', { class: 'btn btn-ghost btn-sm', href: '#/new?cat=' + encodeURIComponent(cat) }, 'Murojaat yuborish') : null));
+      role === 'student' ? h('a', { class: 'btn btn-ghost btn-sm nowrap', href: '#/new' + (cat ? '?cat=' + encodeURIComponent(cat) : '') }, 'Murojaat yuborish') : null));
 }

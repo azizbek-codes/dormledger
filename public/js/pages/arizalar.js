@@ -3,7 +3,7 @@ import { h, clear } from '../core/dom.js';
 import { HOLAT } from '../data/holat.js';
 import { icon } from '../core/icons.js';
 import { loading, empty, toast, busy, field, fold, setTitle, modal, pageHead, taskDone } from '../core/ui.js';
-import { ttjName, TTJS, dayBase, DAY, leaveLate, leaveOut, leaveUnknown } from '../data/model.js';
+import { ttjName, TTJS, dayBase, DAY, leaveLate, leaveOut, leaveUnknown, normQ } from '../data/model.js';
 import { setQuery } from '../core/router.js';
 import { fmtDT, inp, area, sel, parseLocal, ymdhm, keepF, saveF, dmy, pillOf } from './kit.js';
 
@@ -141,7 +141,7 @@ function deanView({ S, api }) {
   const apply = () => {
     saveF('dean', F); drawChips();
     const a = F.from ? dayBase(F.from) : 0, b = F.to ? dayBase(F.to) + DAY - 1 : Infinity;
-    const l = raw.filter(x => (!F.q || `${x.name} ${x.group || ''}`.toLowerCase().includes(F.q)) && (!F.ttj || String(x.ttj) === F.ttj) && x.to >= a && x.from <= b);
+    const l = raw.filter(x => (!F.q || normQ(`${x.name} ${x.group || ''}`).includes(normQ(F.q))) && (!F.ttj || String(x.ttj) === F.ttj) && x.to >= a && x.from <= b);
     const by = { new: (x, y) => (y.createdAt || 0) - (x.createdAt || 0), from: (x, y) => x.from - y.from, back: (x, y) => x.to - y.to, name: (x, y) => x.name.localeCompare(y.name) }[F.sort];
     t.set(l.sort(by), raw.length);
   };

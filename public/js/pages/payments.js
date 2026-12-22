@@ -7,7 +7,7 @@ import { icon } from '../core/icons.js';
 import { loading, empty, toast, busy, field, note, setTitle, modal, errMsg, pageHead, statRow, filterBar, taskDone } from '../core/ui.js';
 import { setQuery } from '../core/router.js';
 import { compress } from '../core/image.js';
-import { floorsOf, calcAccount, FEE_DEFAULT, accountOf } from '../data/model.js';
+import { floorsOf, calcAccount, FEE_DEFAULT, accountOf, normQ } from '../data/model.js';
 import { tabsBar, inp, sel, area, pill, fmtDate, money, ymd, pickFile, readDataURL, exportCSV, exportXLS, table, track, keepF, saveF, parseLocal, pillOf, dataTable, num } from './kit.js';
 
 export const PAY_ST = names('pay');
@@ -82,7 +82,7 @@ function adminView({ S, api, query = {} }) {
   const rows = () => {
     const pm = byRid();
     return residents.map(r => { const c = accOf(r); return { r, c }; })
-      .filter(({ r, c }) => (!F.floor || r.floor === +F.floor) && (!F.st || c.color === F.st) && (!F.q || `${r.name} ${r.room}`.toLowerCase().includes(F.q.toLowerCase()))).sort((a, b) => (b.c.overdue || 0) - (a.c.overdue || 0) || b.c.remaining - a.c.remaining);
+      .filter(({ r, c }) => (!F.floor || r.floor === +F.floor) && (!F.st || c.color === F.st) && (!F.q || normQ(`${r.name} ${r.room}`).includes(normQ(F.q)))).sort((a, b) => (b.c.overdue || 0) - (a.c.overdue || 0) || b.c.remaining - a.c.remaining);
   };
   function drawBar() {
     clear(bar, tabsBar([['sum', 'Talabalar'], ['rec', `Kvitansiyalar (${pays.filter(p => p.status === 'pending').length})`], ['cfg', 'Sozlama'], ['exp', 'Hisobot']], tab, k => { tab = k; keep(); draw(); }));

@@ -15,8 +15,8 @@
   --ink: #161b26; --ink-2: #384051; --mute: #586173; --on: #ffffff;
   /* asosiy koʻk: harakat, havola, tanlangan holat */
   --navy: #1b2b5b; --blue: #1f4fbf; --blue-d: #173e98; --blue-l: #e9effb; --blue-m: #bfceec;
-  /* menyu: bosiq koʻk (foydalanuvchi tanlovi, 22.12.2026) */
-  --side: #2b4570; --side-2: #365383; --side-line: #56709c; --side-ink: #dbe4f3; --side-act: #3d5b8d; --side-mark: #9dbcf5; --strip: #20355a;
+  /* menyu: toʻq neytral, A varianti (foydalanuvchining yakuniy tanlovi, 22.12.2026). Koʻk faqat faol belgi, tugma va havolada */
+  --side: #1f2a33; --side-2: #2a3741; --side-line: #46545f; --side-ink: #d3dbe2; --side-act: #2f3e4a; --side-mark: #5f93f5; --strip: #161f26;
   /* holat ranglari: doim soʻz bilan birga (nomlari js/data/holat.js da) */
   --green: #1e7a3c; --green-d: #17652f; --green-l: #e7f3eb; --green-m: #b5d9c1;
   --red: #c42b2b; --red-d: #a32020; --red-l: #fbeaea; --red-m: #ecbcbc;
