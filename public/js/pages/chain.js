@@ -2,6 +2,7 @@
 // Raqam tuzatilsa: manba qiymati, yangi qiymat, asos, muallif va vaqt saqlanadi. Har oʻtishda versiya arxivga tushadi.
 // Tasdiqlangan hisobotga tuzatish: avvalgi rasmiy nusxa prorektorda qoladi, yangi tahrir qayta tasdiqqa ketadi.
 import { h, clear } from '../core/dom.js';
+import { binBtn } from './bin.js';
 import { HOLAT } from '../data/holat.js';
 import { icon } from '../core/icons.js';
 import { loading, empty, toast, busy, field, setTitle, modal, pageHead, errMsg } from '../core/ui.js';
@@ -107,7 +108,7 @@ export default function chain(ctx) {
           h('div', { class: 'tbl-wrap' }, h('table', { class: 'tbl tbl-clean' }, h('thead', null, h('tr', null, ['№', 'Vaqt', 'Kim', 'Bosqich', 'Tuzatishlar'].map(t => h('th', null, t)))),
             h('tbody', null, r.versions.slice().reverse().map(v => h('tr', null, h('td', null, v.v), h('td', null, fmtDT(v.at)), h('td', null, v.by), h('td', null, v.label),
               h('td', null, Object.keys(v.corr || {}).map(k => `${REP_KEYS[k]}: ${show(k, v.corr[k].src)} → ${show(k, v.corr[k].val)}`).join('; ') || '—'))))))) : null,
-        acts.length ? h('div', { class: 'row' }, acts) : null));
+        acts.length || power ? h('div', { class: 'row' }, acts, power ? binBtn(S, api, 'report', r.id, `${ttjName(r.ttj)}, ${dmy(r.from)} – ${dmy(r.to)}`) : null) : null));
     return el;
   }
   // Oldindan koʻrish: prorektor oladigan yakuniy koʻrinish (tuzatishlar belgilangan); admin shu yerdan tasdiqlaydi

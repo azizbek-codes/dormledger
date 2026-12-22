@@ -15,8 +15,6 @@ const EXAMPLES = [
   'Elektr toifasini vaqtincha oʻchir',
   'toifa qoʻsh: «Lift»',
   'Internet toifasi nomini «Internet va Wi-Fi» ga oʻzgartir',
-  '3-qavat sardori uchun taklif kodi',
-  'usta uchun kod yarat',
   'davomat ochilish vaqtini 21:30 ga oʻzgartir',
   'bogʻlanishga qoʻsh: Ism Familiya; qorovul; +998901112233',
 ];

@@ -5,6 +5,7 @@ import { api } from '../data/api.js';
 import { roleLabel, isUniv, TTJS, ttjName } from '../data/model.js';
 import T from '../i18n/uz.js';
 import { unreadCount } from './misc.js';
+import { mailDlg } from './auth.js';
 import { sections, locate, allowed } from '../core/nav.js';
 import { modal, field, menuBtn, confirmDlg } from '../core/ui.js';
 
@@ -65,6 +66,8 @@ export function shell(root, S, path) {
     h('div', { class: 'main-col' }, top,
       S.sys?.mode && S.sys.mode !== 'normal' ? bar('strip-red', h('b', null, { maintenance: 'Texnik xizmat rejimi', shutdown: 'Favqulodda toʻxtatish', closed: 'Platforma yopilgan' }[S.sys.mode]), h('a', { href: '#/settings?tab=danger' }, 'Tizimni boshqarish')) : null,
       user.superAs ? bar('strip-as', h('span', null, `${T.roles[user.actAs]}, ${place} ichida`), h('button', { class: 'btn btn-ghost btn-sm', type: 'button', onclick: () => api.leaveTtj().then(() => { location.hash = '#/'; }) }, 'TTJdan chiqish')) : null,
+      user.onDuty ? bar('strip-as', h('span', null, `${roleLabel({ role: 'leader', floor: user.floor })} vazifasi`), h('button', { class: 'btn btn-ghost btn-sm', type: 'button', onclick: () => { location.hash = '#/'; api.useDuty(false); } }, 'Talaba sahifamga qaytish'))
+        : user.duty ? bar('strip-as', h('span', null, `Vazifangiz: ${roleLabel({ role: 'leader', floor: user.duty.floor }).toLowerCase()}`), h('button', { class: 'btn btn-ghost btn-sm', type: 'button', onclick: () => { location.hash = '#/'; api.useDuty(true); } }, 'Vazifaga oʻtish')) : null,
       crumbs, main,
       h('nav', { class: 'tabbar', 'aria-label': 'Tezkor menyu' },
         (quickPaths[user.role] || ['/']).map(p => list.find(s => s.tabs.some(([x]) => x === p))).filter(Boolean).map(s => h('a', { href: '#' + s.tabs[0][0], 'aria-current': at.section?.name === s.name ? 'page' : null }, icon(s.icon), s.name)),
@@ -93,7 +96,7 @@ function demoSettings() {
   const dialog = modal({ title: 'Rolni almashtirish', body: h('div', { class: 'form' },
     roles, field('Davomatni tekshirish vaqti', clock),
     h('label', { class: 'check' }, empty, h('span', null, 'Boʻsh holatni koʻrish', h('span', { class: 'small muted' }, '. Namuna yashiriladi, oʻchmaydi'))),
-    h('label', { class: 'check' }, net, 'Server javob bermayotgan holatni koʻrish'), h('div', null, reset)),
+    h('label', { class: 'check' }, net, 'Server javob bermayotgan holatni koʻrish'), h('div', { class: 'row' }, h('button', { class: 'btn btn-ghost btn-sm', type: 'button', onclick: () => { dialog.close(); mailDlg(); } }, 'Namuna pochta'), reset)),
     actions: [h('button', { class: 'btn btn-primary', type: 'button', onclick: () => dialog.close() }, 'Yopish')] });
   roles.addEventListener('change', e => { if (e.target.id === 'demo-role') dialog.close(); });
 }

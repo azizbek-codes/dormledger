@@ -1,5 +1,6 @@
 // Ijtimoiy faollik: tadbirlar (tarbiyachi, koordinator, sardor yaratadi), «Qatnashaman», ball va reyting; Yutuqlar (sertifikatlar).
 import { h, clear } from '../core/dom.js';
+import { binBtn } from './bin.js';
 import { icon } from '../core/icons.js';
 import { loading, empty, toast, busy, field, setTitle, modal, errMsg, pageHead, confirmDlg } from '../core/ui.js';
 import { compress } from '../core/image.js';
@@ -75,7 +76,7 @@ function staffView({ S, api }) {
     clear(body, list.length ? list.map(a => actCard(a, h('div', { class: 'row' },
       a.status === 'open' ? h('button', { class: 'btn btn-primary btn-sm', type: 'button', onclick: () => manage(a.id) }, icon('users'), `Qatnashchilar (${a.nGoing})`)
         : [pill(a.status === 'cancelled' ? 'Bekor qilingan' : `Yakunlangan: ${a.nAtt} qatnashdi`, a.status === 'cancelled' ? 'gray' : 'green'),
-          a.status === 'closed' ? h('button', { class: 'btn btn-ghost btn-sm', type: 'button', onclick: () => manage(a.id) }, 'Natijalar') : null])))
+          a.status === 'closed' ? h('button', { class: 'btn btn-ghost btn-sm', type: 'button', onclick: () => manage(a.id) }, 'Natijalar') : null], binBtn(S, api, 'act', a.id, a.title))))
       : h('div', { class: 'card' }, empty(tab === 'open' ? 'Faol tadbir yoʻq' : 'Yakunlangan tadbir yoʻq', tab === 'open' ? 'Yangi tadbir yaratilganda shu yerda chiqadi.' : 'Yakunlangan tadbir natijasi bilan shu yerda qoladi.')));
   }
   // Tadbir: yozilganlar, «qatnashdi» belgisi, oʻrinlar (musobaqada), yakunlash

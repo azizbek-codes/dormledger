@@ -12,7 +12,7 @@ const fits = async n => t(n + ': sahifa yon tomonga siljimaydi', await ev(() => 
 const part = s => console.log(s);
 
 part('Kirish sahifasi'); await fits('Kirish');
-t('Boʻsh maydonda aniq xabar', await ev(async () => { document.querySelector('form [type=submit]').click(); await new Promise(r => setTimeout(r, 200)); return !document.querySelector('[role=alert]').hidden; }));
+await click('Xodim'); await click('Kirish shaklini sinash'); t('Boʻsh maydonda aniq xabar', await ev(async () => { document.querySelector('form [type=submit]').click(); await new Promise(r => setTimeout(r, 200)); return !document.querySelector('[role=alert]').hidden; }));
 
 part('Menyu va klaviatura'); await b.as('u:u_uadmin');
 if (W < 1040) { await ev(() => document.querySelector('.menu-toggle').focus()); await b.key('Enter'); await sleep(200); t('Enter bilan menyu ochiladi', await ev(() => document.querySelector('.menu-drawer').open)); await b.key('Escape'); await sleep(200); t('Escape bilan yopiladi, fokus tugmada', await ev(() => [document.querySelector('.menu-drawer').open, document.activeElement.classList.contains('menu-toggle')]), [false, true]); }

@@ -123,8 +123,7 @@ export function profile({ S, api }) {
   };
   const reset = h('button', { class: 'btn btn-ghost', type: 'button' }, icon('key'), 'Parolni almashtirish');
   reset.onclick = async () => {
-    if (api.mode === 'demo') return toast('Demo rejimda xat yuborilmaydi.');
-    try { await busy(reset, () => api.resetPassword(u.email)); toast(`Parol almashtirish havolasi ${u.email} ga yuborildi`); } catch (e) { toast(errMsg(e), 'bad'); }
+    try { await busy(reset, () => api.resetPassword(u.email)); toast(`Parol almashtirish havolasi ${u.email} ga yuborildi${api.mode === 'demo' ? ' (namuna pochtaga)' : ''}`); } catch (e) { toast(errMsg(e), 'bad'); }
   };
   return h('div', { class: 'grid-2' },
     h('div', { class: 'stack' },

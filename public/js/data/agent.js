@@ -4,7 +4,6 @@
 //   2) oddiy rejim (parse) — shu fayldagi qoidalar, internetdan tashqari hech narsa kerak emas.
 // AI faqat matnni amalga aylantiradi. Bajarishni tarbiyachining oʻz huquqi bilan shu fayl qiladi, firestore.rules tekshiradi.
 import { allCats, floorOfRoom, roomsOf, floorsOf, ATT_DEFAULT, hm, roomReg, roomInfo } from './model.js';
-import { newCode, hashCode } from './api.js';
 import { makeForm, ratingSurvey, FTYPES } from '../pages/forms.js';
 
 // ---- Amal turlari (AI uchun ham shu roʻyxat) ----
@@ -16,7 +15,6 @@ export const ACTIONS = {
   'cat.rename': 'Toifa nomini oʻzgartirish',
   'cat.disable': 'Toifani vaqtincha oʻchirish',
   'cat.enable': 'Toifani qayta yoqish',
-  'invite': 'Xodim uchun taklif kodi',
   'att.time': 'Davomat vaqtini oʻzgartirish',
   'contact.add': '«Bogʻlanish»ga xodim qoʻshish',
   'form.create': 'Soʻrovnoma yaratish',
@@ -75,12 +73,6 @@ export function parseLine(line) {
   if (/davomat|chegara|ochil|muddat/.test(l) && tm && /vaqt|ochil|muddat|chegara/.test(l)) {
     const key = /umumiy/.test(l) ? 'headHardMin' : /sardor/.test(l) ? 'leaderHardMin' : /ochil/.test(l) ? 'openMin' : /yubor|muddat/.test(l) ? 'dueMin' : '';
     return { t: 'att.time', key, time: `${tm[1].padStart(2, '0')}:${tm[2]}`, src };
-  }
-  // Taklif kodi
-  if (/kod|taklif/.test(l)) {
-    const role = /usta|texnik/.test(l) ? 'tech' : /tozal|farrosh/.test(l) ? 'cleaner' : /sardor/.test(l) ? 'leader' : '';
-    const fl = l.match(/(\d{1,2})\s*-?\s*qavat/);
-    return { t: 'invite', role, floor: role === 'leader' ? (/umumiy|katta/.test(l) ? 0 : fl ? +fl[1] : null) : 0, src };
   }
   // Bogʻlanish
   if (/bog'lanish|kontakt|aloqa/.test(l) && /qo'sh/.test(l)) {
@@ -186,11 +178,6 @@ export function review(a, env) {
       if (a.t === 'cat.enable' && c.active) return bad(`«${c.name}» allaqachon yoqilgan.`);
       return { ...a, ok: true, cid: c.id, label: a.t === 'cat.disable' ? `«${c.name}» talabalarga vaqtincha koʻrinmaydi. Eski murojaatlar qoladi.` : `«${c.name}» yana koʻrinadi.` };
     }
-    case 'invite': {
-      if (!ROLE_UZ[a.role]) return bad('Kim uchun kod: usta, tozalik xodimi yoki qavat sardori? (Tarbiyachi uchun kod yordamchi orqali yaratilmaydi.)');
-      if (a.role === 'leader' && (a.floor == null || (a.floor !== 0 && !floorsOf(S.pub).includes(a.floor)))) return bad('Qaysi qavat sardori? Masalan: «3-qavat sardori uchun kod» yoki «umumiy sardor uchun kod».');
-      return { ...a, ok: true, label: `${a.role === 'leader' ? (a.floor ? a.floor + '-qavat sardori' : 'Umumiy qavat sardori') : ROLE_UZ[a.role]} uchun 7 kunlik bir martalik kod` };
-    }
     case 'att.time': {
       if (!ATT_KEYS[a.key]) return bad('Qaysi vaqt: ochilish, yuborish muddati, sardor chegarasi yoki umumiy sardor chegarasi?');
       const v = a.time && toMin(a.key, a.time); if (v == null || !v) return bad('Vaqtni 22:30 koʻrinishida yozing.');
@@ -256,11 +243,6 @@ export async function run(a, env) {
       await api.saveCats(list, `Yordamchi: ${ACTIONS[a.t]} — ${prev.name}`);
       return { undo: { t: 'cat.set', id: c.id, prev } };
     }
-    case 'invite': {
-      const code = newCode();
-      await api.createInvite({ role: a.role, floor: a.role === 'leader' ? a.floor : 0, note: 'Yordamchi orqali', days: 7, code });
-      return { undo: { t: 'invite.revoke', id: await hashCode(code) }, result: code }; // kod faqat shu payt koʻrsatiladi, tarixga yozilmaydi
-    }
     case 'att.time': {
       const prev = { ...ATT_DEFAULT, ...(S.attCfg || {}) };
       await api.saveAttCfg({ ...prev, [a.key]: a.min });
@@ -306,7 +288,6 @@ export async function undo(u, env) {
       else list = list.map(c => (c.id === u.id ? { ...c, deleted: true, active: false } : c));
       return api.saveCats(list, 'Yordamchi amali ortga qaytarildi');
     }
-    case 'invite.revoke': return api.revokeInvite(u.id);
     case 'att.set': return api.saveAttCfg(u.prev);
     case 'dir.remove': {
       const list = await once(api.watchDirectory.bind(api));

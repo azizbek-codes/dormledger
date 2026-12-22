@@ -1,5 +1,6 @@
 // Murojaat sahifasi: holat, 6 qadamli timeline, tavsif va rasmlar, rolga qarab amallar, izohlar lentasi.
 import { h, clear } from '../core/dom.js';
+import { binBtn } from './bin.js';
 import { icon } from '../core/icons.js';
 import { loading, failed, statusBadge, dueTag, urgTag, note, toast, busy, setTitle, modal } from '../core/ui.js';
 import { syncInventory } from './inventory.js';
@@ -140,6 +141,7 @@ export default function requestView(ctx) {
       h('section', { class: 'card' }, h('div', { class: 'card-h' }, h('h2', null, 'Ma’lumot')),
         h('dl', { class: 'kv card-b' }, rows.map(([k, v]) => [h('dt', null, k), h('dd', null, v)]))),
       can(u, 'assign', r) ? adminBox(ctxA, { assignDlg, rejectDlg }) : null,
+      binBtn(S, api, 'request', params.id, r.title, () => { location.hash = '#/requests'; }),
       r.sensitive ? h('p', { class: 'hint-line' }, icon('lock'), 'Maxfiy: yuborgan talaba, mas’ul xodim va tarbiyachi koʻradi.') : null);
   }
 

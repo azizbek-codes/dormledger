@@ -1,6 +1,7 @@
 // Toʻlovlar nazorati: bepul elektron hisob. Bank, Click, Payme ulanmagan: toʻlov yotoqxona rekvizitlari boʻyicha talaba tomonidan amalga oshiriladi,
 // kvitansiya tarbiyachi tomonidan tekshirilgandan keyingina toʻlov deb hisoblanadi. Bu universitetning rasmiy moliyaviy hisobidan mustaqil yordamchi hisob.
 import { h, clear } from '../core/dom.js';
+import { binBtn } from './bin.js';
 import { payChart } from './chart.js';
 import { names, holat } from '../data/holat.js';
 import { icon } from '../core/icons.js';
@@ -116,7 +117,7 @@ function adminView({ S, api, query = {} }) {
       statRow([['Jami', money(c.due)], ['Toʻlangan', money(c.paid)], ['Qolgan', money(c.remaining)]]), h('div', null, pillOf('pay', c.color), c.next ? h('span', { class: 'small muted' }, `  keyingi: ${fmtDate(c.next.date)}`) : null),
       c.discount ? h('div', { class: 'small' }, `Imtiyoz: ${money(c.discount)} ${acc?.discountNote || ''}`) : null,
       h('h3', null, 'Tarix'), mine.length ? h('ul', { class: 'plain' }, mine.map(p => h('li', { class: 'row between' }, `${fmtDate(p.date)}, ${money(p.amount)}, ${holat('receipt', p.status)[0].toLowerCase()}${p.note ? ', ' + p.note : ''}`,
-        p.receipt ? h('button', { class: 'btn btn-link btn-sm', type: 'button', onclick: () => showReceipt(p) }, 'Kvitansiya') : null))) : h('p', { class: 'muted' }, 'Yoʻq'),
+        p.receipt ? h('button', { class: 'btn btn-link btn-sm', type: 'button', onclick: () => showReceipt(p) }, 'Kvitansiya') : null, binBtn(S, api, 'payment', p.id, `${p.name}, ${money(p.amount)}`, () => m.close())))) : h('p', { class: 'muted' }, 'Yoʻq'),
       h('div', { class: 'row' }, h('button', { class: 'btn btn-primary btn-sm', type: 'button', onclick: () => { m.close(); addPay(r); } }, icon('plus'), 'Toʻlov qoʻshish'), h('button', { class: 'btn btn-ghost btn-sm', type: 'button', onclick: () => { m.close(); discDlg(r); } }, 'Imtiyoz / chegirma'))),
       actions: [h('button', { class: 'btn btn-ghost', type: 'button', onclick: () => m.close() }, 'Yopish')] });
   }
@@ -151,7 +152,7 @@ function adminView({ S, api, query = {} }) {
     return pend.length ? h('div', { class: 'stack' }, pend.map(p => h('section', { class: 'card card-b stack' },
       h('div', { class: 'row between' }, h('b', null, `${p.name}, ${p.room}-xona`), h('b', null, money(p.amount))), h('div', { class: 'small muted' }, `${fmtDate(p.date)}${p.note ? ', ' + p.note : ''}`),
       p.receipt?.startsWith('data:image') ? h('img', { class: 'doc-img', src: p.receipt, alt: 'Kvitansiya', onclick: () => showReceipt(p) }) : p.receipt ? h('button', { class: 'btn btn-ghost btn-sm', type: 'button', onclick: () => showReceipt(p) }, icon('file'), 'PDF kvitansiya') : null,
-      h('div', { class: 'row' }, h('button', { class: 'btn btn-ok btn-sm', type: 'button', onclick: e => busy(e.currentTarget, () => decide(p, true)).then(() => toast('Tasdiqlandi')) }, icon('check'), 'Tasdiqlash'), h('button', { class: 'btn btn-danger btn-sm', type: 'button', onclick: () => reject(p) }, 'Rad etish'))))) : h('div', { class: 'card' }, task ? taskDone(() => { tab = 'sum'; clearAll(); }) : empty('Tekshiriladigan kvitansiya yoʻq', 'Talaba kvitansiya yuklaganda shu yerda chiqadi.'));
+      h('div', { class: 'row' }, h('button', { class: 'btn btn-ok btn-sm', type: 'button', onclick: e => busy(e.currentTarget, () => decide(p, true)).then(() => toast('Tasdiqlandi')) }, icon('check'), 'Tasdiqlash'), h('button', { class: 'btn btn-danger btn-sm', type: 'button', onclick: () => reject(p) }, 'Rad etish'), binBtn(S, api, 'payment', p.id, `${p.name}, ${money(p.amount)}`))))) : h('div', { class: 'card' }, task ? taskDone(() => { tab = 'sum'; clearAll(); }) : empty('Tekshiriladigan kvitansiya yoʻq', 'Talaba kvitansiya yuklaganda shu yerda chiqadi.'));
   }
   async function decide(p, ok, why = '') {
     await api.gupdate('payments', p.id, ok ? { status: 'confirmed', confirmedAt: api.NOW, by: S.user.uid } : { status: 'rejected', rejectReason: why, by: S.user.uid });

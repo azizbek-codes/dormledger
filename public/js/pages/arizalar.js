@@ -1,5 +1,6 @@
 // Kelib-ketish arizalari: talaba shablon boʻyicha yozadi → fakultet dekani tasdiqlaydi → tarbiyachi koʻradi (tasdiqlamaydi).
 import { h, clear } from '../core/dom.js';
+import { binBtn, isPower } from './bin.js';
 import { HOLAT } from '../data/holat.js';
 import { icon } from '../core/icons.js';
 import { loading, empty, toast, busy, field, fold, setTitle, modal, pageHead, taskDone } from '../core/ui.js';
@@ -174,9 +175,26 @@ function ttjView({ S, api, query }) {
   let task = query?.v === '1'; const note = h('div', { class: 'applied' });
   const mark = k => clear(note, k && k !== 'all' ? [h('span', { class: 'small' }, 'Filtr: ', h('b', null, NM[k])), h('button', { class: 'btn-link', type: 'button', onclick: () => t.pick('all') }, 'Filtrni tozalash')] : null);
   const t = tabbed({ late: l => isLate(l, now()), out: l => isOut(l, now()), soon: l => l.status === 'approved' && !l.returnedAt && (l.from > now() || notLeft(l, now())), back: l => !!l.returnedAt, all: () => true }, NM,
-    l => leaveCard(l, { full: true, compact: true, quick: isLate(l, now()) && l.phone ? h('a', { class: 'btn btn-ghost btn-sm', href: 'tel:' + l.phone.replace(/[^\d+]/g, '') }, 'Qoʻngʻiroq') : null, actions: S.user.role === 'admin' && l.status === 'approved' && !l.gate && !l.returnedAt && l.from <= now() ? [
-      h('button', { class: 'btn btn-ok btn-sm', type: 'button', onclick: e => busy(e.currentTarget, () => api.returnedLeave(l.id)).then(() => toast('Qaytgani qayd etildi')) }, 'Qaytganini belgilash')] : null }), true, { init: query?.f, onPick: k => { task = false; setQuery('/leaves', { f: k }); mark(k); }, none: 'Dekan tasdiqlagan ariza shu yerda koʻrinadi.', task: k => (task && k === query.f ? taskDone(() => t.pick('all')) : null) });
+    l => leaveCard(l, { full: true, compact: true, quick: isLate(l, now()) && l.phone ? h('a', { class: 'btn btn-ghost btn-sm', href: 'tel:' + l.phone.replace(/[^\d+]/g, '') }, 'Qoʻngʻiroq') : null, actions: [S.user.role === 'admin' && l.status === 'approved' && !l.gate && !l.returnedAt && l.from <= now() ? h('button', { class: 'btn btn-ok btn-sm', type: 'button', onclick: e => busy(e.currentTarget, () => api.returnedLeave(l.id)).then(() => toast('Qaytgani qayd etildi')) }, 'Qaytganini belgilash') : null, ...(isPower(S.user) ? [
+      h('button', { class: 'btn btn-ghost btn-sm', type: 'button', onclick: () => powerEdit(l) }, 'Tahrirlash'), h('button', { class: 'btn btn-ghost btn-sm', type: 'button', onclick: () => powerDecide(l) }, 'Qarorni oʻzgartirish'), binBtn(S, api, 'leave', l.id, l.name)] : [])] }), true, { init: query?.f, onPick: k => { task = false; setQuery('/leaves', { f: k }); mark(k); }, none: 'Dekan tasdiqlagan ariza shu yerda koʻrinadi.', task: k => (task && k === query.f ? taskDone(() => t.pick('all')) : null) });
+  // Superadmin va admin: istalgan holatdagi arizani tuzatadi, qarorini oʻzgartiradi, talaba nomidan ariza kiritadi. Sababi va eski qiymat tarixda qoladi.
+  const foot = (m, b) => [h('button', { class: 'btn btn-ghost', type: 'button', onclick: () => m().close() }, 'Bekor'), b];
+  function powerEdit(l) {
+    const a = inp({ type: 'datetime-local', value: ymdhm(l.from) }), z = inp({ type: 'datetime-local', value: ymdhm(l.to) }), p = inp({ value: l.purpose, maxlength: 200 }), why = inp({ maxlength: 200 }), b = h('button', { class: 'btn btn-primary', type: 'button' }, 'Saqlash');
+    const m = modal({ title: `${l.name}: arizani tahrirlash`, body: h('div', { class: 'form' }, h('div', { class: 'form-2' }, field('Ketish', a), field('Qaytish', z)), field('Maqsad', p), field('Sabab (majburiy)', why)), actions: foot(() => m, b) });
+    b.onclick = () => busy(b, async () => { await api.editLeave(l.id, { from: parseLocal(a.value), to: parseLocal(z.value), purpose: p.value }, why.value); m.close(); toast('Saqlandi'); }).catch(() => {});
+  }
+  function powerDecide(l) {
+    const d = sel([['approve', 'Tasdiqlash'], ['info', 'Aniqlashtirishga qaytarish'], ['reject', 'Rad etish']], l.status === 'approved' ? 'reject' : 'approve'), why = area({ maxlength: 300 }), b = h('button', { class: 'btn btn-primary', type: 'button' }, 'Saqlash');
+    const m = modal({ title: `${l.name}: qaror`, body: h('div', { class: 'form' }, field('Yangi qaror', d), field('Sabab (majburiy)', why)), actions: foot(() => m, b) });
+    b.onclick = () => busy(b, async () => { if (why.value.trim().length < 3) return toast('Sababini yozing.', 'bad'); await api.decideLeave(l.id, d.value, why.value); m.close(); toast('Qaror saqlandi'); }).catch(() => {});
+  }
+  function powerNew() {
+    const L = Object.values(api._res || {}).sort((a, b) => a.name.localeCompare(b.name)), who = sel([['', 'Talabani tanlang'], ...L.map(r => [r.id, `${r.name}, ${r.room}-xona`])], ''), n = Date.now(), a = inp({ type: 'datetime-local', value: ymdhm(n + 864e5) }), z = inp({ type: 'datetime-local', value: ymdhm(n + 3 * 864e5) }), p = inp({ maxlength: 200 }), b = h('button', { class: 'btn btn-primary', type: 'button' }, 'Dekanga yuborish');
+    const m = modal({ title: 'Talaba nomidan ariza', body: h('div', { class: 'form' }, field('Talaba', who), h('div', { class: 'form-2' }, field('Ketish', a), field('Qaytish', z)), field('Maqsad', p)), actions: foot(() => m, b) });
+    b.onclick = () => busy(b, async () => { if (!who.value) return toast('Talabani tanlang.', 'bad'); await api.createLeave({ rid: who.value, from: parseLocal(a.value), to: parseLocal(z.value), purpose: p.value, phone: api._res[who.value]?.phone, text: p.value }); m.close(); toast('Ariza yuborildi'); }).catch(() => {});
+  }
   mark(NM[query?.f] ? query.f : '');
   const stop = api.watchLeaves(l => t.set(l));
-  return { el: h('div', { class: 'stack' }, pageHead('Kelib-ketish arizalari'), note, t.el), stop };
+  return { el: h('div', { class: 'stack' }, pageHead('Kelib-ketish arizalari', isPower(S.user) ? h('button', { class: 'btn btn-ghost', type: 'button', onclick: powerNew }, 'Ariza kiritish') : null), note, t.el), stop };
 }

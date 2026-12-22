@@ -5,7 +5,7 @@ const t = (n, g, w = true) => { JSON.stringify(g) === JSON.stringify(w) ? (ok++,
 const as = async (k, p = '/') => { await ev(() => { location.hash = '#/'; }); await sleep(80); await b.as(k, '/'); await ev(p => { location.hash = '#' + p; }, p); await sleep(450); }, text = () => ev(() => document.querySelector('#main').innerText);
 
 console.log('P1-05. Kirish'); await sleep(200);
-t('Ogohlantirish birinchi, namuna shakldan oldin, shakl yopiq', await ev(() => { const y = e => document.querySelector(e).getBoundingClientRect().top; return [/Namuna hisobni tanlang\. Haqiqiy HEMIS parolingizni kiritmang/.test(document.querySelector('.auth-card').innerText), y('.auth-card .note') < y('.demo-acc'), y('.demo-acc') < y('.demo-form'), document.querySelector('.demo-form').open, !!document.querySelector('.demo-form form[novalidate]')]; }), [true, true, true, false, true]);
+t('Ogohlantirish birinchi, namuna shakldan oldin, shakl yopiq', await ev(() => { const y = e => document.querySelector(e).getBoundingClientRect().top; return [/Namuna hisobni tanlang\. Haqiqiy HEMIS parolingizni kiritmang/.test(document.querySelector('.auth-card').innerText), y('.auth-card .note') < y('.demo-acc'), y('.demo-acc') < y('.demo-form'), !document.querySelector('.demo-form input')]; }), [true, true, true, true]);
 await b.tap(`document.querySelector('.demo-acc-list button')`); await sleep(400); t('Bitta bosishda kiriladi', await ev(() => !!document.querySelector('#main h1')));
 
 console.log('1. Menyu'); await as('1:t1_admin'); t('A varianti doimiy, almashtirgich yoʻq', await ev(() => [getComputedStyle(document.querySelector('.side')).backgroundColor, document.querySelectorAll('.menu-pick, [data-menu]').length]), ['rgb(31, 42, 51)', 0]);

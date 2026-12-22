@@ -2,6 +2,7 @@
 // Ortga qaytarish tarixni oʻchirmaydi: u yangi yozuv sifatida qoʻshiladi. Faqat oʻzgargan maydonlar qaytariladi,
 // shuning uchun undan keyin kiritilgan boshqa foydali oʻzgarishlar yoʻqolmaydi. Keyinroq oʻzgargan maydon boʻlsa, tarbiyachidan soʻraladi.
 import { h, clear } from '../core/dom.js';
+import { histBox, trashBox, isPower } from './bin.js';
 import { icon } from '../core/icons.js';
 import { loading, empty, toast, busy, note, setTitle, modal, dangerBtn, errMsg, pageHead } from '../core/ui.js';
 import { tabsBar, pill, fmtDT, sel } from './kit.js';
@@ -14,9 +15,9 @@ const same = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
 
 export default function history({ S, api }) {
   setTitle('Oʻzgarishlar tarixi');
-  let tab = 'log', list = [], trash = [], area = '';
+  let tab = 'log', list = [], trash = [], area = '', extra = null;
   const box = h('div', null, loading(3)), bar = h('div');
-  const stops = [api.gwatch('changes', [], l => { list = l.sort((a, b) => b.at - a.at); draw(); }, e => clear(box, empty('Yuklab boʻlmadi', errMsg(e))), { order: ['at', 'desc'], limit: 150 })];
+  const stops = [api.gwatch('changes', [], l => { list = l.sort((a, b) => b.at - a.at); const done = new Set(l.map(x => x.revertOf).filter(Boolean)); for (const x of list) x.reverted ||= done.has(x.id); if (!extra) draw(); }, e => clear(box, empty('Yuklab boʻlmadi', errMsg(e))), { order: ['at', 'desc'], limit: 150 })];
   async function loadTrash() {
     const [inv, frm] = await Promise.all([api.glist('inventory', [['deleted', '==', true]]).catch(() => []), api.glist('forms', [['deleted', '==', true]]).catch(() => [])]);
     trash = [...inv.map(x => ({ ...x, kind: 'inventory', title: `${x.name} (${x.code || ''})`, label: 'Jihoz' })), ...frm.map(x => ({ ...x, kind: 'forms', title: x.title, label: 'Soʻrovnoma' }))];
@@ -24,8 +25,9 @@ export default function history({ S, api }) {
   }
   loadTrash();
   function draw() {
-    clear(bar, tabsBar([['log', 'Oʻzgarishlar'], ['trash', `Savatcha (${trash.length})`]], tab, k => { tab = k; if (k === 'trash') loadTrash(); draw(); }));
-    clear(box, tab === 'log' ? logView() : trashView());
+    clear(bar, tabsBar([['log', 'Oʻzgarishlar'], ...(isPower(S.user) ? [['full', 'Toʻliq tarix'], ['bin', 'Oʻchirilgan yozuvlar']] : []), ['trash', `Savatcha (${trash.length})`]], tab, k => { tab = k; if (k === 'trash') loadTrash(); draw(); }));
+    extra?.stop(); extra = tab === 'full' ? histBox(api, { one: true }) : tab === 'bin' ? trashBox(api) : null;
+    clear(box, extra ? h('div', { class: 'card' }, extra.el) : tab === 'log' ? logView() : trashView());
   }
   function logView() {
     const areas = [...new Set(list.map(x => x.area))];
@@ -58,9 +60,8 @@ export default function history({ S, api }) {
       else {
         const vals = Object.fromEntries(Object.entries(before).map(([k, v]) => [k, v === null ? api.DEL : v]));
         if (x.tpath === 'config') await api.gset(x.tpath, x.tid, vals, true); else await api.gupdate(x.tpath, x.tid, { ...vals, updatedAt: api.NOW });
-        await api.logChange({ area: x.area, label: `Ortga qaytarildi: ${x.label}`, kind: x.kind || 'doc', path: x.tpath, id: x.tid, before: cur, after: before });
+        await api.logChange({ area: x.area, label: `Ortga qaytarildi: ${x.label}`, kind: x.kind || 'doc', path: x.tpath, id: x.tid, before: cur, after: before, revertOf: x.id });
       }
-      await api.gupdate('changes', x.id, { reverted: true }).catch(() => {});
       toast('Ortga qaytarildi');
     };
     const m = modal({ title: 'Ortga qaytarish', body: h('div', { class: 'stack' }, h('p', null, h('b', null, x.label)),
@@ -70,8 +71,8 @@ export default function history({ S, api }) {
   function trashView() {
     return trash.length ? h('div', { class: 'stack' }, trash.map(x => h('section', { class: 'card card-b row between' }, h('div', null, h('b', null, x.title), h('div', { class: 'small muted' }, `${x.label}, oʻchirilgan: ${fmtDT(x.deletedAt || x.updatedAt)}`)),
       h('div', { class: 'row' }, h('button', { class: 'btn btn-ok btn-sm', type: 'button', onclick: e => busy(e.currentTarget, async () => { await api.gupdate(x.kind, x.id, { deleted: false, updatedAt: api.NOW }); await loadTrash(); toast('Tiklandi'); }) }, 'Tiklash'),
-        dangerBtn('Butunlay oʻchirish', async () => { await api.gdel(x.kind, x.id); await loadTrash(); toast('Butunlay oʻchirildi'); }, 'btn btn-danger btn-sm'))))) : empty('Savatcha boʻsh', 'Oʻchirilgan jihozlar va formalar shu yerda 30 kun saqlanadi, kerak boʻlsa tiklaysiz.');
+        isPower(S.user) ? dangerBtn('Butunlay oʻchirish', async () => { await api.gdel(x.kind, x.id); await loadTrash(); toast('Butunlay oʻchirildi'); }, 'btn btn-danger btn-sm') : null)))) : empty('Savatcha boʻsh', 'Oʻchirilgan jihozlar va formalar shu yerda 30 kun saqlanadi, kerak boʻlsa tiklaysiz.');
   }
   return { el: h('div', { class: 'stack' }, pageHead('Oʻzgarishlar tarixi'), bar, box,
-    null), stop: () => stops.forEach(s => s?.()) };
+    null), stop: () => { extra?.stop(); stops.forEach(s => s?.()); } };
 }

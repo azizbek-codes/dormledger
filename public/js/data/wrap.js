@@ -11,7 +11,7 @@ export function wrapApi(api) {
     const before = s(e.before), after = s(e.after);
     if (before === after || before.length + after.length > 200000) return;
     await api.gadd('changes', { area: e.area, label: String(e.label || e.area).slice(0, 200), kind: e.kind, tpath: e.path || '', tid: e.id || '', before, after,
-      reason: String(e.reason || '').slice(0, 300), by: u.uid, byName: u.name, at: api.NOW }).catch(x => console.warn('changes', x));
+      reason: String(e.reason || '').slice(0, 300), by: u.uid, byName: u.name, at: api.NOW, ...(e.revertOf ? { revertOf: e.revertOf } : {}) }).catch(x => console.warn('changes', x));
   }
   api.logChange = change;
 

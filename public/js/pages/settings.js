@@ -1,5 +1,6 @@
 // Tarbiyachi sozlamalari: yotoqxona, toifalar, bogʻlanish, davomat vaqtlari, jurnal va xavfli amallar.
 import { h, clear, initials } from '../core/dom.js';
+import { isPower } from './bin.js';
 import { dateInput } from '../core/date.js';
 import { icon } from '../core/icons.js';
 import { loading, empty, failed, toast, busy, field, note, setTitle, modal, dangerBtn, errMsg, pageHead } from '../core/ui.js';
@@ -15,11 +16,11 @@ export default function settings(ctx) {
   let tab = query.tab || 'general', stop = null;
   const tabs = h('div', { class: 'tabs', role: 'tablist' });
   const body = h('div');
-  const T_ = { general: 'TTJ ma’lumotlari', cats: 'Toifalar', contacts: 'Bogʻlanish', att: 'Davomat vaqti', modules: 'Modullar', log: 'Jurnal', danger: 'Xavfli amallar' };
+  const T_ = { general: 'TTJ ma’lumotlari', cats: 'Toifalar', contacts: 'Bogʻlanish', att: 'Davomat vaqti', modules: 'Modullar', log: 'Jurnal', ...(isPower(ctx.S.user) ? { danger: 'Xavfli amallar' } : {}) };
   function draw() {
     stop?.(); stop = null;
     clear(tabs, Object.entries(T_).map(([k, l]) => h('button', { class: tab === k ? 'on' : null, role: 'tab', onclick: () => { tab = k; draw(); } }, l)));
-    const r = ({ general, cats, contacts, att, modules, log, danger }[tab] || general)(ctx);
+    const r = ({ general, cats, contacts, att, modules, log, ...(isPower(ctx.S.user) ? { danger } : {}) }[tab] || general)(ctx);
     stop = r.stop || null;
     clear(body, r.el || r);
   }
@@ -235,26 +236,32 @@ function att({ S, api }) {
     h('p', { class: 'small muted' }, 'Undan keyin davomatni faqat tarbiyachi oʻzgartiradi va sababini yozadi.'), h('div', null, btn));
 }
 
-// ---------- Xavfli amallar (Danger Zone) ----------
-function danger({ S, api }) {
-  const mode = S.sys?.mode || 'normal';
-  const reason = h('input', { class: 'input', maxlength: 300, placeholder: 'Sabab (talabalar koʻradi)' });
+// ---------- Platforma boshqaruvi: superadmin va admin. Butunlay yopish — faqat superadmin ----------
+// Parol soʻraydigan tasdiq: toʻxtatish, yopish va yopilganini ochishda
+function passDlg(title, text, ok, run) {
+  const p = h('input', { class: 'input', type: 'password', autocomplete: 'current-password' }), b = h('button', { class: 'btn btn-red', type: 'button' }, ok);
+  const m = modal({ title, body: h('div', { class: 'form' }, h('p', null, text), field('Parolingizni qayta kiriting', p)), actions: [h('button', { class: 'btn btn-ghost', type: 'button', onclick: () => m.close() }, 'Bekor qilish'), b] });
+  b.onclick = () => { if (!p.value) return toast('Parolni yozing.', 'bad'); busy(b, async () => { await run(p.value); m.close(); toast('Bajarildi'); }).catch(() => {}); };
+}
+export function danger({ S, api }) {
+  const mode = S.sys?.mode || 'normal', sup = (S.user.actAs || S.user.role) === 'super';
+  const reason = h('input', { class: 'input', maxlength: 300, placeholder: 'Sabab (foydalanuvchilar koʻradi)' });
   const set = (m, label) => dangerBtn(label, async () => { try { await api.setSystem(m, reason.value.trim()); toast('Bajarildi'); } catch (e) { toast(errMsg(e), 'bad'); } });
-  const stateTxt = { normal: 'Platforma odatdagidek ishlayapti.', maintenance: 'Texnik xizmat rejimi yoqilgan: talaba va xodimlar kira olmaydi.', shutdown: 'Favqulodda toʻxtatish yoqilgan: tarbiyachidan boshqa hech kim ma’lumotga kira olmaydi.', closed: 'Platforma butunlay yopilgan.' }[mode];
-  if (mode === 'closed') return h('section', { class: 'card card-b danger stack narrow' }, h('h2', null, 'Platforma yopilgan'), h('p', null, stateTxt),
-    h('p', { class: 'small' }, 'Ma’lumotlarni butunlay oʻchirish yoki platformani qayta ochishni faqat superadmin bajaradi.'));
+  const withPass = (m, label, text) => h('button', { class: 'btn btn-danger', type: 'button', onclick: () => passDlg(`${label}?`, text, label, p => api.setSystem(m, reason.value.trim(), p)) }, label);
+  const stateTxt = { normal: 'Platforma odatdagidek ishlayapti.', maintenance: 'Texnik xizmat rejimi yoqilgan: talaba va xodimlar kira olmaydi.', shutdown: 'Favqulodda toʻxtatish yoqilgan: superadmin va admindan boshqa hech kim ma’lumotga kira olmaydi.', closed: 'Platforma butunlay yopilgan.' }[mode];
+  if (mode === 'closed') return h('section', { class: 'card card-b danger stack narrow' }, h('h2', null, 'Platforma yopilgan'), h('p', null, stateTxt), sup ? h('div', null, withPass('normal', 'Platformani qayta ochish', 'Hamma foydalanuvchi yana kira oladi.')) : h('p', { class: 'small' }, 'Qayta ochishni faqat superadmin bajaradi.'));
   return h('div', { class: 'stack narrow' },
     note(mode === 'normal' ? 'ok' : 'red', mode === 'normal' ? 'checkCircle' : 'alert', h('b', null, 'Hozirgi holat: '), stateTxt),
     field('Sabab', reason),
-    h('section', { class: 'card card-b danger stack' }, h('h2', null, 'A. Texnik xizmat rejimi'),
-      h('p', { class: 'small' }, 'Talabalar va xodimlar saytga kirganda «Texnik xizmat ishlari olib borilmoqda» degan xabarni koʻradi. Siz panelda ishlashda davom etasiz. Ma’lumot oʻchmaydi.'),
+    h('section', { class: 'card card-b danger stack' }, h('h2', null, 'Texnik xizmat rejimi'),
+      h('p', { class: 'small' }, 'Hamma TTJda talaba va xodimlar «Texnik xizmat ishlari olib borilmoqda» xabarini koʻradi. Superadmin va admin ishlashda davom etadi. Ma’lumot oʻchmaydi.'),
       h('div', null, mode === 'maintenance' ? set('normal', 'Saytni qayta ochish') : set('maintenance', 'Texnik xizmat rejimini yoqish'))),
-    h('section', { class: 'card card-b danger stack' }, h('h2', null, 'B. Favqulodda toʻxtatish'),
-      h('p', { class: 'small' }, 'Jiddiy xavfsizlik muammosida. Server qoidalari darajasida talaba va xodimlarning barcha oʻqish va yozishi toʻxtaydi, yangi murojaat va roʻyxatdan oʻtish yopiladi, ochiq sahifalar ma’lumot olmay qoladi. Ma’lumotlar saqlanadi.'),
-      h('div', null, mode === 'shutdown' ? set('normal', 'Toʻxtatishni bekor qilish') : set('shutdown', 'Platformani darhol toʻxtatish'))),
-    h('section', { class: 'card card-b danger stack' }, h('h2', null, 'C. Platformani butunlay yopish'),
-      h('p', { class: 'small' }, 'Faqat boshqa yoʻl qolmaganda. 5 bosqichli tasdiq. Bu tugmani hech kim (AI yordamchi ham) sizning oʻrningizga bosa olmaydi.'),
-      h('div', null, h('button', { class: 'btn btn-danger', type: 'button', onclick: () => closeWizard(api) }, icon('alert'), 'Platformani butunlay yopish…'))));
+    h('section', { class: 'card card-b danger stack' }, h('h2', null, 'Favqulodda toʻxtatish'),
+      h('p', { class: 'small' }, 'Jiddiy xavfsizlik muammosida: talaba va xodimlarning oʻqish va yozishi toʻxtaydi. Ma’lumotlar saqlanadi.'),
+      h('div', null, mode === 'shutdown' ? set('normal', 'Toʻxtatishni bekor qilish') : withPass('shutdown', 'Platformani darhol toʻxtatish', 'Hamma TTJda talaba va xodimlarning ishi darhol toʻxtaydi.'))),
+    sup ? h('section', { class: 'card card-b danger stack' }, h('h2', null, 'Platformani butunlay yopish'),
+      h('p', { class: 'small' }, 'Faqat boshqa yoʻl qolmaganda. 5 bosqichli tasdiq. Bu tugmani hech kim sizning oʻrningizga bosa olmaydi.'),
+      h('div', null, h('button', { class: 'btn btn-danger', type: 'button', onclick: () => closeWizard(api) }, icon('alert'), 'Platformani butunlay yopish…'))) : null);
 }
 
 function closeWizard(api) {
@@ -273,7 +280,7 @@ function closeWizard(api) {
         h('li', null, 'Faol murojaatlar jarayoni toʻxtaydi.'), h('li', null, 'Platformadagi barcha xizmatlar yakunlanadi.'),
         h('li', null, 'Ma’lumotlar keyinchalik oʻchirilsa, ularni qayta tiklash imkonsiz boʻlishi mumkin.'))],
       2: [h('b', null, '2/5. Rostdan ham yopmoqchimisiz?'), h('label', { class: 'check' }, sure, 'Ha, platformani butunlay yopmoqchiman. Vaqtinchalik toʻxtatish menga yetmaydi.')],
-      3: [h('b', null, '3/5. Zaxira nusxa'), note('warn', 'alert', 'Yopishdan oldin Davomat va Murojaatlar boʻlimidan CSV eksport qiling yoki superadmindan zaxira nusxasini soʻrang. Yopilgandan keyin ham tarbiyachi ma’lumotlarni oʻqiy oladi, lekin oʻzgartira olmaydi.'),
+      3: [h('b', null, '3/5. Zaxira nusxa'), note('warn', 'alert', 'Yopishdan oldin Davomat va Murojaatlar boʻlimidan CSV eksport qiling va zaxira nusxasini oling. Yopilganini faqat superadmin qayta ochadi.'),
         h('label', { class: 'check' }, saved, 'Zaxira nusxa haqida ogohlantirishni oʻqidim.')],
       4: [h('b', null, '4/5. Tasdiqlash matnini qoʻlda yozing'), h('p', { class: 'small mono' }, PHRASE), phrase],
       5: [h('b', null, '5/5. Parolingiz bilan tasdiqlang'), field('Parol', pass),
@@ -288,7 +295,7 @@ function closeWizard(api) {
     if (step === 4 && phrase.value.trim() !== PHRASE) return toast('Matn aynan bir xil boʻlishi kerak.', 'bad');
     if (step < 5) { step++; return draw(); }
     if (!pass.value) return toast('Parolni yozing.', 'bad');
-    try { await busy(next, () => api.setSystem('closed', 'Tarbiyachi platformani yopdi', pass.value)); m.close(); toast('Platforma yopildi'); } catch { }
+    try { await busy(next, () => api.setSystem('closed', 'Superadmin platformani yopdi', pass.value)); m.close(); toast('Platforma yopildi'); } catch { }
   };
   draw();
 }

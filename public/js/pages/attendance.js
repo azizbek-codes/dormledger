@@ -1,6 +1,7 @@
 // Davomat: har kuni kechqurun talabalar yotoqxonadami yoki yoʻqmi.
 // Sardor → umumiy qavat sardori → tarbiyachi. Vaqt cheklovlari Toshkent vaqti boʻyicha, haqiqiy saytda server tekshiradi.
 import { h, clear } from '../core/dom.js';
+import { binBtn } from './bin.js';
 import { tabsBar } from './kit.js';
 import { monthCal } from './calendar.js';
 import { attChart } from './chart.js';
@@ -206,6 +207,7 @@ function marker(ctx, { date, floor, mode, onBack }) {
         const b = h('button', { class: 'btn btn-primary', type: 'button', disabled: !d }, icon('check'), 'Oʻzgarishlarni saqlash');
         b.onclick = () => save({}, b); btns.push(b);
       }
+      if (mode === 'admin' && doc) { const x = binBtn(ctx.S, api, 'att', `${date}_${floor}`, `${floor}-qavat, ${dLabel(date)} davomati`); if (x) btns.push(x); }
       if (mode === 'head' || mode === 'admin') {
         const a = h('button', { class: 'btn btn-ok', type: 'button' }, icon('checkCircle'), doc?.status === 'approved' ? 'Qayta tasdiqlash' : 'Tasdiqlash');
         a.onclick = () => confirmSend(t, () => save({ approve: true, submit: !doc?.submittedAt }, a), true);

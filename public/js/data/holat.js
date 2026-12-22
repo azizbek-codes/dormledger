@@ -23,7 +23,7 @@ export const HOLAT = {
   appt: { booked: ['Kutilmoqda', 'amber'], confirmed: ['Tasdiqlangan', 'green'], proposed: ['Boshqa vaqt taklif qilingan', 'amber'], declined: ['Tarbiyachi bekor qilgan', 'gray'], cancelled: ['Bekor qilingan', 'gray'] },
   secret: { new: ['Yuborildi', 'gray'], read: ['Koʻrildi', 'blue'], replied: ['Javob berildi', 'green'], cancelled: ['Bekor qilingan', 'gray'] },
   form: { draft: ['Qoralama', 'gray'], open: ['Ochiq', 'blue'], closed: ['Yopilgan', 'gray'], archived: ['Arxivda', 'gray'] },
-  user: { active: ['Faol', 'green'], pending: ['Tasdiq kutilmoqda', 'amber'], unverified: ['Email tasdiqlanmagan', 'amber'], blocked: ['Bloklangan', 'gray'], waiting: ['Roʻyxatdan oʻtishi kutilmoqda', 'amber'], revoked: ['Kirishi yopilgan', 'gray'], left: ['Chiqib ketgan', 'gray'], archived: ['Arxivda', 'gray'] },
+  user: { active: ['Faol', 'green'], pending: ['Tasdiq kutilmoqda', 'amber'], unverified: ['Email tasdiqlanmagan', 'amber'], blocked: ['Bloklangan', 'gray'], waiting: ['Kutilmoqda', 'amber'], expired: ['Taklif muddati oʻtgan', 'amber'], cancelled: ['Taklif bekor qilingan', 'gray'], nologin: ['Kirish berilmagan', 'gray'], revoked: ['Kirishi yopilgan', 'gray'], left: ['Chiqib ketgan', 'gray'], archived: ['Arxivda', 'gray'] },
 };
 export const holat = (g, k) => HOLAT[g]?.[k] || [String(k ?? '—'), 'gray'];
 export const names = g => Object.fromEntries(Object.entries(HOLAT[g]).map(([k, v]) => [k, v[0]]));

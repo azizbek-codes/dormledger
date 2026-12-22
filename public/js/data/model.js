@@ -70,30 +70,8 @@ export function setTtjs(list) {
   for (const t of [...list].sort((a, b) => a.n - b.n)) { TTJS.push(t.n); TTJ_META[t.n] = t; }
 }
 export const UNIVERSITY = 'Toshkent davlat iqtisodiyot universiteti';
-// Kim qaysi rollarga kirish bera oladi
-export const TTJ_ROLES = ['admin', 'binobon', 'leader', 'tech', 'cleaner', 'guard'];
-export const WORKER_ROLES = ['tech', 'cleaner', 'guard'];
-// Superadmin hammani qoʻshadi; admin ham — faqat boshqa admin va superadminni emas
-export const GRANTS = {
-  super: ['uadmin', 'prorector', 'dean', 'curator', ...TTJ_ROLES],
-  uadmin: ['prorector', 'dean', 'curator', ...TTJ_ROLES],
-  curator: ['admin', 'binobon'],
-  admin: ['leader'],
-  binobon: ['tech', 'cleaner', 'guard'],
-};
-// Superadmin/admin TTJ ichiga kirganda (superAs) — shu TTJning barcha lavozimlari
-export const grantRoles = u => (u?.superAs ? TTJ_ROLES : GRANTS[u?.role] || []);
-export const POWER = ['super', 'uadmin'];
-export const powerOf = u => (u?.actAs || u?.role);
-// Kim kimning kirishini yopa oladi: qoʻshgan odam; superadmin — hammani; admin — admin va superadmindan boshqa hammani
-export function canManage(u, g) {
-  if (!u || !g || g.uid === u.uid) return false;
-  if (g.by === u.uid) return true;
-  const p = powerOf(u);
-  if (p === 'super') return true;
-  if (p === 'uadmin') return !['uadmin', 'super'].includes(g.role);
-  return false;
-}
+// Kim kimni qoʻshadi va bloklaydi: data/access.js (server ham shundan oʻqiydi)
+export { TTJ_ROLES, WORKER_ROLES, POWER, GRANTS, USUAL, canGrant, canBlock, canChangeRole, grantRoles } from './access.js';
 // TTJda faqat bitta boʻladigan rollar
 export const ONE_PER_TTJ = ['admin', 'binobon'];
 // Binobon ishchi qoʻshganda tanlaydigan lavozimlar: [lavozim, rol]

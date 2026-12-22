@@ -9,6 +9,8 @@ import { icon } from '../core/icons.js';
 import { loading, failed, fold, setTitle, empty, busy, toast, modal, pageHead, statRow, keepLast } from '../core/ui.js';
 import { dateText, attPct } from '../core/fmt.js';
 import { setupCard } from './setup.js';
+import { histBox, trashBox } from './bin.js';
+import { danger } from './settings.js';
 import arizalar, { isOut, isLate } from './arizalar.js';
 import { catLabel, ttjName, TTJS, dayBase, todayStart, hm, normQ } from '../data/model.js';
 import T from '../i18n/uz.js';
@@ -146,12 +148,14 @@ function overview({ S, api }) {
   const main = h('section', { class: 'card' }, h('div', { class: 'card-h sheet-heading' }, h('h2', null, 'TTJlar: joylar, davomat, murojaatlar'), tableSub, h('label', { class: 'choice-select' }, 'Tartib', sortSel)), table);
   // Ishga tushirish roʻyxati: xona yoki xodim kiritilmagan boʻlsa tepada, faqat ulanish qolgan boʻlsa asosiy jadvaldan keyin
   const su = ['uadmin', 'super'].includes(role) ? setupCard(api) : {}, first = su.first ? su.el : null, later = su.first ? null : su.el;
+  // Superadmin va admin: platforma rejimi, toʻliq tarix, oʻchirilgan yozuvlar
+  const ctl = () => { const a = histBox(api), b = trashBox(api); stops.push(a.stop, b.stop); return [fold('Toʻliq tarix: eski va yangi qiymat', a.el), fold('Oʻchirilgan yozuvlar', b.el), fold('Platforma rejimi', h('div', { class: 'card-b' }, danger({ S, api })))]; };
   const layouts = {
     prorector: () => [head, P.head, P.table, P.review, P.leaves, fold('Tasdiqlangan hisobotlar', queue)],
     curator: () => [head, cardI('Tekshiruvni kutayotgan hisobotlar', queue), cardI('TTJlar boʻyicha hisobot holati', status), fold('Soʻnggi hodisalar', events)],
-    uadmin: () => [head, first, stats, main, cardI('Davomat, oxirgi 30 kecha', chart), later, cardI('Tasdiqlashni kutayotgan hisobotlar', queue), fold('Hisobot holati va mas’ullar', status), fold('Kelib-ketish arizalari', leavesBox), fold('Soʻnggi hodisalar', events)],
+    uadmin: () => [head, first, stats, main, cardI('Davomat, oxirgi 30 kecha', chart), later, cardI('Tasdiqlashni kutayotgan hisobotlar', queue), fold('Hisobot holati va mas’ullar', status), fold('Kelib-ketish arizalari', leavesBox), fold('Soʻnggi hodisalar', events), ...ctl()],
     super: () => [head, first, stats, main, cardI('Davomat, oxirgi 30 kecha', chart), later, cardI('Tasdiqlashni kutayotgan hisobotlar', queue), fold('Hisobot holati va mas’ullar', status), fold('Kelib-ketish arizalari', leavesBox),
-      fold('Texnik boshqaruv: ulanishlar, qurilmalar, zaxira', sys), fold('Oʻzgarishlar jurnali', audit)],
+      fold('Texnik boshqaruv: ulanishlar, qurilmalar, zaxira', sys), fold('Oʻzgarishlar jurnali', audit), ...ctl()],
   };
   const el = h('div', { class: 'stack dash' }, (layouts[role] || layouts.uadmin)());
   return { el, stop: () => { clearInterval(t); narrow.removeEventListener('change', reflow); stops.forEach(f => f()); } };

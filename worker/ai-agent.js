@@ -16,7 +16,6 @@ Amallar (faqat shular, boshqasi yo‘q):
 - {"t":"cat.add","name":"Lift"}                                                        — murojaat kategoriyasi qo‘shish
 - {"t":"cat.rename","cat":"eski nom","name":"yangi nom"}
 - {"t":"cat.disable","cat":"nom"}  /  {"t":"cat.enable","cat":"nom"}                    — vaqtincha o‘chirish / qayta yoqish
-- {"t":"invite","role":"tech|cleaner|leader","floor":3}                                — xodim uchun taklif kodi (leader uchun floor; umumiy sardor = 0)
 - {"t":"att.time","key":"openMin|dueMin|leaderHardMin|headHardMin","time":"HH:MM"}     — davomat ochilishi / yuborish muddati / sardor chegarasi / umumiy sardor chegarasi
 - {"t":"contact.add","name":"Ism Familiya","title":"lavozim","phone":""}               — «Bog‘lanish» sahifasiga xodim
 - {"t":"form.create","title":"Internet sifati so‘rovnomasi","desc":"","fields":[{"type":"autoRoom","label":"Xona raqami"},{"type":"rating","label":"Internet tezligini baholang","required":true},{"type":"textarea","label":"Izoh"}]}

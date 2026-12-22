@@ -21,3 +21,6 @@ export const BUILDING_PHOTO = { big: '', small: '' };
 
 // Kirish sahifasi pastidagi versiya va yangilangan sana. Har nashrda qoʻlda yangilanadi.
 export const VERSION = { n: '0.4', date: '22.12.2026' };
+
+// Xodimlar kirishi serveri (worker/kirish.js) manzili. Boʻsh boʻlsa, haqiqiy rejimda taklif va bloklash ishlamaydi.
+export const STAFF_API = '';

@@ -2,7 +2,7 @@
 // Storage va Cloud Functions ishlatilmaydi. Rasmlar siqilib Firestore hujjatida saqlanadi.
 // Himoya firestore.rules faylida; bu fayl faqat toʻgʻri soʻrov yuboradi.
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
-import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendPasswordResetEmail, signOut, EmailAuthProvider, reauthenticateWithCredential } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
+import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, sendPasswordResetEmail, signOut, EmailAuthProvider, reauthenticateWithCredential } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 import {
   initializeFirestore, doc, getDoc, getDocs, setDoc, updateDoc, collection, query, where, orderBy, limit,
   onSnapshot, runTransaction, writeBatch, serverTimestamp, Timestamp, deleteField, deleteDoc, getCountFromServer,
@@ -10,7 +10,8 @@ import {
 } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 import { NOW, buildRequest, createdNotifs, act as doAct, syncStaff, sameStaff } from './logic.js';
 import { CATS, DAY, defaultCats, catsDoc, ATT_DEFAULT, setCats } from './model.js';
-import { hashCode, normCode, DEFAULT_PUBLIC } from './api.js';
+import { DEFAULT_PUBLIC } from './api.js';
+import { STAFF_API } from '../config.js';
 import { UzError } from '../core/ui.js';
 import T from '../i18n/uz.js';
 
@@ -82,7 +83,8 @@ export function createFire(config) {
       });
     },
     signIn: (email, pass) => signInWithEmailAndPassword(auth, email.trim(), pass),
-    resetPassword: email => sendPasswordResetEmail(auth, email.trim()),
+    // Email bor-yoʻqligi aytilmaydi: javob doim bir xil
+    resetPassword: email => sendPasswordResetEmail(auth, email.trim()).catch(e => { if (e.code !== 'auth/user-not-found') throw e; }),
     async signOut() {
       await signOut(auth);
       // Qurilmadagi keshni tozalash (umumiy kompyuterda boshqa odam koʻrmasin)
@@ -93,34 +95,17 @@ export function createFire(config) {
       location.reload();
     },
 
-    async register({ name, email, pass, floor, room, code }) {
-      const cred = await createUserWithEmailAndPassword(auth, email.trim(), pass);
-      const uid = cred.user.uid;
-      const base = { name: name.trim(), email: cred.user.email, floor: +floor || 0, room: room || '', createdAt: serverTimestamp(), lastRequestAt: serverTimestamp() };
-      try {
-        if (!normCode(code)) { await setDoc(ref('users', uid), { ...base, role: 'student', status: 'pending' }); return; }
-        const h = await hashCode(code);
-        const ivRef = ref('invites', h);
-        const iv = await getDoc(ivRef);
-        const batch = writeBatch(db);
-        if (iv.exists()) {
-          const d = iv.data();
-          if (d.usedBy || d.revoked || d.expiresAt.toMillis() < Date.now()) throw new UzError(T.errors['bad-invite'], 'bad-invite');
-          batch.set(ref('users', uid), { ...base, role: d.role, status: 'active', floor: d.floor, room: '', inviteId: h });
-          batch.update(ivRef, { usedBy: uid, usedAt: serverTimestamp() });
-          await batch.commit();
-        } else {
-          // Birinchi tarbiyachi: sozlash kodi (xeshi faqat firestore.rules ichida, bir marta ishlaydi)
-          batch.set(ref('users', uid), { ...base, role: 'admin', status: 'active', floor: 0, room: '', inviteId: h });
-          batch.set(ref('config', 'bootstrap'), { by: uid, at: serverTimestamp() });
-          await batch.commit();
-        }
-      } catch (e) {
-        await cred.user.delete().catch(() => {});
-        if (e.code === 'permission-denied') throw new UzError(T.errors['bad-invite'], 'bad-invite');
-        throw e;
-      }
+    // Xodim hisobi faqat server orqali ochiladi (worker/kirish.js): rol va TTJni mijoz yoza olmaydi. Manzil config.js STAFF_API da.
+    async staffCall(action, body = {}) {
+      if (!STAFF_API) throw new UzError('Kirish serveri hali ulanmagan.', 'unavailable');
+      const token = await auth.currentUser?.getIdToken(), r = await fetch(`${STAFF_API}/${action}`, { method: 'POST', headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: 'Bearer ' + token } : {}) }, body: JSON.stringify(body) }), j = await r.json().catch(() => ({}));
+      if (!r.ok) throw new UzError(j.err || T.errors.default, j.code || 'server'); return j;
     },
+    inviteInfo: token => api.staffCall('invite-info', { token }),
+    async acceptInvite(token, pass, pass2) { const j = await api.staffCall('invite-accept', { token, pass, pass2 }); await signInWithEmailAndPassword(auth, j.email, pass); },
+    grantAccess: d => api.staffCall('invite', d), resendInvite: email => api.staffCall('resend', { email }), cancelInvite: email => api.staffCall('cancel', { email }),
+    blockUser: (email, on = true) => api.staffCall('block', { email, on }), changeRole: (email, d) => api.staffCall('role', { ...d, email }), replaceEmail: (email, next) => api.staffCall('replace-email', { email, next }),
+    resetInfo: async () => ({ ok: false }), // parolni tiklash havolasini Firebase oʻz sahifasida ochadi
     async updateMe(p) {
       const ok = ['name', 'phone', 'patronymic', 'photo', 'title', 'telegram', 'hours', 'reception', 'extra'];
       const patch = {};
@@ -230,13 +215,6 @@ export function createFire(config) {
     },
 
     // ---- Taklif kodlari (kod oʻzi saqlanmaydi, faqat SHA-256 xeshi) ----
-    async createInvite({ role, floor = 0, note = '', days = 7, code }) {
-      const h = await hashCode(code);
-      await setDoc(ref('invites', h), { role, floor: +floor, note: note.slice(0, 80), by: me.uid, byName: me.name, at: serverTimestamp(), expiresAt: Timestamp.fromMillis(Date.now() + days * DAY), revoked: false });
-      await api.audit('Taklif kodi yaratildi', `${T.roles[role]}${note ? ' — ' + note : ''}`);
-    },
-    watchInvites(cb, err) { return live(query(col('invites'), orderBy('at', 'desc'), limit(50)), cb, err); },
-    async revokeInvite(id) { await updateDoc(ref('invites', id), { revoked: true }); await api.audit('Taklif kodi bekor qilindi', id.slice(0, 8)); },
 
     // ---- Bildirishnomalar ----
     watchNotifs(cb, err) { return live(query(col('users', me.uid, 'notifs'), orderBy('at', 'desc'), limit(40)), cb, err); },
@@ -368,7 +346,6 @@ export function createFire(config) {
       const list = await api.attRange(from, to);
       return list.filter(d => d.roster?.[rid]).map(d => ({ date: d.date, s: d.marks?.[rid] || 'u', ok: d.status === 'approved', note: d.notes?.[rid] || '', room: d.roster[rid].r }));
     },
-    normCode,
 
     // ---- Umumiy ma’lumot qatlami (yangi boʻlimlar uchun). Himoya firestore.rules da. ----
     gwatch(path, wh = [], cb, err, opt = {}) { return live(gq(path, wh, opt), cb, err); },

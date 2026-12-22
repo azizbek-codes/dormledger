@@ -1,5 +1,5 @@
 // Maxfiy murojaat. Talaba murojaatni kim koʻrishini avval biladi. Faqat belgilangan qabul qiluvchi oʻqiydi:
-//   to='tarbiyachi'  → faqat tarbiyachi; to='ombud' → universitet tasdiqlagan mustaqil mas’ul shaxs (tarbiyachi koʻrmaydi).
+//   to='tarbiyachi'  → shu TTJ tarbiyachisi, admin va superadmin; to='ombud' → universitet tasdiqlagan mustaqil mas’ul shaxs (tarbiyachi koʻrmaydi).
 // Tarbiyachi ustidan shikoyat avtomatik 'ombud' ga ketadi. Qavat sardori, usta, boshqa talabalar, qidiruv, hisobot va AI koʻrmaydi.
 // Bu ANONIM emas: murojaat egasi ma’lum (qoidalar uchun kerak). Anonim rejim yaratilmagan.
 import { h, clear } from '../core/dom.js';
@@ -25,7 +25,7 @@ function studentView({ S, api }) {
   function draw() {
     clear(box, list.length ? h('div', { class: 'stack' }, list.map(x => h('section', { class: 'card card-b stack' },
       h('div', { class: 'row between' }, h('b', null, x.cat), pill(SEC_ST[x.status][0], SEC_ST[x.status][1])),
-      h('div', { class: 'small muted' }, `${fmtDT(x.createdAt)}, koʻruvchi: ${x.to === 'ombud' ? 'universitet mas’ul shaxsi' : 'faqat tarbiyachi'}`),
+      h('div', { class: 'small muted' }, `${fmtDT(x.createdAt)}, koʻruvchi: ${x.to === 'ombud' ? 'universitet mas’ul shaxsi' : 'tarbiyachi, admin va superadmin'}`),
       x.reply ? note('ok', 'message', h('b', null, 'Javob: '), x.reply) : null,
       x.status === 'new' ? h('button', { class: 'btn btn-ghost btn-sm', type: 'button', onclick: e => busy(e.currentTarget, () => api.gupdate('secret', x.id, { status: 'cancelled', updatedAt: api.NOW })).then(() => toast('Bekor qilindi')) }, 'Bekor qilish') : null)))
       : h('p', { class: 'muted' }, 'Hali maxfiy murojaat yubormagansiz.'));
@@ -33,14 +33,14 @@ function studentView({ S, api }) {
   function form() {
     const ombud = ombudIds(S).length > 0;
     const cat = sel(SECRET_CATS.map(c => [c, c]), SECRET_CATS[0]), tx = area({ rows: 6, maxlength: 3000, placeholder: 'Nima boʻldi? Oʻzingizga qulay darajada yozing.' });
-    const lvl = sel([['tarbiyachi', 'Faqat tarbiyachi koʻradi'], ['ombud', 'Universitetning vakolatli shaxsi koʻradi']], 'tarbiyachi');
+    const lvl = sel([['tarbiyachi', 'TTJ tarbiyachisi va universitet admini koʻradi'], ['ombud', 'Universitetning vakolatli shaxsi koʻradi']], 'tarbiyachi');
     const about = h('input', { type: 'checkbox' });
     let ev = [];
     const thumbs = h('div', { class: 'thumbs' }), drawEv = () => clear(thumbs, ev.map((d, i) => h('div', { class: 'thumb' }, h('img', { src: d, alt: '' }), h('button', { class: 'x', type: 'button', onclick: () => { ev.splice(i, 1); drawEv(); } }, icon('x')))), ev.length < 2 ? h('button', { class: 'add-photo', type: 'button', onclick: () => pickFile('image/*', async f => { try { ev.push(await compress(f, { side: 900, limit: 160000 })); drawEv(); } catch (e) { toast(e.message || errMsg(e), 'bad'); } }) }, icon('image'), 'Dalil') : null);
     drawEv();
     const who = h('div'), b = h('button', { class: 'btn btn-primary', type: 'button' }, icon('lock'), 'Maxfiy yuborish');
     const target = () => (about.checked ? 'ombud' : lvl.value);
-    const upd = () => clear(who, note(target() === 'ombud' && !ombud ? 'red' : 'warn', 'lock', h('div', null, h('b', null, 'Murojaatingizni kim koʻradi: '), target() === 'ombud' ? 'faqat universitet tomonidan tasdiqlangan mustaqil mas’ul shaxs. Tarbiyachi koʻrmaydi.' : 'faqat tarbiyachi.', ' ',
+    const upd = () => clear(who, note(target() === 'ombud' && !ombud ? 'red' : 'warn', 'lock', h('div', null, h('b', null, 'Murojaatingizni kim koʻradi: '), target() === 'ombud' ? 'faqat universitet tomonidan tasdiqlangan mustaqil mas’ul shaxs. Tarbiyachi, admin va superadmin koʻrmaydi.' : 'TTJ tarbiyachisi, universitet admini va superadmin.', ' ',
       'Qavat sardorlari, ustalar, boshqa talabalar va sayt yordamchisi (AI) koʻrmaydi. ', h('b', null, 'Murojaat anonim emas'), ': kim yuborgani qabul qiluvchiga ma’lum.', target() === 'ombud' && !ombud ? h('div', { class: 'warn-t' }, 'Universitet mas’ul shaxsi hali tayinlanmagan, shuning uchun bu variantni hozir yuborib boʻlmaydi. Tarbiyachiga murojaat qiling.') : null)));
     lvl.onchange = about.onchange = upd; upd();
     const m = modal({ title: 'Maxfiy murojaat', wide: true, body: h('div', { class: 'form' }, field('Mavzu', cat), field('Tavsif', tx), field('Kimga', lvl), h('label', { class: 'check' }, about, h('span', null, 'Shikoyat tarbiyachi ustidan')), who, h('div', { class: 'field' }, h('div', { class: 'label' }, 'Dalillar (ixtiyoriy, 2 tagacha rasm)'), thumbs)), actions: [h('button', { class: 'btn btn-ghost', type: 'button', onclick: () => m.close() }, 'Bekor'), b] });

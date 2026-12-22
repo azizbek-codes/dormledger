@@ -43,7 +43,7 @@ import records from './pages/records.js';
 import help from './pages/help.js';
 import setupPage from './pages/setup.js';
 import { ttjPage } from './pages/univ-home.js';
-import { isUniv } from './data/model.js';
+import { isUniv, POWER } from './data/model.js';
 import { startReminders } from './data/reminders.js';
 import { installTapGuard } from './core/tapguard.js';
 
@@ -53,7 +53,7 @@ installTapGuard();
 export const S = { user: undefined, pub: null, staff: null, notifs: [], sys: { mode: 'normal' }, attCfg: null };
 
 router.on('/', home);
-router.on('/new', newRequest, { roles: ['student'] });
+router.on('/new', newRequest, { roles: ['student', 'admin'], only: u => u?.role === 'student' || !!u?.superAs });
 router.on('/requests', requests, { roles: ['student', 'leader', 'admin', 'binobon', 'tech', 'cleaner', 'guard'] });
 router.on('/r/:id', requestView);
 router.on('/users', users, { roles: ['admin'] });
@@ -95,6 +95,7 @@ router.on('/help', help);
 router.on('/profile', profile);
 
 const root = document.getElementById('app');
+const PUBLIC = ['/login', '/register', '/forgot', '/taklif', '/parol'];
 let stopPage = null, stopUserSubs = [], healed = false, lastUid = null;
 
 async function boot() {
@@ -119,11 +120,11 @@ async function boot() {
     if (!S.user || S.user.status !== 'active' || !allowed('/search', S.user)) return; e.preventDefault(); if (router.current().path === '/search') document.querySelector('.search-in')?.focus(); else location.hash = '#/search'; });
   router.start(render);
 }
-const userKey = u => u === undefined ? '-' : u ? [u.uid, u.ttj, u.status, u.role, u.floor, u.room, u.name, !!u.noProfile].join('|') : '0';
+const userKey = u => u === undefined ? '-' : u ? [u.uid, u.ttj, u.status, u.role, u.floor, u.room, u.name, !!u.noProfile, !!u.duty, !!u.onDuty].join('|') : '0';
 
 function onUser() {
   const u = S.user;
-  const key = u ? `${u.ttj}|${u.uid}|${u.status}|${u.role}|${u.floor}` : null;
+  const key = u ? `${u.ttj}|${u.uid}|${u.status}|${u.role}|${u.floor}|${!!u.onDuty}` : null;
   if (key === lastUid) return;
   lastUid = key;
   stopUserSubs.forEach(f => f()); stopUserSubs = [];
@@ -161,12 +162,12 @@ function render() {
   const u = S.user;
 
   if (!u) {
-    if (!['/login', '/register', '/forgot'].includes(r.path)) return router.go('/login', true);
+    if (!PUBLIC.includes(r.path)) return router.go('/login', true);
     return mount(authPage(r.path, S));
   }
-  if (['/login', '/register', '/forgot'].includes(r.path)) return router.go('/', true);
+  if (PUBLIC.includes(r.path)) return router.go('/', true);
   if (u.noProfile || u.status !== 'active') return mount(waitScreen(S));
-  if (S.sys.mode !== 'normal' && u.role !== 'admin') return mount(closedScreen(S));
+  if (S.sys.mode !== 'normal' && !POWER.includes(u.actAs || u.role)) return mount(closedScreen(S));
 
   if (!r.page) { const f = shell(root, S, r.path); stopPage = () => f.stop(); clear(f.main, notFound(u)); restoreScroll(r.path); return; }
   if ((r.roles && !r.roles.includes(u.role)) || (r.only && !r.only(u))) { toast('Bu sahifa sizning rolingiz uchun ochiq emas.', 'bad'); return router.go('/', true); }

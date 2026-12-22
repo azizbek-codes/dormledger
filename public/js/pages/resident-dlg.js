@@ -1,5 +1,6 @@
 // Talaba yozuvi bilan ishlaydigan oynalar: tahrirlash, koʻchirish, chiqarish, sardor soʻrovi, roʻyxatdan qoʻshish. Jadval ham, talaba sahifasi ham shundan oladi.
 import { h, clear } from '../core/dom.js';
+import { binItem } from './bin.js';
 import { loading, failed, toast, busy, field, modal, confirmDlg } from '../core/ui.js';
 import { floorsOf, roomsOf, floorOfRoom, capOf, roomInfo, accountOf, modOn } from '../data/model.js';
 import { money } from './kit.js';
@@ -91,7 +92,7 @@ export function residentDlgs({ S, api }) {
   function menu(x) {
     if (me.role !== 'admin') return x.status === 'active' && !x.req ? [['Koʻchirish yoki chiqarish soʻrovi', () => reqDlg(x)]] : [];
     const up = (p, label, ok) => async () => { try { await api.updateResident(x.id, p, label); toast(ok); } catch (e) { toast(e.message, 'bad'); } };
-    if (x.status === 'active') return [['Tahrirlash', () => editDlg(x)], ['Koʻchirish', () => moveDlg(x)], ['TTJdan chiqarish', () => leaveAsk(x), { danger: true }]];
+    if (x.status === 'active') return [['Tahrirlash', () => editDlg(x)], ['Koʻchirish', () => moveDlg(x)], ['TTJdan chiqarish', () => leaveAsk(x), { danger: true }], binItem(S, api, 'resident', x.id, x.name, () => { if (location.hash.startsWith('#/student/')) location.hash = '#/users'; })].filter(Boolean);
     return [['Tahrirlash', () => editDlg(x)], ['Qayta faollashtirish', up({ status: 'active' }, 'Qayta faollashtirildi', 'Qayta faollashtirildi')], x.status === 'left' ? ['Arxivlash', up({ status: 'archived' }, 'Arxivlandi', 'Arxivlandi')] : null,
       ['Ism va telefonni oʻchirish', async () => { if (await confirmDlg({ title: 'Ism va telefon oʻchirilsinmi?', text: 'Statistika qoladi. Ortga qaytarib boʻlmaydi.', ok: 'Oʻchirish', danger: true })) await up({ name: 'Anonim talaba', patronymic: '', phone: '' }, 'Shaxsiy ma’lumot oʻchirildi', 'Oʻchirildi')(); }, { danger: true }]].filter(Boolean);
   }

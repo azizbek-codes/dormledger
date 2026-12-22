@@ -1,5 +1,6 @@
 // Prorektor topshiriqlari: prorektor beradi (admin yoki mas’ul shaxsga), ijrochi boshlaydi va natija yuboradi, prorektor tasdiqlaydi yoki qaytaradi.
 import { h, clear } from '../core/dom.js';
+import { binBtn, isPower } from './bin.js';
 import { HOLAT } from '../data/holat.js';
 import { icon } from '../core/icons.js';
 import { loading, empty, toast, busy, field, setTitle, modal, pageHead } from '../core/ui.js';
@@ -37,7 +38,7 @@ export default function tasks({ S, api, query }) {
       t.expected ? h('div', { class: 'small' }, h('b', null, 'Kutilgan natija: '), t.expected) : null,
       t.result ? h('div', { class: 'small' }, h('b', null, 'Natija: '), t.result) : null,
       h('details', null, h('summary', { class: 'small' }, 'Tarix'), h('ul', { class: 'plain small' }, t.history.map(x => h('li', null, `${fmtDT(x.at)}, ${x.by}: ${x.text}`)))),
-      acts.length ? h('div', { class: 'row' }, acts) : null);
+      acts.length || isPower(S.user) ? h('div', { class: 'row' }, acts, binBtn(S, api, 'task', t.id, t.title)) : null);
   }
   function newDlg() {
     const tg = api.taskTargets();
