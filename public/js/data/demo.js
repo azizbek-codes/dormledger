@@ -1050,6 +1050,15 @@ export function createDemo() {
       R.ttj[n].audit.push({ id: uid(), action: `${T.roles[u.role]} TTJga kirdi`, details: u.name, by: R.session.uid, byName: u.name, at: Date.now() });
       save();
     },
+    // Hamma TTJ boʻyicha qidiruv (superadmin, admin): faqat ism, HEMIS ID va joy qaytadi. Telefon, toʻlov va maxfiy murojaat bu yerga kirmaydi.
+    async searchAll(q) {
+      const u = userRec(); if (!u || !POWER.includes(u.role) || u.status !== 'active') throw deny();
+      const k = normQ(q).split(' ').filter(Boolean), out = []; if (!k.length) return out; const hit = s => { const t = normQ(s); return k.every(x => t.includes(x)); };
+      for (const n of Object.keys(R.ttj)) { const st = R.ttj[n], live = Object.entries(st.residents).filter(([, r]) => r.status !== 'archived');
+        for (const [rid, r] of live) if (hit(`${r.name} ${r.patronymic || ''} ${r.hemisId || ''} ${r.room} ${n}-ttj`)) out.push({ kind: 'student', ttj: +n, rid, name: r.name, hemisId: r.hemisId || '', floor: r.floor, room: r.room, left: r.status !== 'active' });
+        for (const { id: room, floor } of st.g?.config?.rooms?.rooms || []) { if (hit(`${room}-xona ${n}-ttj`)) out.push({ kind: 'room', ttj: +n, floor, room, n: live.filter(([, r]) => r.room === room && r.status === 'active').length }); } }
+      const w = x => (x.room === k[0] || normQ(x.name || '').startsWith(k[0]) || x.hemisId === k[0] ? 0 : 1); return clone(out.sort((a, b) => w(a) - w(b) || (a.kind === 'room' ? 0 : 1) - (b.kind === 'room' ? 0 : 1) || a.ttj - b.ttj).slice(0, 200));
+    },
     async leaveTtj() { if (R.session) { delete R.session.asTtj; save(); } },
 
     // ---- Kelib-ketish arizalari: talaba → fakultet dekani; tasdiqlangach tarbiyachi koʻradi ----

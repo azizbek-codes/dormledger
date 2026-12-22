@@ -49,15 +49,16 @@ export default function requestView(ctx) {
   function drawSteps() {
     if (r.status === 'rejected') return clear(steps, note('red', 'ban', h('b', null, 'Murojaat rad etildi. '), 'Sabab: ', r.rejectReason || '—'));
     if (r.status === 'cancelled') return clear(steps, h('p', { class: 'muted' }, 'Murojaat bekor qilingan.'));
-    const lastReopen = Math.max(0, ...events.filter(e => e.type === 'reopen').map(e => e.at));
-    const after = t => events.filter(e => e.type === t && e.at >= lastReopen).pop();
+    // Har qadam vaqti tarixdagi oʻsha hodisaning vaqti. Qayta ochilgan ishda faqat oxirgi sikl (oxirgi «Qayta ochildi»dan keyingisi) olinadi
+    const lastReopen = Math.max(0, r.reopenedAt || 0, ...events.filter(e => e.type === 'reopen').map(e => e.at));
+    const after = (t, to) => events.filter(e => e.at >= lastReopen && (e.type === t || (to && e.type === 'setStatus' && e.to === to))).pop()?.at, now2 = x => (x >= lastReopen ? x : null);
     const created = events.find(e => e.type === 'created');
     const ss = simpleStatus(r);
     // 3 ta qadam: Yuborildi → Qabul qilindi → Tasdiqlandi. Batafsil harakatlar pastdagi tarixda.
     const st = [
       created?.at || r.createdAt,
-      ss !== 'sent' ? (after('accept')?.at || r.acceptedAt || after('start')?.at || after('assign')?.at || 'ok') : null,
-      ss === 'confirmed' ? (r.confirmed ? (after('confirm')?.at || r.confirmedAt) : r.doneAt + REOPEN_DAYS * DAY) : null,
+      ss === 'check' ? (after('done', 'done') || r.doneAt) : ss !== 'sent' ? (after('accept', 'queued') || now2(r.acceptedAt) || after('start', 'progress') || now2(r.startedAt) || after('assign') || 'ok') : null,
+      ss === 'confirmed' ? (r.confirmed ? (after('confirm') || after('verify') || r.confirmedAt) : r.doneAt + REOPEN_DAYS * DAY) : null,
     ];
     const labels = [...T.steps];
     if (r.status === 'done' && ss !== 'confirmed') labels[1] = 'Bajarildi, tasdiq kutilmoqda';

@@ -113,7 +113,8 @@ function leaderHome(ctx) {
     const total = fl.reduce((a, f) => a + (n[f] || 0), 0), done = fl.reduce((a, f) => a + marked(f), 0), all = sent.length === fl.length, back = fl.some(f => got(f)?.status === 'returned');
     const big = now < t.open ? `${hm(t.open)} da ochiladi` : all ? 'Yuborildi' : u.floor ? `${done} / ${total} belgilandi` : `${sent.length} / ${fl.length} qavat yuborgan`;
     clear(att, h('div', { class: 'grow' }, h('div', { class: 'muted' }, `Davomat, ${fmtDate(dayBase(date))} kechasi`), h('b', { class: 'lead-n' }, big),
-      back && u.floor ? h('div', { class: 'small danger-t' }, 'Koordinator qaytargan') : !all && now >= t.open ? h('div', { class: 'small ' + (now > t.due ? 'danger-t' : 'muted') }, `${hm(t.due)} gacha yuborilishi kerak`) : null), h('a', { class: 'btn btn-primary', href: '#/attendance' }, 'Davomatni ochish'));
+      back && u.floor ? h('div', { class: 'small danger-t' }, 'Koordinator qaytargan') : null,
+      !all && now >= t.open ? h('div', { class: 'small ' + (now > t.due ? 'danger-t' : 'muted') }, now > t.due ? `Yuborish muddati oʻtdi (${hm(t.due)} gacha edi)` : `${hm(t.due)} gacha yuborilishi kerak`) : null), h('a', { class: 'btn btn-primary', href: '#/attendance' }, 'Davomatni ochish'));
   };
   stops.push(api.watchResidents(u.floor ? { floor: u.floor } : {}, l => { people = l.filter(r => r.status === 'active'); drawKpi(); n = {}; for (const r of l) if (r.status === 'active') n[r.floor] = (n[r.floor] || 0) + 1; drawAtt(); }), api.watchAtt(dutyDate(api.now()), u.floor || null, l => { docs = l; drawAtt(); }));
   stops.push(api.watchRequests({ scope: 'floor', max: 100 }, list => {

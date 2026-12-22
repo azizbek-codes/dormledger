@@ -34,7 +34,7 @@ export default function inventory(ctx) {
     && (!F.q || normQ(`${x.name} ${x.code} ${x.room} ${x.cat}`).includes(normQ(F.q)))).sort((a, b) => (a.code || '').localeCompare(b.code || ''));
   function draw() {
     saveF('inv', F);
-    const v = visible(); fb?.set(v.length, !!(F.q || F.floor || F.state || F.cat));
+    const v = visible(); fb?.set(v.length, !!(F.q || F.floor || F.state || F.cat), '', list.filter(x => !!x.deleted === trash).length);
     clear(box,
       v.length ? invTable(v) : (list || []).some(x => !x.deleted) || trash ? empty(trash ? 'Savatcha boʻsh' : 'Jihoz topilmadi') : empty('Hali jihoz yoʻq', 'Qoʻshilgan jihozlar xonasi va holati bilan shu yerda turadi.'));
   }

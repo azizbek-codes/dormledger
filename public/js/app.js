@@ -86,7 +86,7 @@ router.on('/reports', reports, { roles: ['admin'], mod: 'reports' });
 router.on('/reception', reception, { roles: ['admin'], mod: 'reception' });
 router.on('/secret', confidential, { roles: ['admin', 'ombud'], mod: 'confidential' });
 router.on('/forms', forms, { roles: ['admin', 'leader', 'student', 'tech', 'cleaner', 'guard'], mod: 'forms' });
-router.on('/search', searchPage, { roles: ['admin', 'binobon', 'leader', 'student', 'tech', 'cleaner', 'guard'], mod: 'search' });
+router.on('/search', searchPage, { roles: ['super', 'uadmin', 'admin', 'binobon', 'leader', 'student', 'tech', 'cleaner', 'guard'], mod: 'search' });
 // Texnik holat va zaxira: faqat superadmin (TTJ ichiga kirganida)
 router.on('/health', health, { roles: ['admin'], only: u => u?.actAs === 'super' });
 router.on('/history', history, { roles: ['admin'] });

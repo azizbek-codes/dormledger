@@ -8,14 +8,17 @@ import { holat } from '../data/holat.js';
 
 // ---- Xato matni ----
 export function errMsg(e) {
-  const code = e?.code || e?.message;
-  return T.errors[code] || T.errors[String(code).replace(/^firestore\//, '')] || (e?.uz ? e.message : T.errors.default);
+  const code = e?.code || e?.message, text = T.errors[code] || T.errors[String(code).replace(/^firestore\//, '')] || (e?.uz ? e.message : T.errors.default);
+  last = e && typeof e === 'object' ? { e, text } : null; return text;
 }
+// Bitta xato bitta xabar: uni busy ham, chaqirgan joy ham koʻrsatmoqchi boʻlsa, ikkinchisi chiqmaydi. Boshqa xato matni bir xil boʻlsa ham chiqadi.
+let last = null; const told = new WeakSet();
 export class UzError extends Error { constructor(msg, code) { super(msg); this.uz = true; this.code = code; } }
 
 // ---- Toast ----
 let box;
 export function toast(text, kind = 'ok') {
+  if (kind === 'bad' && last?.text === text) { const { e } = last; last = null; if (told.has(e)) return; told.add(e); }
   if (!box) { box = h('div', { class: 'toasts', role: 'status', 'aria-live': 'polite' }); document.body.append(box); }
   const t = h('div', { class: 'toast ' + kind }, icon(kind === 'bad' ? 'alert' : 'checkCircle'), h('span', null, text));
   const activeDialog = [...document.querySelectorAll('dialog[open]')].at(-1);
@@ -115,7 +118,7 @@ export function filterBar({ search, fields = [], onClear, count } = {}) {
   const counter = h('output', { class: 'filter-n' }), reset = onClear ? h('button', { class: 'btn-link', type: 'button', onclick: onClear }, 'Filtrni tozalash') : null;
   const el = h('div', { class: 'filterbar' }, search ? h('label', { class: 'field grow' }, h('span', null, 'Qidiruv'), h('span', { class: 'search' }, icon('search'), search)) : null,
     fields.filter(Boolean).map(([label, input]) => h('label', { class: 'field' }, h('span', null, label), input)), h('div', { class: 'filter-end' }, counter, reset));
-  const set = (n, dirty = false, name = '') => { counter.replaceChildren(...(name ? ['Filtr: ', h('b', null, name), ', '] : []), n == null ? '' : `${num(n)} ta`); if (reset) reset.hidden = !dirty; };
+  const set = (n, dirty = false, name = '', total = null) => { counter.replaceChildren(...(name ? ['Filtr: ', h('b', null, name), ', '] : []), n == null ? '' : total == null ? `${num(n)} ta` : `${num(n)} / ${num(total)} ta`); if (reset) reset.hidden = !dirty; };
   set(count); return { el, set };
 }
 // Vazifa havolasidan ochilgan roʻyxat boʻshab qolsa

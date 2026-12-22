@@ -2,8 +2,9 @@
 // (katta-kichik harf, oʻzbekcha apostrof turlari, qisman soʻz). Foydalanuvchi oʻziga ruxsat berilmagan ma’lumotni umuman yuklamaydi.
 // Maxfiy murojaatlar (secret) qidiruvga kiritilmaydi.
 import { h, clear } from '../core/dom.js';
-import { loading, empty, setTitle, pageHead } from '../core/ui.js';
-import { allCats, floorsOf, roomsOf, capOf, roomInfo, normQ, modOn, roleLabel, placeLabel, aiOn } from '../data/model.js';
+import { loading, empty, setTitle, pageHead, toast, errMsg } from '../core/ui.js';
+import { setQuery } from '../core/router.js';
+import { allCats, floorsOf, roomsOf, capOf, roomInfo, normQ, modOn, roleLabel, placeLabel, aiOn, ttjName, POWER } from '../data/model.js';
 import { pill, fmtDate } from './kit.js';
 import { REPORTS } from './reports.js';
 import { ST as LEAVE_ST } from './arizalar.js';
@@ -66,7 +67,23 @@ export function search(q, docs, type = '') {
   return docs.filter(d => !type || d.type === type).map(d => [score(d), d]).filter(([s]) => s >= 0).sort((a, b) => b[0] - a[0]).map(([, d]) => d);
 }
 
+// Superadmin va admin: 9 ta TTJ boʻyicha. Yozilgan soʻzga mos natijaning oʻzi soʻraladi, roʻyxat oldindan yuklanmaydi. Ochilganda oʻsha TTJga kiriladi.
+function allTtj({ S, api, query }) {
+  const input = h('input', { class: 'input search-in', type: 'search', placeholder: 'Ism, HEMIS ID yoki xona raqami', value: query.q || '', autocomplete: 'off', 'aria-label': 'Qidiruv' }), box = h('div'); let t, no = 0;
+  const open = async x => { try { await api.enterTtj(x.ttj); location.hash = x.kind === 'room' ? '#/room/' + encodeURIComponent(x.room) : '#/student/' + encodeURIComponent(x.rid); } catch (e) { toast(errMsg(e), 'bad'); } };
+  async function run() {
+    const q = input.value.trim(), my = ++no; if (normQ(q).length < 2) return clear(box, h('p', { class: 'muted' }, 'Kamida 2 ta belgi yozing. Masalan «307» yoki familiya.'));
+    try { const l = await api.searchAll(q); if (my !== no) return;
+      clear(box, l.length ? [h('p', { class: 'small muted' }, `${l.length === 200 ? 'Birinchi 200 ta natija' : `${l.length} ta natija`}`), h('div', { class: 'card list' }, l.map(x => h('button', { class: 'item found', type: 'button', onclick: () => open(x) }, h('div', { class: 'item-top' }, pill(ttjName(x.ttj), 'blue'), h('b', null, x.kind === 'room' ? `${x.room}-xona` : x.name)),
+        h('div', { class: 'item-meta small muted' }, x.kind === 'room' ? `${x.floor}-qavat, ${x.n} yashovchi` : [`${x.floor}-qavat`, `${x.room}-xona`, x.hemisId && `HEMIS ID ${x.hemisId}`, x.left && 'chiqib ketgan'].filter(Boolean).join(', ')))))] : empty('Hech narsa topilmadi', 'Ismning bir qismi, HEMIS ID yoki xona raqamini yozib koʻring.')); }
+    catch (e) { if (my === no) clear(box, empty('Qidiruv ishlamadi', errMsg(e))); }
+  }
+  input.oninput = () => { clearTimeout(t); t = setTimeout(() => { setQuery('/search', { q: input.value.trim() }); run(); }, 200); }; run(); setTimeout(() => input.focus(), 50);
+  return { el: h('div', { class: 'narrow stack' }, pageHead('Qidiruv'), input, box), stop: () => { no++; clearTimeout(t); } };
+}
+
 export default function searchPage({ S, api, query }) {
+  if (POWER.includes(S.user.role)) { setTitle('Qidiruv'); return allTtj({ S, api, query }); }
   setTitle('Qidiruv');
   let docs = null, type = '', q = query.q || '';
   const input = h('input', { class: 'input search-in', type: 'search', placeholder: 'Ism, xona, murojaat raqami (SD-000012), jihoz...', value: q, autocomplete: 'off', 'aria-label': 'Qidiruv' });

@@ -65,14 +65,12 @@ export function tasks(ctx) {
   setTitle('Vazifalar');
   const body = h('div', { class: 'stack' }, loading()), live = keepLast(body); let stop = null;
   const sub = () => { stop?.(); stop = api.watchRequests({ scope: 'assigned', max: 500 }, list => { live.ok();
-    const fresh = list.filter(r => OPEN.includes(r.status) && !r.accepted);
-    const work = list.filter(r => OPEN.includes(r.status) && r.accepted);
+    // Har ish bitta guruhda. Ichida: muddati oʻtgan, shoshilinch, keyin muddati yaqini
+    const now = api.now(), open = list.filter(r => OPEN.includes(r.status)), rank = r => (isOverdue(r, now) ? 0 : r.urgency === 'urgent' ? 1 : 2), grp = r => (r.hold ? 'hold' : r.status === 'progress' ? 'work' : r.accepted ? 'ready' : 'new');
     const done = list.filter(r => r.status === 'done').slice(0, 10);
-    const sec = (title, arr, emptyText) => h('section', null, h('div', { class: 'sec-title' }, `${title} (${arr.length})`),
-      arr.length ? h('div', { class: 'card list' }, arr.map(r => taskCard(r, S, api))) : h('div', { class: 'card' }, empty(...[].concat(emptyText))));
+    const sec = ([k, title]) => { const arr = open.filter(r => grp(r) === k).sort((a, b) => rank(a) - rank(b) || dueOf(a) - dueOf(b)); return arr.length ? h('section', { 'data-grp': k }, h('div', { class: 'sec-title' }, `${title} (${arr.length})`), h('div', { class: 'card list' }, arr.map(r => taskCard(r, S, api)))) : null; };
     clear(body,
-      sec('Yangi vazifalar', fresh, ['Yangi vazifa yoʻq', 'Sizga ish biriktirilganda shu yerda chiqadi.']),
-      sec('Ish jarayonida', work, ['Jarayondagi ish yoʻq', 'Qabul qilgan ishingiz shu yerda turadi.']),
+      open.length ? [['new', 'Yangi'], ['ready', 'Qabul qilingan, boshlanmagan'], ['work', 'Ish jarayonida'], ['hold', 'Toʻxtatilgan']].map(sec) : h('div', { class: 'card' }, empty('Hozir vazifa yoʻq', 'Sizga ish biriktirilganda shu yerda chiqadi.')),
       done.length ? h('section', null, h('div', { class: 'sec-title' }, 'Oxirgi bajarilganlar'), h('div', { class: 'card list' }, done.map(r => reqItem(r)))) : null);
   }, e => live.fail(e, sub)); }; sub();
   const el = h('div', { class: 'stack' },
@@ -85,10 +83,10 @@ function taskCard(r, S, api) {
   const actions = [];
   const run = (action, label, cls, ic) => h('button', { class: `btn ${cls}`, type: 'button', onclick: e => busy(e.currentTarget, async () => { await api.act(r, action); await syncInventory(api, S, r, action); toast(label === 'Qabul qilish' ? 'Vazifa qabul qilindi' : label === 'Davom ettirish' ? 'Ish davom ettirildi' : 'Ish boshlandi deb belgilandi'); }) }, icon(ic), label);
   if (can(S.user, 'accept', r)) actions.push(run('accept', 'Qabul qilish', 'btn-primary', 'check'));
-  if (can(S.user, 'start', r)) actions.push(run('start', 'Ishni boshladim', 'btn-dark', 'wrench'));
+  if (can(S.user, 'start', r)) actions.push(run('start', 'Ishni boshlash', 'btn-dark', 'wrench'));
   if (can(S.user, 'done', r)) actions.push(h('a', { class: 'btn btn-ok', href: `#/r/${r.id}?done=1` }, icon('checkCircle'), 'Bajarildi'));
   if (can(S.user, 'resume', r)) actions.push(run('resume', 'Davom ettirish', 'btn-dark', 'wrench'));
-  if (can(S.user, 'pause', r) || can(S.user, 'material', r)) actions.push(h('a', { class: 'btn btn-ghost', href: '#/r/' + r.id }, icon('clock'), 'Toʻxtatish / material'));
+  if (can(S.user, 'pause', r) || can(S.user, 'material', r)) actions.push(h('a', { class: 'btn btn-ghost', href: '#/r/' + r.id }, icon('clock'), 'Ish tafsilotlari'));
   // Hamma roʻyxatda bitta qator koʻrinishi (reqItem), faol ishda yonida amallari
   return h('div', { class: 'task-row' }, reqItem(r, { extra: holdPill(r) }), actions.length ? h('div', { class: 'task-act' }, actions) : null);
 }

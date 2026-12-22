@@ -53,7 +53,7 @@ export default {
     created: 'Murojaat yuborildi', assign: 'Mas’ul xodimga biriktirildi', accept: 'Xodim murojaatni qabul qildi',
     start: 'Ish boshlandi', done: 'Muammo hal qilindi', pause: 'Ish vaqtincha toʻxtatildi', verify: 'Tekshirildi va yopildi', material: 'Material kerak', resume: 'Ish davom ettirildi', confirm: 'Talaba natijani tasdiqladi',
     reopen: 'Murojaat qayta ochildi', reject: 'Murojaat rad etildi', cancel: 'Murojaat bekor qilindi',
-    comment: 'Izoh', setStatus: 'Status oʻzgartirildi', setUrgency: 'Muhimlik oʻzgartirildi',
+    comment: 'Izoh', setStatus: 'Holat oʻzgartirildi', setUrgency: 'Muhimlik oʻzgartirildi',
   },
   steps: ['Yuborildi', 'Qabul qilindi', 'Tasdiqlandi'],
 

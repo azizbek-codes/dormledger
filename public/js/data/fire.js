@@ -103,6 +103,7 @@ export function createFire(config) {
     },
     inviteInfo: token => api.staffCall('invite-info', { token }),
     async acceptInvite(token, pass, pass2) { const j = await api.staffCall('invite-accept', { token, pass, pass2 }); await signInWithEmailAndPassword(auth, j.email, pass); },
+    searchAll: q => api.staffCall('search', { q }), // server faqat superadmin va adminga beradi
     grantAccess: d => api.staffCall('invite', d), resendInvite: email => api.staffCall('resend', { email }), cancelInvite: email => api.staffCall('cancel', { email }),
     blockUser: (email, on = true) => api.staffCall('block', { email, on }), changeRole: (email, d) => api.staffCall('role', { ...d, email }), replaceEmail: (email, next) => api.staffCall('replace-email', { email, next }),
     resetInfo: async () => ({ ok: false }), // parolni tiklash havolasini Firebase oʻz sahifasida ochadi

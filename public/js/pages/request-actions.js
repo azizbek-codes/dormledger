@@ -131,7 +131,7 @@ export function adminBox(c, dlg) {
   const r = c.r;
   // Tarbiyachi ham 3 ta asosiy statusdan birini tanlaydi. «Tasdiqlandi» = tarbiyachi natijani tasdiqladi.
   const MAP = { sent: { status: 'new' }, accepted: { status: 'progress' }, confirmed: { status: 'done', confirm: true } };
-  const stSel = h('select', { class: 'select', 'aria-label': 'Status' }, ['sent', 'accepted', ...(simpleStatus(r) === 'check' ? ['check'] : []), 'confirmed', 'rejected'].map(s => h('option', { value: s }, T.simple[s])));
+  const stSel = h('select', { class: 'select', 'aria-label': 'Holat' }, ['sent', 'accepted', ...(simpleStatus(r) === 'check' ? ['check'] : []), 'confirmed', 'rejected'].map(s => h('option', { value: s }, T.simple[s])));
   const cur = simpleStatus(r);
   stSel.value = cur === 'cancelled' ? 'rejected' : cur;
   const urSel = h('select', { class: 'select', 'aria-label': 'Muhimlik' }, URGENCY.map(s => h('option', { value: s }, urgencyLabel(s))));
@@ -141,7 +141,7 @@ export function adminBox(c, dlg) {
     const s = stSel.value;
     if (s === simpleStatus(c.r)) return;
     if (s === 'rejected') return dlg.rejectDlg(c);
-    try { await busy(save, () => c.api.act(c.r, 'setStatus', { ...MAP[s], statusLabel: T.simple[s] })); toast('Status oʻzgartirildi'); } catch { }
+    try { await busy(save, () => c.api.act(c.r, 'setStatus', { ...MAP[s], statusLabel: T.simple[s] })); toast('Holat oʻzgartirildi'); } catch { }
   });
   urSel.addEventListener('change', async () => {
     try { await c.api.act(c.r, 'setUrgency', { urgency: urSel.value }); toast('Muhimlik oʻzgartirildi'); } catch (e) { toast(errMsg(e), 'bad'); urSel.value = c.r.urgency; }
@@ -152,7 +152,7 @@ export function adminBox(c, dlg) {
       h('div', { class: 'field' }, h('div', { class: 'label' }, 'Mas’ul'),
         h('div', { class: 'row' }, h('span', null, ownerText(r)), h('span', { class: 'spacer' }),
           h('button', { class: 'btn btn-ghost btn-sm', type: 'button', onclick: () => dlg.assignDlg(c) }, icon('route'), 'Biriktirish'))),
-      h('div', { class: 'field' }, h('div', { class: 'label' }, 'Status'), h('div', { class: 'row nowrap-row' }, stSel, save)),
+      h('div', { class: 'field' }, h('div', { class: 'label' }, 'Holat'), h('div', { class: 'row nowrap-row' }, stSel, save)),
       field('Muhimlik', urSel),
       r.status !== 'rejected' ? h('button', { class: 'btn btn-danger btn-block', type: 'button', onclick: () => dlg.rejectDlg(c) }, icon('ban'), 'Rad etish') : null));
 }

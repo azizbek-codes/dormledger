@@ -3,7 +3,7 @@ import { h, clear } from '../core/dom.js';
 import { binBtn, isPower } from './bin.js';
 import { HOLAT } from '../data/holat.js';
 import { icon } from '../core/icons.js';
-import { loading, empty, toast, busy, field, fold, setTitle, modal, pageHead, taskDone } from '../core/ui.js';
+import { loading, empty, toast, busy, field, fold, setTitle, modal, pageHead, taskDone, confirmDlg } from '../core/ui.js';
 import { ttjName, TTJS, dayBase, DAY, leaveLate, leaveOut, leaveUnknown, normQ } from '../data/model.js';
 import { setQuery } from '../core/router.js';
 import { fmtDT, inp, area, sel, parseLocal, ymdhm, keepF, saveF, dmy, pillOf } from './kit.js';
@@ -127,10 +127,15 @@ function deanView({ S, api }) {
     pending: l => l.status === 'pending', out: l => isOut(l, now()), late: l => isLate(l, now()),
     approved: l => l.status === 'approved', info: l => l.status === 'info', rejected: l => l.status === 'rejected',
   }, { pending: 'Kutilayotgan', out: 'Hozir tashqarida', late: 'Qaytmaganlar', approved: 'Tasdiqlangan', info: 'Qaytarilgan', rejected: 'Rad etilgan' },
-  l => leaveCard(l, { full: true, compact: true, quick: l.status === 'pending' ? h('button', { class: 'btn btn-ghost btn-sm lv-ok', type: 'button', onclick: e => { e.preventDefault(); busy(e.currentTarget, () => api.decideLeave(l.id, 'approve')).then(() => toast('Tasdiqlandi')).catch(() => {}); } }, 'Tasdiqlash') : null, actions: l.status === 'pending' ? [
-    h('button', { class: 'btn btn-primary btn-sm', type: 'button', onclick: e => busy(e.currentTarget, () => api.decideLeave(l.id, 'approve')).then(() => toast('Tasdiqlandi')).catch(() => {}) }, icon('check'), 'Tasdiqlash'),
+  l => leaveCard(l, { full: true, compact: true, quick: l.status === 'pending' ? h('button', { class: 'btn btn-ghost btn-sm lv-ok', type: 'button', onclick: e => { e.preventDefault(); approve(l, e.currentTarget); } }, 'Tasdiqlash') : null, actions: l.status === 'pending' ? [
+    h('button', { class: 'btn btn-primary btn-sm', type: 'button', onclick: e => approve(l, e.currentTarget) }, icon('check'), 'Tasdiqlash'),
     h('button', { class: 'btn btn-ghost btn-sm', type: 'button', onclick: () => reasonDlg(l, 'info') }, 'Aniqlashtirishga qaytarish'),
     h('button', { class: 'btn btn-danger btn-sm', type: 'button', onclick: () => reasonDlg(l, 'reject') }, 'Rad etish')] : null }), true);
+  // Qaror faqat shu oynadagi tasdiqdan keyin yuboriladi: bekor qilinsa soʻrov ketmaydi
+  async function approve(l, b) {
+    if (b.disabled || !await confirmDlg({ title: 'Ariza tasdiqlansinmi?', text: `${l.name}, ${ttjName(l.ttj)}. ${fmtDT(l.from)} – ${fmtDT(l.to)}`, ok: 'Tasdiqlash' })) return;
+    busy(b, () => api.decideLeave(l.id, 'approve')).then(() => toast('Tasdiqlandi')).catch(() => {});
+  }
   function reasonDlg(l, action) {
     const ta = area({ maxlength: 300, placeholder: action === 'reject' ? 'Rad etish sababi' : 'Nimani aniqlashtirish kerak' }), b = h('button', { class: 'btn ' + (action === 'reject' ? 'btn-danger' : 'btn-primary'), type: 'button' }, action === 'reject' ? 'Rad etish' : 'Qaytarish');
     const m = modal({ title: action === 'reject' ? 'Rad etish' : 'Aniqlashtirishga qaytarish', body: h('div', { class: 'form' }, field('Sabab', ta)), actions: [h('button', { class: 'btn btn-ghost', type: 'button', onclick: () => m.close() }, 'Bekor'), b] });
