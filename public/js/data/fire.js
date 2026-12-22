@@ -378,7 +378,7 @@ export function createFire(config) {
     async archiveNotifs(ids, arch = true) { const b = writeBatch(db); for (const id of ids) b.update(ref('users', me.uid, 'notifs', id), { arch, read: true }); await b.commit(); },
     NOW, DEL: '__del__',
   };
-  function nrec(n) { return { from: me.uid, fromName: n.fromName || me.name, text: String(n.text).slice(0, 300), rid: n.rid || '', at: serverTimestamp(), read: false, cat: n.cat || 'info', link: n.link || '', imp: !!n.imp, arch: false }; }
+  function nrec(n) { return { from: me.uid, fromName: me.name, text: String(n.text).slice(0, 300), rid: n.rid || '', at: serverTimestamp(), read: false, cat: n.cat || 'info', link: n.link || '', imp: !!n.imp, arch: false }; }
   function gq(path, wh, opt) {
     return query(col(path), ...wh.map(([f, o, v]) => where(f, o, v)), ...(opt.order ? [orderBy(opt.order[0], opt.order[1] || 'asc')] : []), ...(opt.limit ? [limit(opt.limit)] : []));
   }

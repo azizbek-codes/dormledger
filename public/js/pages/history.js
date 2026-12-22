@@ -70,8 +70,7 @@ export default function history({ S, api }) {
   }
   function trashView() {
     return trash.length ? h('div', { class: 'stack' }, trash.map(x => h('section', { class: 'card card-b row between' }, h('div', null, h('b', null, x.title), h('div', { class: 'small muted' }, `${x.label}, oʻchirilgan: ${fmtDT(x.deletedAt || x.updatedAt)}`)),
-      h('div', { class: 'row' }, h('button', { class: 'btn btn-ok btn-sm', type: 'button', onclick: e => busy(e.currentTarget, async () => { await api.gupdate(x.kind, x.id, { deleted: false, updatedAt: api.NOW }); await loadTrash(); toast('Tiklandi'); }) }, 'Tiklash'),
-        isPower(S.user) ? dangerBtn('Butunlay oʻchirish', async () => { await api.gdel(x.kind, x.id); await loadTrash(); toast('Butunlay oʻchirildi'); }, 'btn btn-danger btn-sm') : null)))) : empty('Savatcha boʻsh', 'Oʻchirilgan jihozlar va formalar shu yerda 30 kun saqlanadi, kerak boʻlsa tiklaysiz.');
+      h('div', { class: 'row' }, h('button', { class: 'btn btn-ok btn-sm', type: 'button', onclick: e => busy(e.currentTarget, async () => { await api.gupdate(x.kind, x.id, { deleted: false, updatedAt: api.NOW }); await loadTrash(); toast('Tiklandi'); }) }, 'Tiklash'))))) : empty('Savatcha boʻsh', 'Oʻchirilgan jihoz va soʻrovnomalar shu yerda saqlanadi.');
   }
   return { el: h('div', { class: 'stack' }, pageHead('Oʻzgarishlar tarixi'), bar, box,
     null), stop: () => { extra?.stop(); stops.forEach(s => s?.()); } };

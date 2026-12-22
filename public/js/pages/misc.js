@@ -4,7 +4,8 @@ import { h, clear, initials } from '../core/dom.js';
 import { icon } from '../core/icons.js';
 import { empty, toast, busy, field, setTitle, errMsg, modal, pageHead, menuBtn } from '../core/ui.js';
 import { sel, inp, area } from './kit.js';
-import { roleLabel } from '../data/model.js';
+import { roleLabel, modOn } from '../data/model.js';
+import { safeLink } from '../core/router.js';
 import { dateText } from '../core/fmt.js';
 import { sosCard } from './home.js';
 
@@ -14,8 +15,8 @@ export const muted = () => { try { return JSON.parse(localStorage.getItem(MUTE) 
 // Toifa yozilmagan eski xabarlarda havolasiga qarab aniqlanadi
 const BY_LINK = [['#/payments', 'payment'], ['#/reception', 'reception'], ['#/leaves', 'leave'], ['#/attendance', 'att'], ['#/activity', 'event']];
 export const nCat = n => (n.cat && n.cat !== 'info' ? n.cat : n.rid ? 'request' : BY_LINK.find(([l]) => (n.link || '').startsWith(l))?.[1] || 'info');
-// Havolani boshqa foydalanuvchi yozishi mumkin: faqat sayt ichidagi «#/…» manzil ochiladi, «javascript:» yoki begona sayt emas
-export const nHref = n => (/^#\/[^\s]*$/.test(n.link || '') ? n.link : n.rid ? '#/r/' + encodeURIComponent(n.rid) : '#/notifications');
+// Noma’lum, xavfli yoki shu rolga yopiq manzil '' — xabar oddiy matn boʻlib turadi (tekshiruvchi: router.js safeLink)
+export const nHref = (n, u) => { const l = safeLink(n.link || (n.rid ? '#/r/' + n.rid : ''), u, modOn); return l.startsWith('#/notifications') ? '' : l; };
 export const unreadCount = list => list.filter(n => !n.read && !n.arch && !muted().includes(nCat(n))).length;
 
 export function notifications({ S, api, go }) {
@@ -35,7 +36,7 @@ export function notifications({ S, api, go }) {
     const cats = [...new Set(S.notifs.map(nCat))];
     filt.hidden = cats.length < 2; clear(filt, [['', 'Barcha toifalar'], ...cats.map(c => [c, NCAT[c] || c])].map(([k, l]) => h('option', { value: k }, l))); filt.value = cat;
     clear(box, list.length ? h('div', { class: 'card list' }, list.map(n => h('div', { class: 'item notif' + (n.read ? '' : ' unread') + (n.imp ? ' imp' : '') },
-      h('a', { class: 'notif-main', href: nHref(n), onclick: () => { if (!n.read) api.markRead([n.id]).catch(() => {}); } },
+      h(nHref(n, S.user) ? 'a' : 'div', { class: 'notif-main', href: nHref(n, S.user) || null, onclick: () => { if (!n.read) api.markRead([n.id]).catch(() => {}); } },
         h('div', { class: 'item-top' }, n.read ? null : h('span', { class: 'unread-dot', 'aria-label': 'Oʻqilmagan' }), n.imp ? h('span', { class: 'tag tag-red' }, 'Muhim') : null, h('span', { class: 'tag' }, NCAT[nCat(n)] || 'Boshqa'), h('span', null, n.fromName === 'Tizim' ? null : n.fromName), h('span', { class: 'spacer' }), h('span', null, dateText(n.at))),
         h('div', null, n.text)),
       n.act?.type === 'going' ? h('button', { class: 'btn btn-primary btn-sm', type: 'button', onclick: e => busy(e.currentTarget, () => api.setGoing(n.act.id, true)).then(() => { toast('Roʻyxatga yozildingiz'); if (!n.read) api.markRead([n.id]).catch(() => {}); }) }, icon('check'), 'Qatnashaman') : null,

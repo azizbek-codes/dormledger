@@ -55,7 +55,7 @@ export const S = { user: undefined, pub: null, staff: null, notifs: [], sys: { m
 router.on('/', home);
 router.on('/new', newRequest, { roles: ['student', 'admin'], only: u => u?.role === 'student' || !!u?.superAs });
 router.on('/requests', requests, { roles: ['student', 'leader', 'admin', 'binobon', 'tech', 'cleaner', 'guard'] });
-router.on('/r/:id', requestView);
+router.on('/r/:id', requestView, { only: u => !!u && !isUniv(u) && u.role !== 'ombud' });
 router.on('/users', users, { roles: ['admin'] });
 router.on('/people', people, { roles: ['super', 'uadmin', 'curator', 'admin', 'binobon'] });
 // Prorektorda shu manzil faqat rasmiy davr sahifasini ochadi (pro.js proTtj)

@@ -20,6 +20,15 @@ export function current() {
   return { page: null, params: {}, query, path };
 }
 
+// Bildirishnomadagi havola: uni boshqa odam yozishi mumkin. Faqat saytda bor, shu rolga ochiq, ID va parametri yaroqli «#/…» qaytadi, aks holda ''.
+export function safeLink(link, user, enabled) {
+  const m = /^#(\/[A-Za-z0-9_\/-]{0,120})(?:\?([A-Za-z0-9_=&.-]{0,80}))?$/.exec(String(link || ''));
+  if (!m || !user) return '';
+  const r = routes.find(x => x.rx.test(m[1]));
+  if (!r || r.pattern === '/' || m[1].match(r.rx).slice(1).some(id => !/^[A-Za-z0-9_-]{1,64}$/.test(id))) return '';
+  return navigationAllowed(r.pattern, user.role, enabled, user) ? m[0] : '';
+}
+
 export const go = (path, replace) => {
   const url = '#' + path;
   if (replace) history.replaceState(null, '', url); else location.hash = path;

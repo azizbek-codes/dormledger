@@ -1319,7 +1319,7 @@ export function createDemo() {
       for (const n of list) {
         const arr = (db.notifs[n.to] ||= []);
         if (n.key && arr.some(x => x.id === n.key)) continue;
-        arr.push({ id: n.key || uid(), from: u.uid, fromName: n.fromName || u.name, text: String(n.text).slice(0, 300), rid: n.rid || '', at: nowMs(), read: false, cat: n.cat || 'info', link: n.link || '', imp: !!n.imp });
+        arr.push({ id: n.key || uid(), from: u.uid, fromName: n.fromName === 'Tizim' && n.to === u.uid ? 'Tizim' : u.name, text: String(n.text).slice(0, 300), rid: n.rid || '', at: nowMs(), read: false, cat: n.cat || 'info', link: n.link || '', imp: !!n.imp });
       }
       save();
     },
@@ -1396,8 +1396,8 @@ function gWrite(op, path, id, d, b) {
       return false;
     case 'appts': return A || (op === 'create' ? own(d) && d.status === 'booked' : own(b) && onlyKeys(['status', 'updatedAt']) && d.status === 'cancelled');
     case 'slots': return op === 'create' ? !b : A || own(G('appts')[b.appt || id]);
-    case 'inventory': if (op === 'delete') return isPower(u); return A || (T_ && op === 'update' && onlyKeys(['state', 'repairs', 'updatedAt']));
-    case 'forms': { if (sub(path) !== 'answers') return A; const f = G('forms')[path.split('/')[1]]; const n = +String(id).split('_').pop(); return op === 'create' && own(d) && f?.status === 'open' && n >= 1 && n <= (f.maxPer || 1) && (!f.deadline || nowMs() < f.deadline) && (f.roles || ['student']).includes(u.role); }
+    case 'inventory': if (op === 'delete') return false; return A || (T_ && op === 'update' && onlyKeys(['state', 'repairs', 'updatedAt']));
+    case 'forms': { if (op === 'delete') return false; if (sub(path) !== 'answers') return A; const f = G('forms')[path.split('/')[1]]; const n = +String(id).split('_').pop(); return op === 'create' && own(d) && f?.status === 'open' && n >= 1 && n <= (f.maxPer || 1) && (!f.deadline || nowMs() < f.deadline) && (f.roles || ['student']).includes(u.role); }
     case 'changes': return A && op === 'create';
     case 'errlog': return op === 'create';
     case 'moves': return A || (L && op === 'create');
