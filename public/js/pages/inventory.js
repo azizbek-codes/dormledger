@@ -78,7 +78,7 @@ export default function inventory(ctx) {
     const b = h('button', { class: 'btn btn-primary', type: 'button' }, 'Saqlash');
     const m = modal({ title: x ? 'Jihozni oʻzgartirish' : 'Yangi jihoz', wide: true, body: h('div', { class: 'form' },
       field('Nomi', nm), h('div', { class: 'form-2' }, field('Turi', ct), field('Soni', qty)), h('div', { class: 'form-2' }, field('Qavat', fl), field('Xona', rm)),
-      field('Talabaga topshirilgan (ixtiyoriy)', hold, 'Talaba joylashtirilganda jihoz unga topshirilganini qayd etadi. Chiqib ketganda tekshiriladi.'),
+      field('Talabaga topshirilgan (ixtiyoriy)', hold),
       h('div', { class: 'form-2' }, field('Qabul qilingan sana', acq), field('Holati', st)), h('div', { class: 'form-2' }, field('Qiymati', val), field('Mas’ul xodim', own)), field('Izoh', nt), pb,
       h('button', { class: 'btn btn-link btn-sm', type: 'button', onclick: newCat }, '+ Yangi tur yaratish')),
       actions: [h('button', { class: 'btn btn-ghost', type: 'button', onclick: () => m.close() }, 'Bekor'), b] });

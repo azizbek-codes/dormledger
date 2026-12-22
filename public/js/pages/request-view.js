@@ -3,8 +3,8 @@ import { h, clear } from '../core/dom.js';
 import { icon } from '../core/icons.js';
 import { loading, failed, statusBadge, dueTag, urgTag, note, toast, busy, setTitle, modal } from '../core/ui.js';
 import { syncInventory } from './inventory.js';
-import { simpleStatus, can, reqNo, placeLabel, catLabel, roleLabel, dueOf, isOpen, autoClosed, REOPEN_DAYS, DAY, urgencyLabel } from '../data/model.js';
-import { dateTime, ago, dur } from '../core/fmt.js';
+import { simpleStatus, can, reqNo, placeLabel, catLabel, roleLabel, dueOf, isOpen, autoClosed, REOPEN_DAYS, DAY, urgencyLabel, ownerText } from '../data/model.js';
+import { dateTime, dateText, dur } from '../core/fmt.js';
 import { doneDlg, confirmDlg, reopenDlg, rejectDlg, assignDlg, adminBox, cancelBtn, holdDlg, holdPill } from './request-actions.js';
 import T from '../i18n/uz.js';
 
@@ -42,7 +42,7 @@ export default function requestView(ctx) {
     clear(head,
       h('div', { class: 'rv-top' }, h('span', { class: 'mono rv-no' }, reqNo(r)), statusBadge(r), urgTag(r), dueTag(r)),
       h('h1', { class: 'rv-title' }, r.title),
-      h('dl', { class: 'rv-facts' }, [['Joy', placeLabel(r)], ['Mas’ul', r.assigneeNames?.length ? r.assigneeNames.join(', ') : 'Hali biriktirilmagan'], ['Yuborgan', u.uid === r.authorUid ? 'Siz' : r.authorName], ['Yuborilgan', dateTime(r.createdAt)]].map(([k, v]) => h('div', null, h('dt', null, k), h('dd', null, v)))));
+      h('dl', { class: 'rv-facts' }, [['Joy', placeLabel(r)], ['Mas’ul', ownerText(r)], ['Yuborgan', u.uid === r.authorUid ? 'Siz' : r.authorName], ['Yuborilgan', dateTime(r.createdAt)]].map(([k, v]) => h('div', null, h('dt', null, k), h('dd', null, v)))));
   }
 
   function drawSteps() {
@@ -164,7 +164,7 @@ function feedItem(e, r) {
   return h('li', { class: 'feed-i' + (isComment ? ' is-comment' : '') + (staffReply ? ' is-staff' : '') },
     h('span', { class: 'feed-ic' }, icon(EV_ICON[e.type] || 'dots')),
     h('div', { class: 'feed-b' },
-      h('div', { class: 'feed-h' }, isComment ? who : h('b', null, title), h('span', { class: 'feed-t', title: dateTime(e.at) }, ago(e.at))),
+      h('div', { class: 'feed-h' }, isComment ? who : h('b', null, title), h('span', { class: 'feed-t', title: dateTime(e.at) }, dateText(e.at))),
       !isComment ? who : null,
       e.text ? h('p', { class: 'feed-txt pre' }, e.text) : null));
 }

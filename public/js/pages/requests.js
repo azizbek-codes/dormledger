@@ -7,8 +7,8 @@ import { dataTable } from './kit.js';
 import { icon } from '../core/icons.js';
 import { loading, empty, failed, reqItem, statusBadge, dueTag, urgTag, catTag, field, fold, busy, toast, setTitle, pageHead, filterBar, taskDone, keepLast } from '../core/ui.js';
 import { setQuery } from '../core/router.js';
-import { OPEN, SIMPLE, allCats, simpleStatus, URGENCY, scopeOf, can, isOverdue, placeLabel, reqNo, catLabel, urgencyLabel, floorsOf, reqGroup, dueOf, checkBy, DAY } from '../data/model.js';
-import { ago, dateTime } from '../core/fmt.js';
+import { OPEN, SIMPLE, allCats, simpleStatus, URGENCY, scopeOf, can, isOverdue, placeLabel, reqNo, catLabel, urgencyLabel, floorsOf, reqGroup, ownerText, ownerIds, dueOf, checkBy, DAY } from '../data/model.js';
+import { dateText, dateTime } from '../core/fmt.js';
 
 export default function requests(ctx) {
   const u = ctx.S.user;
@@ -31,7 +31,7 @@ export function tabbedList(ctx, o) {
   const body = h('div', null, loading());
   const tabsEl = h('div', { class: 'tabs', role: 'tablist' });
   const more = h('button', { class: 'btn btn-ghost btn-block', hidden: true, onclick: () => { max += 500; sub(); } }, 'Yana koʻrsatish');
-  const floorSel = o.floorFilter ? h('select', { class: 'select', style: { maxWidth: '180px' }, onchange: e => { floor = e.target.value; draw(); } },
+  const floorSel = o.floorFilter ? h('select', { class: 'select', onchange: e => { floor = e.target.value; draw(); } },
     h('option', { value: '' }, 'Barcha qavatlar'), floorsOf(S.pub).map(f => h('option', { value: f }, `${f}-qavat`))) : null;
 
   // Guruh bitta qoidadan (model.js reqGroup): tabdagi son va ochilgan qatorlar har doim teng, tanlov manzilda turadi
@@ -55,7 +55,7 @@ export function tabbedList(ctx, o) {
   const live = keepLast(body); sub();
   const el = h('div', { class: 'stack' },
     pageHead(o.title, h('div', { class: 'row' }, floorSel, S.user.role === 'student' ? h('a', { class: 'btn btn-primary', href: '#/new' }, icon('plus'), 'Yangi murojaat') : null)),
-    tabsEl, body, h('div', { style: { marginTop: '12px' } }, more));
+    tabsEl, body, more);
   return { el, stop: () => stop?.() };
 }
 
@@ -69,7 +69,7 @@ export function tasks(ctx) {
     const work = list.filter(r => OPEN.includes(r.status) && r.accepted);
     const done = list.filter(r => r.status === 'done').slice(0, 10);
     const sec = (title, arr, emptyText) => h('section', null, h('div', { class: 'sec-title' }, `${title} (${arr.length})`),
-      arr.length ? h('div', { class: 'stack' }, arr.map(r => taskCard(r, S, api))) : h('div', { class: 'card' }, empty(...[].concat(emptyText))));
+      arr.length ? h('div', { class: 'card list' }, arr.map(r => taskCard(r, S, api))) : h('div', { class: 'card' }, empty(...[].concat(emptyText))));
     clear(body,
       sec('Yangi vazifalar', fresh, ['Yangi vazifa yoʻq', 'Sizga ish biriktirilganda shu yerda chiqadi.']),
       sec('Ish jarayonida', work, ['Jarayondagi ish yoʻq', 'Qabul qilgan ishingiz shu yerda turadi.']),
@@ -89,13 +89,8 @@ function taskCard(r, S, api) {
   if (can(S.user, 'done', r)) actions.push(h('a', { class: 'btn btn-ok', href: `#/r/${r.id}?done=1` }, icon('checkCircle'), 'Bajarildi'));
   if (can(S.user, 'resume', r)) actions.push(run('resume', 'Davom ettirish', 'btn-dark', 'wrench'));
   if (can(S.user, 'pause', r) || can(S.user, 'material', r)) actions.push(h('a', { class: 'btn btn-ghost', href: '#/r/' + r.id }, icon('clock'), 'Toʻxtatish / material'));
-  return h('article', { class: 'card task' + (isOverdue(r) ? ' task-late' : '') },
-    h('a', { class: 'task-main', href: '#/r/' + r.id },
-      h('div', { class: 'task-place' }, icon('pin'), placeLabel(r)),
-      h('div', { class: 'item-title' }, r.title),
-      h('div', { class: 'item-meta' }, catTag(r.category), statusBadge(r), urgTag(r), dueTag(r), holdPill(r)),
-      h('div', { class: 'small muted' }, `${reqNo(r)}, ${dateTime(r.createdAt)}${r.photoCount ? `, ${r.photoCount} ta rasm` : ''}`)),
-    actions.length ? h('div', { class: 'task-act' }, actions) : null);
+  // Hamma roʻyxatda bitta qator koʻrinishi (reqItem), faol ishda yonida amallari
+  return h('div', { class: 'task-row' }, reqItem(r, { extra: holdPill(r) }), actions.length ? h('div', { class: 'task-act' }, actions) : null);
 }
 
 // ---- Tarbiyachi: barcha murojaatlar, filtrlar va jadval ----
@@ -113,7 +108,7 @@ function adminList(ctx) {
   const sel = (key, opts, label) => h('select', { class: 'select', 'aria-label': label, value: f[key], onchange: e => { f[key] = e.target.value; if (key === 'status') f.done = false; keep(); draw(); } },
     opts.map(([v, t]) => h('option', { value: v, selected: v === f[key] || null }, t)));
   const allow = S.user.superAs ? ['tech', 'cleaner', 'guard', 'leader', 'admin', 'binobon'] : S.user.role === 'binobon' ? ['tech', 'cleaner', 'guard'] : ['leader', 'admin'];
-  const staffOpts = () => [['', 'Barcha mas’ullar'], ['none', 'Biriktirilmagan'], ...Object.entries(S.staff?.names || {}).filter(([id]) => allow.includes(S.staff?.roles?.[id]?.role)).map(([id, n]) => [id, n])];
+  const staffOpts = () => [['', 'Barcha mas’ullar'], ['none', me.role === 'admin' && !me.superAs ? 'Xodimga biriktirilmagan' : 'Biriktirilmagan'], ...Object.entries(S.staff?.names || {}).filter(([id]) => allow.includes(S.staff?.roles?.[id]?.role)).map(([id, n]) => [id, n])];
   const whoSel = sel('who', staffOpts(), 'Mas’ul');
   const advanced = fold('Qoʻshimcha filtrlar', h('div', { class: 'filter-row' },
     field('Toifa', sel('cat', [['', 'Barcha toifalar'], ...allCats().filter(c => !c.deleted).map(c => [c.id, c.name])], 'Toifa')),
@@ -136,11 +131,11 @@ function adminList(ctx) {
     if (f.status === 'open' ? !OPEN.includes(r.status) : f.status && simpleStatus(r) !== (({ new: 'sent', done: 'confirmed' })[f.status] || f.status)) return false;
     if (f.cat && r.category !== f.cat) return false;
     if (f.floor && String(r.floor) !== f.floor) return false;
-    if (f.who === 'none' ? r.assignees?.length : f.who && !r.assignees?.includes(f.who)) return false;
+    if (f.who === 'none' ? r.assignees?.length : f.who && !ownerIds(r).includes(f.who)) return false;
     if (f.urg && r.urgency !== f.urg) return false;
     if (f.late && !isOverdue(r, now())) return false;
     if (f.q) {
-      const hay = [reqNo(r), r.title, r.desc, r.place, r.authorName, r.authorRoom, ...(r.assigneeNames || [])].join(' ').toLowerCase();
+      const hay = [reqNo(r), r.title, r.desc, r.place, r.authorName, r.authorRoom, ownerText(r)].join(' ').toLowerCase();
       if (!hay.includes(f.q.replace(/^sd-?0*/, '')) && !hay.includes(f.q)) return false;
     }
     return true;
@@ -155,8 +150,8 @@ function adminList(ctx) {
     more.hidden = data.length < max;
     if (!list.length) return clear(body, h('div', { class: 'card' }, task ? taskDone(clearAll) : data.length ? empty('Mos murojaat topilmadi', null, h('button', { class: 'btn btn-ghost', type: 'button', onclick: clearAll }, 'Filtrni tozalash')) : empty('Hali murojaat yoʻq', 'Talaba yuborganda shu yerda koʻrinadi.')));
     clear(body, dataTable('req', [{ h: 'Raqam', v: r => h('span', { class: 'mono nowrap' }, reqNo(r)), s: r => r.no }, { h: 'Mavzu', t: true, v: r => r.title, s: r => r.title }, { h: 'Toifa', v: r => catLabel(r.category) }, { h: 'Joy', v: r => placeLabel(r) }, { h: 'Yuborgan', v: r => r.authorName, w: false },
-      { h: 'Mas’ul', v: r => (r.assigneeNames?.length ? r.assigneeNames.join(', ') : h('span', { class: 'muted' }, me.role === 'binobon' ? 'Biriktirilmagan' : 'Tarbiyachi')), s: r => r.assigneeNames?.[0] || '' }, { h: 'Holat', v: r => [statusBadge(r), simpleStatus(r) === 'check' ? h('div', { class: 'small muted' }, can(me, 'verify', r) ? 'Tekshirib yoping' : 'Talaba tasdigʻi kutilmoqda') : null, urgTag(r) ? h('div', null, urgTag(r)) : null], s: r => simpleStatus(r) },
-      { h: 'Muddat', v: r => (simpleStatus(r) === 'check' ? `Javob: ${dateTime(checkBy(r))} gacha` : dueTag(r) || h('span', { class: 'muted' }, OPEN.includes(r.status) ? dateTime(dueOf(r)) : '—')), s: r => (simpleStatus(r) === 'check' ? checkBy(r) : OPEN.includes(r.status) ? dueOf(r) : 9e15) }, { h: 'Yuborilgan', n: true, v: r => ago(r.createdAt), s: r => r.createdAt }], list, draw, { href: r => '#/r/' + r.id }));
+      { h: 'Mas’ul', v: r => ownerText(r), s: r => ownerText(r) }, { h: 'Holat', v: r => [statusBadge(r), simpleStatus(r) === 'check' ? h('div', { class: 'small muted' }, can(me, 'verify', r) ? 'Tekshirib yoping' : 'Talaba tasdigʻi kutilmoqda') : null, urgTag(r) ? h('div', null, urgTag(r)) : null], s: r => simpleStatus(r) },
+      { h: 'Muddat', v: r => (simpleStatus(r) === 'check' ? `Javob: ${dateTime(checkBy(r))} gacha` : dueTag(r) || h('span', { class: 'muted' }, OPEN.includes(r.status) ? dateTime(dueOf(r)) : '—')), s: r => (simpleStatus(r) === 'check' ? checkBy(r) : OPEN.includes(r.status) ? dueOf(r) : 9e15) }, { h: 'Yuborilgan', v: r => dateTime(r.createdAt), s: r => r.createdAt }], list, draw, { href: r => '#/r/' + r.id }));
   }
   // «Oʻzimda» — tarbiyachining oʻzi hal qiladiganlari; «Mening yoʻnalishim» — sardorlarga biriktirilganlari ham. Texnik ishlar binobonda: faqat soni koʻrinadi.
   const scopeBox = h('div');
@@ -177,6 +172,6 @@ function adminList(ctx) {
   const live = keepLast(body); sub();
   const el = h('div', { class: 'stack' },
     pageHead('Murojaatlar'),
-    h('div', { class: 'stack' }, scopeBox, filters, body), h('div', { style: { marginTop: '12px' } }, more));
+    h('div', { class: 'stack' }, scopeBox, filters, body), more);
   return { el, stop: () => stop?.() };
 }

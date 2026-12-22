@@ -181,7 +181,7 @@ function adminView({ S, api, query = {} }) {
     });
     return h('section', { class: 'card card-b form narrow' }, h('div', { class: 'form-2' }, field('Akademik yil', year), field('Yillik toʻlov (soʻm)', total)),
       h('div', { class: 'field' }, h('div', { class: 'label' }, 'Muddatli toʻlovlar (oylik yoki semestrlik)'), dl, h('button', { class: 'btn btn-ghost btn-sm', type: 'button', onclick: () => { dues.push({ date: Date.now() + 30 * 864e5, amount: 0 }); drawDues(); } }, icon('plus'), 'Muddat qoʻshish')),
-      field('Toʻlov rekvizitlari (talabalarga koʻrinadi)', req, 'Rekvizitlarni faqat oʻzingiz kiritasiz: sayt hech narsa qoʻymaydi.'), field('Izoh', nt), b);
+      field('Toʻlov rekvizitlari (talabalarga koʻrinadi)', req), field('Izoh', nt), b);
   }
   function expView() {
     const R = rows(), head = ['Talaba', 'Qavat', 'Xona', 'Jami', 'Chegirma', 'Toʻlangan', 'Qolgan', 'Holat'];

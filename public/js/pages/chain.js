@@ -67,7 +67,7 @@ export default function chain(ctx) {
     const ta = area({ rows: 4, maxlength: 3000, placeholder: 'Bir necha TTJda takrorlangan muammo, umumiy tendensiya va tavsiya etilgan yechim' });
     const b = h('button', { class: 'btn btn-primary', type: 'button' }, icon('send'), 'Adminga yuborish');
     const miss = rows.filter(x => x.status === 'none');
-    const m = modal({ title: 'Yigʻma hisobot', wide: true, body: h('div', { class: 'form' }, digTable(rows), miss.length ? h('div', { class: 'small', style: { color: 'var(--red-d)' } }, `Hisobot kelmagan: ${miss.map(x => x.name).join(', ')} (nol deb hisoblanmaydi)`) : null, field('Umumiy xulosa', ta)),
+    const m = modal({ title: 'Yigʻma hisobot', wide: true, body: h('div', { class: 'form' }, digTable(rows), miss.length ? h('div', { class: 'small danger-t' }, `Hisobot kelmagan: ${miss.map(x => x.name).join(', ')} (nol deb hisoblanmaydi)`) : null, field('Umumiy xulosa', ta)),
       actions: [h('button', { class: 'btn btn-ghost', type: 'button', onclick: () => m.close() }, 'Bekor'), b] });
     b.onclick = () => busy(b, async () => { await api.sendDigest({ text: ta.value }); m.close(); toast('Yigʻma hisobot adminga yuborildi'); }).catch(() => {});
   }
@@ -93,7 +93,7 @@ export default function chain(ctx) {
     if (role !== 'admin' && role !== 'prorector' && r.status !== 'admin') acts.push(h('button', { class: 'btn btn-ghost btn-sm', type: 'button', onclick: () => preview(r) }, 'Koʻrish'));
     const el = h('details', { class: 'rep-row', 'data-rep': r.id, open: opened.has(r.id), ontoggle: () => { if (el.isConnected) el.open ? opened.add(r.id) : opened.delete(r.id); } },
       h('summary', null, h('b', null, ttjName(r.ttj)), h('span', null, `${dmy(r.from)} – ${dmy(r.to)}`), h('span', { class: 'small muted' }, fmtDT(r.approvedAt && r.status === 'approved' ? r.approvedAt : r.updatedAt)),
-        h('span', { class: 'row', style: { gap: '6px' } }, r.sample ? pill('Namuna', 'gray') : null, r.revision && role !== 'prorector' ? pill(`${r.revision}-tahrir`, 'gray') : null, r.revising ? pill(...RST.revising) : null, pill(st, col)), icon('right')),
+        h('span', { class: 'row' }, r.sample ? pill('Namuna', 'gray') : null, r.revision && role !== 'prorector' ? pill(`${r.revision}-tahrir`, 'gray') : null, r.revising ? pill(...RST.revising) : null, pill(st, col)), icon('right')),
       h('div', { class: 'card-b stack' },
         r.official && role !== 'prorector' ? h('div', { class: 'small note-line' }, icon('info'), 'Tuzatish tasdiqlanmaguncha prorektorda avvalgi rasmiy nusxa amalda.') : null,
         repNums(r, role === 'prorector' ? { fixed: r.corr || {} } : { edit: canEdit(r) ? k => editDlg(r, k) : null }),

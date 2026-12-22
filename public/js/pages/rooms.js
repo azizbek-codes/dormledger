@@ -3,7 +3,7 @@
 import { h, clear } from '../core/dom.js';
 import { names } from '../data/holat.js';
 import { icon } from '../core/icons.js';
-import { loading, empty, toast, busy, field, note, setTitle, modal, errMsg, pageHead, confirmDlg, menuBtn, dueTag, statusBadge } from '../core/ui.js';
+import { loading, empty, toast, busy, field, note, setTitle, modal, errMsg, pageHead, confirmDlg, menuBtn, dueTag, statusBadge, keepLast } from '../core/ui.js';
 import { floorsOf, roomsOf, roomInfo, capOf, roomReg, defaultRooms, setRooms, floorOfRoom, roomsFromPlan, tkDate, ROOM_TYPES, isLiving, OPEN } from '../data/model.js';
 import { planEditor } from './ttjs.js';
 import { attPct } from '../core/fmt.js';
@@ -15,7 +15,7 @@ export const STATES = { ok: 'Faol', closed: 'Vaqtincha yopiq', repair: 'Ta’mir
 export function roomState(S, id, occ) {
   const info = roomInfo(id), cap = capOf(S.pub, id);
   if (!isLiving(id)) return { key: 'svc', color: 'gray', text: ROOM_TYPES[info.type] || 'Xizmat xonasi', free: 0, cap: 0 };
-  if (info?.state && info.state !== 'ok') return { key: 'bad', color: 'red', text: STATES[info.state] || 'Vaqtincha yopiq', free: 0, cap };
+  if (info?.state && info.state !== 'ok') return { key: 'bad', color: 'gray', text: STATES[info.state] || 'Vaqtincha yopiq', free: 0, cap };
   if (occ > cap) return { key: 'full', color: 'red', text: `Sigʻimdan oshgan (+${occ - cap})`, free: 0, cap };
   // Toʻliq band — yashil, boʻsh joyi bor — sariq, butunlay boʻsh — kulrang
   if (occ >= cap) return { key: 'full', color: 'green', text: 'Toʻliq band', free: 0, cap };
@@ -51,7 +51,9 @@ export default function rooms(ctx, { single = '' } = {}) {
   const stops = [], body = h('div', { class: 'stack' }, loading(6)), panel = h('aside', { class: 'room-panel card', 'aria-live': 'polite' });
   const reg = () => roomReg();
   if (u.role === 'student') return studentView(ctx);
-  stops.push(api.watchResidents({ status: 'active' }, l => { residents = l; api._res = Object.fromEntries(l.map(x => [x.id, x])); draw(); }, e => clear(body, empty('Yuklab boʻlmadi', errMsg(e)))));
+  const live = keepLast(body, 'rooms'); let stopRes = null; stops.push(() => stopRes?.());
+  const load = () => { stopRes?.(); stopRes = api.watchResidents({ status: 'active' }, l => { live.ok(); residents = l; api._res = Object.fromEntries(l.map(x => [x.id, x])); draw(); }, e => live.fail(e, load)); };
+  queueMicrotask(load);
   stops.push(api.gdoc('config', 'rooms', d => { setRooms(d); draw(); }, () => {}));
   stops.push(api.watchRequests({ scope: 'all', max: 5000 }, l => { reqList = l; draw(); }, () => {}));
   let pres = null, reqList = [];
@@ -88,7 +90,7 @@ export default function rooms(ctx, { single = '' } = {}) {
     clear(body,
       !reg() && isAdmin ? h('div', { class: 'card' }, empty('Xonalar roʻyxati hali yaratilmagan', null, h('button', { class: 'btn btn-primary', type: 'button', onclick: e => busy(e.currentTarget, async () => { await api.gset('config', 'rooms', { ...defaultRooms(S.pub), showFree: false, occ: {} }); toast('Xonalar roʻyxati yaratildi'); }) }, 'Roʻyxatni yaratish'))) : null,
       h('div', { class: 'toolbar' }, h('div', { class: 'tabs', role: 'tablist', 'aria-label': 'Qavat' }, [...floors, 'all'].map(f => h('button', { type: 'button', role: 'tab', 'aria-selected': String(floor === f), class: floor === f ? 'on' : null, onclick: () => { floor = f; picked = ''; draw(); } }, f === 'all' ? 'Butun bino' : `${f}-qavat`))),
-        h('div', { class: 'chips', role: 'group', 'aria-label': 'Ajratib koʻrsatish' }, [['free', 'Boʻsh oʻrin bor', ''], ['full', 'Toʻliq band', 'is-full'], ['bad', 'Yopiq', 'is-bad'], ['req', 'Murojaati bor', 'is-req']].map(([k, t, c]) => h('button', { type: 'button', class: 'chip' + (filter === k ? ' on' : ''), 'aria-pressed': String(filter === k), onclick: () => { filter = filter === k ? '' : k; draw(); } }, h('i', { class: 'key ' + c }), t, h('span', { class: 'cnt' }, n(k)))))),
+        h('div', { class: 'chips', role: 'group', 'aria-label': 'Ajratib koʻrsatish' }, [['free', 'Boʻsh oʻrin bor', ''], ['full', 'Toʻliq band', 'is-full'], ['bad', 'Yopiq', 'is-bad'], ['req', 'Murojaati bor', 'is-req']].map(([k, t, c]) => h('button', { type: 'button', class: 'chip' + (filter === k ? ' on' : ''), 'aria-pressed': String(filter === k), onclick: () => { filter = filter === k ? '' : k; draw(); } }, h('i', { class: 'key ' + c }), t, h('span', { class: 'cnt' }, n(k)))), h('span', { class: 'key-note' }, h('i', { class: 'key is-late' }), 'Kechikkan murojaat'))),
       h('div', { class: 'rooms-layout' }, h('div', { class: 'stack' }, shown.map(f => plan(f, floor === 'all'))), panel));
     drawPanel(all);
   }
@@ -104,7 +106,7 @@ export default function rooms(ctx, { single = '' } = {}) {
       return clear(panel, h('div', { class: 'card-h' }, h('h2', null, floor === 'all' ? 'Butun bino' : `${floor}-qavat`)), h('div', { class: 'card-b stack' }, h('dl', { class: 'kv' }, h('dt', null, 'Yashovchilar'), h('dd', null, h('b', null, `${num(used)} / ${num(used + free)}`)), h('dt', null, 'Boʻsh oʻrinlar'), h('dd', null, h('b', null, num(free))), pres ? [h('dt', null, 'Hozir TTJ ichida'), h('dd', null, h('b', null, num(liveOf(residents.filter(x => floor === 'all' || x.floor === floor)).in)))] : null),
         h('h3', null, att.length ? `E’tibor kerak (${att.length})` : 'E’tibor kerak boʻlgan xona yoʻq'), att.length ? h('div', { class: 'panel-list' }, att.slice(0, 8).map(o => h('button', { type: 'button', onclick: () => open(o.id) }, h('b', null, o.id), h('span', { class: o.q.late ? 'danger-t' : null }, o.st.key === 'bad' ? o.st.text : `${o.q.open} murojaat${o.q.late ? `, ${o.q.late} kechikkan` : ''}`), icon('right')))) : null)); }
     const o = infoOf(picked), here = hereOf(picked), v = o.st;
-    clear(panel, h('div', { class: 'card-h' }, h('h2', null, `${picked}-xona`), h('div', { class: 'row' }, pill(v.text, v.key === 'bad' ? 'red' : v.key === 'full' ? 'blue' : 'gray'), h('button', { class: 'icon-btn', type: 'button', 'aria-label': 'Panelni yopish', onclick: () => open(picked) }, icon('x')))),
+    clear(panel, h('div', { class: 'card-h' }, h('h2', null, `${picked}-xona`), h('div', { class: 'row' }, pill(v.text, v.key === 'bad' ? 'gray' : v.key === 'full' ? 'blue' : 'gray'), h('button', { class: 'icon-btn', type: 'button', 'aria-label': 'Panelni yopish', onclick: () => open(picked) }, icon('x')))),
       h('div', { class: 'card-b stack' }, h('p', { class: 'small muted room-line' }, summaryOf(o, here)),
         here.length ? h('div', { class: 'panel-list' }, [...here].sort((a, b) => a.name.localeCompare(b.name)).map(x => h('a', { href: '#/student/' + encodeURIComponent(x.id) }, h('span', null, x.name), P(x) ? pillOf('gate', P(x).status) : null))) : null,
         v.free > 0 && isAdmin ? h('button', { class: 'btn btn-ghost btn-sm', type: 'button', onclick: () => placeDlg(picked) }, `Talaba joylashtirish (${v.free} boʻsh oʻrin)`) : null,
@@ -117,7 +119,7 @@ export default function rooms(ctx, { single = '' } = {}) {
     const id = single, exists = floorsOf(S.pub).some(f => roomsOf(S.pub, f).includes(id));
     if (!exists) return clear(body, h('div', { class: 'card' }, empty('Bunday xona yoʻq', null, h('a', { class: 'btn btn-ghost', href: '#/rooms' }, 'Xonalar xaritasi'))));
     const o = infoOf(id), here = hereOf(id), info = roomInfo(id), t = info?.type || 'live';
-    clear(body, h('section', { class: 'card person-head' }, h('span', { class: 'room-no' }, id), h('div', { class: 'grow' }, h('h1', null, `${id}-xona`), h('p', { class: 'muted room-line' }, `${floorOfRoom(id)}-qavat, ${summaryOf(o, here)}`), h('div', { class: 'row' }, pill(o.st.text, o.st.key === 'bad' ? 'red' : o.st.key === 'full' ? 'blue' : 'gray'), o.q.open ? pill(`Ochiq murojaat: ${o.q.open}`, o.q.late ? 'red' : 'amber') : null)),
+    clear(body, h('section', { class: 'card person-head' }, h('span', { class: 'room-no' }, id), h('div', { class: 'grow' }, h('h1', null, `${id}-xona`), h('p', { class: 'muted room-line' }, `${floorOfRoom(id)}-qavat, ${summaryOf(o, here)}`), h('div', { class: 'row' }, pill(o.st.text, o.st.key === 'bad' ? 'gray' : o.st.key === 'full' ? 'blue' : 'gray'), o.q.open ? pill(`Ochiq murojaat: ${o.q.open}`, o.q.late ? 'red' : 'amber') : null)),
         isAdmin ? h('div', { class: 'row' }, o.st.free > 0 ? h('button', { class: 'btn btn-primary', type: 'button', onclick: () => placeDlg(id) }, 'Talaba joylashtirish') : null,
           menuBtn(null, [['Tozalikni tekshirish', () => cleanDlg(api, S, id, loadExtra)], reg() ? ['Xona sozlamasi', () => roomDlg(id)] : null, reg() && t === 'live' ? (info?.state === 'ok' || !info?.state ? ['Vaqtincha yopish', () => toggle(id, 'closed'), { danger: true }] : ['Qayta faollashtirish', () => toggle(id, 'ok')]) : null], { label: 'Amallar', cls: 'icon-btn' })) : null),
       h('h2', null, `Yashovchilar (${here.length}/${o.st.cap})`),
@@ -133,7 +135,7 @@ export default function rooms(ctx, { single = '' } = {}) {
     const tot = cnt.p + cnt.a + cnt.e;
     sec(boxes.att, 'Davomat, 30 kun', tot ? h('dl', { class: 'kv' }, [['Davomat', attPct(cnt)], ['Bor', num(cnt.p)], ['Sababsiz yoʻq', num(cnt.a)], ['Uzrli', num(cnt.e)]].map(([k, x]) => [h('dt', null, k), h('dd', null, x)])) : h('p', { class: 'muted' }, 'Yozuv yoʻq'));
     sec(boxes.inv, 'Jihozlar va tozalik', items.length ? h('ul', { class: 'plain' }, items.map(x => h('li', { class: 'row between' }, h('a', { href: '#/inventory?q=' + encodeURIComponent(x.code) }, `${x.name}${x.qty > 1 ? ` × ${x.qty}` : ''}`), pillOf('inv', x.state)))) : h('p', { class: 'muted' }, 'Jihoz yozilmagan'),
-      h('p', { class: 'small muted', style: { marginTop: '12px' } }, last ? `Tozalik: ${CLEAN[last.level].toLowerCase()}, ${fmtDate(last.at)}${last.note ? `. ${last.note}` : ''}` : 'Tozalik hali tekshirilmagan'));
+      h('p', { class: 'small muted mt' }, last ? `Tozalik: ${CLEAN[last.level].toLowerCase()}, ${fmtDate(last.at)}${last.note ? `. ${last.note}` : ''}` : 'Tozalik hali tekshirilmagan'));
     const L = [...items.flatMap(x => (x.repairs || []).map(r => [r.at, `${x.name}: ${r.text}`])), ...reqList.filter(r => r.placeType === 'room' && r.place === id && r.status === 'done').map(r => [r.doneAt || r.updatedAt, r.title])].sort((a, b) => b[0] - a[0]);
     sec(boxes.log, 'Bajarilgan ishlar', L.length ? h('ul', { class: 'log-list' }, L.slice(0, 10).map(x => h('li', null, h('span', null, x[1]), h('time', null, fmtDate(x[0]))))) : h('p', { class: 'muted' }, 'Yozuv yoʻq'));
   }
@@ -167,8 +169,8 @@ export default function rooms(ctx, { single = '' } = {}) {
     const b = h('button', { class: 'btn btn-primary', type: 'button' }, 'Saqlash');
     const m = modal({ title: id ? `${id}-xonani oʻzgartirish` : 'Yangi xona', body: h('div', { class: 'form' },
       field('Qavat', roomFloor), field('Xona raqami', num, id ? 'Raqam oʻzgarsa, shu xonadagi talabalar ham yangi raqamga oʻtadi. Eski davomat va murojaatlarda avvalgi raqam saqlanadi.' : 'Faqat raqam, masalan 317'),
-      h('div', { class: 'form-3' }, field('Turi', type), field('Sigʻimi (oʻrin)', cap), field('Holati', state)), field('Jihozlar (qisqa)', items, 'Batafsil roʻyxat «Inventarizatsiya» boʻlimida.')),
-      actions: [id ? h('button', { class: 'btn btn-ghost', type: 'button', style: { marginRight: 'auto', color: 'var(--red-d)' }, onclick: () => delRoom(id, m) }, icon('trash'), 'Oʻchirish') : null,
+      h('div', { class: 'form-3' }, field('Turi', type), field('Sigʻimi (oʻrin)', cap), field('Holati', state)), field('Jihozlar (qisqa)', items)),
+      actions: [id ? h('button', { class: 'btn btn-danger', type: 'button', 'data-side': 'left', onclick: () => delRoom(id, m) }, icon('trash'), 'Oʻchirish') : null,
         h('button', { class: 'btn btn-ghost', type: 'button', onclick: () => m.close() }, 'Bekor'), b] });
     b.onclick = () => busy(b, async () => {
       const nid = num.value.trim();

@@ -17,7 +17,7 @@ import { notifications, profile } from './pages/misc.js';
 import attendance from './pages/attendance.js';
 import contacts from './pages/contacts.js';
 import agent from './pages/agent.js';
-import { setCats, setRooms, setModules, modOn, setAi } from './data/model.js';
+import { setStaff, setCats, setRooms, setModules, modOn, setAi } from './data/model.js';
 import more from './pages/more.js';
 import rooms, { cleanPage, syncOcc, roomPage } from './pages/rooms.js';
 import studentPage from './pages/student.js';
@@ -127,9 +127,9 @@ function onUser() {
   if (key === lastUid) return;
   lastUid = key;
   stopUserSubs.forEach(f => f()); stopUserSubs = [];
-  S.staff = null; S.notifs = []; S.dir = []; setAi(false);
+  S.staff = null; setStaff(null); S.notifs = []; S.dir = []; setAi(false);
   if (!u || u.status !== 'active') return;
-  stopUserSubs.push(api.watchStaff(s => { S.staff = s; }));
+  stopUserSubs.push(api.watchStaff(s => { S.staff = s; setStaff(s); }));
   // Universitet darajasidagi rollar (admin, prorektor, dekan, mas’ul shaxs) TTJ ichki sozlamalarini yuklamaydi
   if (isUniv(u)) { stopUserSubs.push(api.watchNotifs(list => { S.notifs = list; mountShell(S); dispatchEvent(new Event('sd:notifs')); }), startNetwork(api, S)); return; }
   // Toifalar mudir sozlamasidan: oʻzgarsa sahifa yangilanadi

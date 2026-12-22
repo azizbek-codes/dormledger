@@ -40,9 +40,10 @@ export function residentsTab(ctx) {
       h('div', { class: 'row' }, h('button', { class: 'btn btn-primary btn-sm', type: 'button', onclick: e => busy(e.currentTarget, () => D.answerReq(x, true)).then(() => toast('Bajarildi')).catch(() => {}) }, 'Tasdiqlash'), h('button', { class: 'btn btn-ghost btn-sm', type: 'button', onclick: e => busy(e.currentTarget, () => D.answerReq(x, false)).then(() => toast('Rad etildi')).catch(() => {}) }, 'Rad etish')))))) : null);
     clear(body, l.length ? dataTable('res', cols(dup), l, draw, { href: o => '#/student/' + encodeURIComponent(o.x.id), menu: o => D.menu(o.x) }) : h('div', { class: 'card' }, list.length ? empty('Mos talaba topilmadi') : empty('Hali talaba yoʻq', 'HEMIS roʻyxati yuklanganda yoki siz qoʻshganingizda shu yerda chiqadi.')));
   }
-  const live = keepLast(body), soon = () => { clearTimeout(timer); timer = setTimeout(draw, 30); }, quiet = () => {};
-  const stops = [api.watchResidents({ status: null }, l => { live.ok(); list = l; soon(); }, e => live.fail(e)), api.watchPresence?.(p => { pres = p; soon(); }),
+  const live = keepLast(body, 'res'), soon = () => { clearTimeout(timer); timer = setTimeout(draw, 30); }, quiet = () => {};
+  const stops = [() => stopRes?.(), api.watchPresence?.(p => { pres = p; soon(); }),
     api.gdoc('config', 'fees', d => { fees = d; soon(); }, quiet), api.gwatch('payments', [], l => { pays = l.filter(p => !fees?.year || p.year === fees.year); soon(); }, quiet), api.gwatch('feeAcc', [], l => { accs = l; soon(); }, quiet)];
+  let stopRes = null; const load = () => { stopRes?.(); stopRes = api.watchResidents({ status: null }, l => { live.ok(); list = l; soon(); }, e => live.fail(e, load)); }; load();
   const csv = () => exportCSV('talabalar', ['F.I.Sh.', 'Xona', 'Qavat', 'Fakultet', 'Guruh', 'Telefon', 'HEMIS ID', 'Toʻlov'], rows().map(o => [o.x.name, o.x.room, o.x.floor, o.x.hemis?.faculty || '', o.x.hemis?.group || '', o.x.phone || '', o.x.hemisId || '', o.pay ? PAY_ST[o.pay.color] : '']));
   return { el: h('div', { class: 'stack' }, reqBox, bar.el, body), stop: () => { clearTimeout(timer); stops.forEach(f => f?.()); }, bulk: D.bulkDlg, csv };
 }

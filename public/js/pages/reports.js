@@ -3,9 +3,9 @@
 import { h, clear } from '../core/dom.js';
 import { attChart, reqChart, payChart } from './chart.js';
 import { loading, empty, toast, busy, setTitle, field, pageHead } from '../core/ui.js';
-import { floorsOf, dayBase, tkDate, roomReg, defaultRooms, availableCapacity, housingTotals, isOverdue, allCats, OPEN, DAY, ROOM_TYPES, reqStatus, placeLabel, accountOf, attMarks, attSum, attCover } from '../data/model.js';
+import { ownerText, floorsOf, dayBase, tkDate, roomReg, defaultRooms, availableCapacity, housingTotals, isOverdue, allCats, OPEN, DAY, ROOM_TYPES, reqStatus, placeLabel, accountOf, attMarks, attSum, attCover } from '../data/model.js';
 import { attPct } from '../core/fmt.js';
-import { inp, sel, exportCSV, exportXLS, table, ymd, dmy, dayEnd, fmtDate, fmtDT, money, xc, cv, download, keepF, saveF } from './kit.js';
+import { inp, sel, exportCSV, exportXLS, table, ymd, dmy, dayEnd, fmtDate, fmtDT, money, xc, cv, download, keepF, saveF, num } from './kit.js';
 import { PAY_ST } from './payments.js';
 import { INV_STATE, CLEAN, STATES } from './rooms.js';
 
@@ -63,7 +63,7 @@ export default function reports({ S, api }) {
       b.secs.map(s => section(s, b)));
   }
   const section = (s, b) => h('section', { class: 'card' }, h('div', { class: 'card-h sheet-heading' }, h('h2', null, s.name), h('span', { class: 'small muted' }, periodOf(s, b))),
-    s.stats?.length ? h('dl', { class: 'figures' }, s.stats.map(([l, v]) => h('div', null, h('dt', null, l), h('dd', null, v)))) : null,
+    s.stats?.length ? h('dl', { class: 'figures' }, s.stats.map(([l, v]) => h('div', null, h('dt', null, l), h('dd', null, typeof v === 'number' ? num(v) : v)))) : null,
     s.view && s.rows?.length ? h('div', { class: 'card-b' }, s.view()) : null,
     s.head ? table(s.head, s.rows.slice(0, 40).map(r => r.map(x => x ?? '')), 'Bu davrda ma’lumot yoʻq') : null, s.rows?.length > 40 ? h('div', { class: 'table-caption' }, `Ekranda ${s.rows.length} qatordan 40 tasi. Faylda hammasi bor.`) : null, s.note ? h('div', { class: 'table-caption' }, s.note) : null);
   return { el: h('div', { class: 'stack' }, pageHead('Hisobot tayyorlash'),
@@ -131,7 +131,7 @@ async function build(id, c) {
       const l = (await c.requests()).filter(r => c.inR(r.createdAt)), done = l.filter(r => r.status === 'done'), open = l.filter(r => OPEN.includes(r.status)), over = open.filter(r => isOverdue(r));
       const hrs = done.filter(r => r.doneAt).map(r => (r.doneAt - r.createdAt) / 36e5);
       return { stats: [['Bajarilgan', done.length], ['Bajarilmagan', open.length], ['Muddati oʻtgan', over.length], ['Oʻrtacha bajarish (soat)', hrs.length ? Math.round(hrs.reduce((s, x) => s + x, 0) / hrs.length) : '—']],
-        head: ['Raqam', 'Joy', 'Sarlavha', 'Mas’ul', 'Holat', 'Muddat'], rows: open.map(r => ['SD-' + String(r.no).padStart(6, '0'), placeLabel(r), r.sensitive ? '(maxfiy)' : r.title, (r.assigneeNames || []).join(', ') || 'Tarbiyachi', reqStatus(r), over.includes(r) ? 'oʻtgan' : 'muddatda']) };
+        head: ['Raqam', 'Joy', 'Sarlavha', 'Mas’ul', 'Holat', 'Muddat'], rows: open.map(r => ['SD-' + String(r.no).padStart(6, '0'), placeLabel(r), r.sensitive ? '(maxfiy)' : r.title, ownerText(r), reqStatus(r), over.includes(r) ? 'oʻtgan' : 'muddatda']) };
     }
     case 'rooms': {
       const res = (await c.residents()).filter(x => x.status === 'active'), reg = roomReg() || defaultRooms(S.pub), T = housingTotals(reg, S.pub, res);
@@ -190,7 +190,7 @@ export function printReport(S, b, mode = 'print') {
   const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   const name = S.pub?.dormName || 'TTJ', uni = S.pub?.university || '';
   const logo = `<img src="${esc(S.pub?.logo || location.origin + location.pathname.replace(/[^/]*$/, '') + 'img/tsue-logo.png')}" style="height:56px">`;
-  const sec = s => `<section><h2>${esc(s.name)}</h2><div class="m">${esc(periodOf(s, b))}</div>${s.stats?.length ? `<div class="st">${s.stats.map(([l, v]) => `<div><b>${esc(v)}</b><span>${esc(l)}</span></div>`).join('')}</div>` : ''}${s.chart?.length ? chart(s.chart) : ''}${s.head ? `<table><thead><tr>${s.head.map(x => `<th>${esc(x)}</th>`).join('')}</tr></thead><tbody>${s.rows.map(r => `<tr>${r.map(x => `<td${x && x.xc ? ` class="${x.s}"` : ''}>${esc(cv(x))}</td>`).join('')}</tr>`).join('') || `<tr><td colspan="${s.head.length}">Ma’lumot yoʻq</td></tr>`}</tbody></table>` : ''}${s.note ? `<p class="n">${esc(s.note)}</p>` : ''}</section>`;
+  const sec = s => `<section><h2>${esc(s.name)}</h2><div class="m">${esc(periodOf(s, b))}</div>${s.stats?.length ? `<div class="st">${s.stats.map(([l, v]) => `<div><b>${esc(typeof v === 'number' ? num(v) : v)}</b><span>${esc(l)}</span></div>`).join('')}</div>` : ''}${s.chart?.length ? chart(s.chart) : ''}${s.head ? `<table><thead><tr>${s.head.map(x => `<th>${esc(x)}</th>`).join('')}</tr></thead><tbody>${s.rows.map(r => `<tr>${r.map(x => `<td${x && x.xc ? ` class="${x.s}"` : ''}>${esc(cv(x))}</td>`).join('')}</tr>`).join('') || `<tr><td colspan="${s.head.length}">Ma’lumot yoʻq</td></tr>`}</tbody></table>` : ''}${s.note ? `<p class="n">${esc(s.note)}</p>` : ''}</section>`;
   const chart = d => { const max = Math.max(1, ...d.map(x => x[1])); return `<div class="ch">${d.map(([l, v]) => `<div class="b"><i style="height:${Math.round(v / max * 90)}px"></i><em>${esc(v)}</em><u>${esc(String(l).slice(0, 10))}</u></div>`).join('')}</div>`; };
   const html = `<!doctype html><html lang="uz"><head><meta charset="utf-8"><title>${esc(fileName(S, b))}</title><style>
   body{font:13px/1.45 'Source Sans 3',Arial,sans-serif;color:#111;margin:24px}header{display:flex;gap:14px;align-items:center;border-bottom:2px solid #1b2b5b;padding-bottom:10px;margin-bottom:12px}h1{font-size:18px;margin:0}h2{font-size:15px;margin:18px 0 6px}

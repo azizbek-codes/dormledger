@@ -107,7 +107,7 @@ export function approveDlg(ctx, u) {
   let pick = 'new';
   const btn = h('button', { class: 'btn btn-ok', type: 'button' }, 'Tasdiqlash');
   const m = modal({ title: `${u.name}, ${u.room}-xona`, body: h('div', { class: 'stack' },
-    h('p', { class: 'small muted' }, 'Bu xonada roʻyxatdan oʻtmagan talabalar bor boʻlsa va ulardan biri shu odam boʻlsa, tanlang. Shunda eski davomat tarixi saqlanib, uning kabinetida koʻrinadi. Ism oʻxshashligiga qarab oʻzingiz qaror qiling.'), box),
+    h('p', { class: 'small muted' }, 'Shu odamning eski yozuvi boʻlsa, tanlang: davomat tarixi saqlanadi.'), box),
     actions: [h('button', { class: 'btn btn-ghost', type: 'button', onclick: () => { stop(); m.close(); } }, 'Bekor'), btn] });
   const stop = api.watchResidents({ floor: u.floor }, l => {
     const cands = l.filter(x => x.room === u.room && !x.uid);

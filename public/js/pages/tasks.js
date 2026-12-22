@@ -32,7 +32,7 @@ export default function tasks({ S, api, query }) {
     if (!boss && ['new', 'progress', 'returned'].includes(t.status)) acts.push(ask('submit', 'Natijani yuborish', 'Nima qilindi', 'btn-primary'));
     if (boss && t.status === 'review') acts.push(h('button', { class: 'btn btn-ok btn-sm', type: 'button', onclick: e => busy(e.currentTarget, () => api.taskAct(t.id, 'accept')).then(() => toast('Tasdiqlandi')).catch(() => {}) }, icon('check'), 'Tasdiqlash'), ask('ret', 'Qaytarish', 'Sabab', 'btn-ghost'));
     return h('section', { class: 'card card-b stack-s task-card' + (late(t) ? ' task-late' : '') },
-      h('div', { class: 'row between' }, h('b', null, t.title), h('div', { class: 'row', style: { gap: '6px' } }, pill(PRI[t.priority][0], PRI[t.priority][1]), pill(TST[t.status][0], TST[t.status][1]), late(t) ? pill('Muddati oʻtgan', 'red') : null)),
+      h('div', { class: 'row between' }, h('b', null, t.title), h('div', { class: 'row' }, pill(PRI[t.priority][0], PRI[t.priority][1]), pill(TST[t.status][0], TST[t.status][1]), late(t) ? pill('Muddati oʻtgan', 'red') : null)),
       h('div', { class: 'small muted' }, [t.ttj ? ttjName(t.ttj) : 'Barcha TTJ', `ijrochi: ${t.toName}`, `muddat: ${fmtDate(t.due)}`, `berdi: ${t.byName}`].join(', ')),
       t.expected ? h('div', { class: 'small' }, h('b', null, 'Kutilgan natija: '), t.expected) : null,
       t.result ? h('div', { class: 'small' }, h('b', null, 'Natija: '), t.result) : null,

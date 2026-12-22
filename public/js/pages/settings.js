@@ -85,7 +85,7 @@ function cats({ S, api }) {
     const dead = list.filter(c => c.deleted);
     clear(delBox, dead.length ? h('details', { class: 'card card-b' }, h('summary', null, `Oʻchirilgan toifalar (${dead.length})`),
       h('p', { class: 'small muted' }, 'Eski murojaatlar va ularning tarixi saqlanadi, faqat yangi murojaatda tanlab boʻlmaydi.'),
-      dead.map(c => h('div', { class: 'row', style: { marginTop: '8px' } }, icon(c.icon), c.name, h('span', { class: 'spacer' }),
+      dead.map(c => h('div', { class: 'row mt' }, icon(c.icon), c.name, h('span', { class: 'spacer' }),
         h('button', { class: 'btn btn-ghost btn-sm', type: 'button', onclick: () => { c.deleted = false; c.active = true; c.order = 999; mark(); } }, 'Tiklash')))) : null);
   }
   function edit(c) {
@@ -110,9 +110,9 @@ function cats({ S, api }) {
     const subs = rows(d.subs || [], [['name', 'Kichik boʻlim nomi (masalan: rozetka)']], { name: '' });
     const btn = h('button', { class: 'btn btn-primary', type: 'button' }, isNew ? 'Qoʻshish' : 'Tayyor');
     const m = modal({ title: isNew ? 'Yangi toifa' : d.name, wide: true, body: h('div', { class: 'form' },
-      field('Nomi', nm, 'Talaba «Nima boʻldi?» bosqichida shu nomni koʻradi.'),
+      field('Nomi', nm),
       h('div', { class: 'field' }, h('div', { class: 'label' }, 'Ikonka'), pick),
-      field('Namuna matn', ex, 'Mavzu maydonida xira yozuv boʻlib turadi.'),
+      field('Namuna matn', ex),
       h('div', { class: 'field' }, h('div', { class: 'label' }, 'Kimga boradi'), routeBox, addSel),
       d.system ? null : h('label', { class: 'check' }, sens, 'Maxfiy: faqat tarbiyachi koʻradi (sardorlarga koʻrinmaydi)'),
       h('div', { class: 'field' }, h('div', { class: 'label' }, 'Kichik boʻlimlar (ixtiyoriy)'), subs.el)),
@@ -163,7 +163,7 @@ function contacts({ S, api }) {
   const mark = () => { saveBtn.disabled = false; draw(); };
   function draw() {
     clear(dirBox, list.length ? h('div', { class: 'card' }, list.map((x, i) => h('div', { class: 'cat-row' },
-      x.photo ? h('img', { class: 'dir-ph', src: x.photo, alt: '', style: { width: '40px', height: '40px' } }) : h('span', { class: 'dir-ph', style: { width: '40px', height: '40px', fontSize: '13px' } }, initials(x.name)),
+      x.photo ? h('img', { class: 'dir-ph av-m', src: x.photo, alt: '' }) : h('span', { class: 'dir-ph av-m' }, initials(x.name)),
       h('div', null, h('b', null, x.name), h('div', { class: 'small muted' }, x.title, x.floor ? `, faqat ${x.floor}-qavat talabalariga` : '', x.phone ? `, ${x.phone}` : '')),
       h('div', { class: 'cat-act' },
         h('button', { class: 'icon-btn', type: 'button', 'aria-label': 'Yuqoriga', disabled: !i, onclick: () => { [list[i - 1], list[i]] = [list[i], list[i - 1]]; mark(); } }, icon('left')),
@@ -312,5 +312,5 @@ function modules({ S, api }) {
     await track(api, S, { area: 'Modullar', label: 'Modullar yoqildi/oʻchirildi', path: 'config', id: 'modules', before, after: { ...cur } });
     toast('Saqlandi');
   });
-  return h('section', { class: 'card card-b form narrow' }, h('h2', null, 'Modullar'), h('p', { class: 'small muted' }, 'Kerak boʻlmagan boʻlimni yashiring: u menyudan va qidiruvdan yoʻqoladi, lekin ma’lumotlari oʻchmaydi. Qayta yoqsangiz, hammasi oʻz joyida boʻladi.'), rows, b);
+  return h('section', { class: 'card card-b form narrow' }, h('h2', null, 'Modullar'), h('p', { class: 'small muted' }, 'Yashirilgan boʻlimning ma’lumoti oʻchmaydi.'), rows, b);
 }

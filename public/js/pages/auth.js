@@ -151,9 +151,9 @@ export function waitScreen(S) {
   const u = S.user;
   const out = h('button', { class: 'btn btn-ghost btn-block', type: 'button', onclick: () => api.signOut() }, icon('logout'), 'Chiqish');
   if (u.noProfile) return frame(S, 'Profil topilmadi', null,
-    [note('warn', 'alert', 'Hisob yaratilgan, lekin profil saqlanmagan. Chiqib, qayta roʻyxatdan oʻting yoki tarbiyachiga yozing.'), h('div', { style: { height: '12px' } }), out]);
+    [note('warn', 'alert', 'Hisob yaratilgan, lekin profil saqlanmagan. Chiqib, qayta roʻyxatdan oʻting yoki tarbiyachiga yozing.'), h('div', { class: 'mt' }), out]);
   if (u.status === 'blocked') return frame(S, 'Kirish yopilgan', null,
-    [note('red', 'ban', 'Sizga kirish bergan rahbaringiz kirishni yopgan. Sababini bilish uchun unga murojaat qiling.'), h('div', { style: { height: '12px' } }), out]);
+    [note('red', 'ban', 'Sizga kirish bergan rahbaringiz kirishni yopgan. Sababini bilish uchun unga murojaat qiling.'), h('div', { class: 'mt' }), out]);
   if (u.status === 'unverified') {
     const again = h('button', { class: 'btn btn-ghost btn-block', type: 'button' }, 'Xatni qayta yuborish');
     again.onclick = async () => { await busy(again, () => api.resendVerify()); toast('Xat qayta yuborildi'); };

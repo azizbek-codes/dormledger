@@ -1,10 +1,11 @@
 // Demo backend: localStorage’da ishlaydi, haqiqiy bazaga tegmaydi. Barcha ism va murojaatlar — namuna.
 // Ruxsatlar firestore.rules’ga oʻxshatib tekshiriladi, shunda demoda sinash ma’noli boʻladi.
 import { NOW, buildRequest, createdNotifs, act as doAct, syncStaff, sameStaff } from './logic.js';
-import { planError, mergeHemis, leaveLate, GATE_CHECK, attRate, checkReport, can, HOUR, DAY, MIN, defaultCats, catsDoc, ATT_DEFAULT, attCan, dutyDate, tkDate, dayBase, tkMinutes, GRANTS, ONE_PER_TTJ, TTJS, ttjName, roleLabel, OPEN, isOverdue, dueOf, grantRoles, canManage, TTJ_ROLES, POWER, techCat, setTtjs, ttjActive, housingTotals, availableCapacity, defaultRooms, REP_KEYS, accountOf, simpleStatus, placeLabel, roomsFromPlan, UNIVERSITY } from './model.js';
+import { ownerText, planError, mergeHemis, leaveLate, GATE_CHECK, attRate, checkReport, can, HOUR, DAY, MIN, defaultCats, catsDoc, ATT_DEFAULT, attCan, dutyDate, tkDate, dayBase, tkMinutes, GRANTS, ONE_PER_TTJ, TTJS, ttjName, roleLabel, OPEN, isOverdue, dueOf, grantRoles, canManage, TTJ_ROLES, POWER, techCat, setTtjs, ttjActive, housingTotals, availableCapacity, defaultRooms, REP_KEYS, accountOf, simpleStatus, placeLabel, roomsFromPlan, UNIVERSITY } from './model.js';
 import { seedAll, LEAVE_TEMPLATE, emptyStore, EMERGENCY, hash, timeOn, yearStart, nightIn } from './demo-seed.js';
 import { hashCode, normCode } from './api.js';
 import { UzError } from '../core/ui.js';
+import { dur } from '../core/fmt.js';
 import T from '../i18n/uz.js';
 
 const KEY = 'sd_demo_v8', KEY_E = 'sd_demo_empty', PH = 'sd_demo_ph_', PASS = 'demo1234';
@@ -601,7 +602,7 @@ export function createDemo() {
         const s = R.ttj[n], who = role => Object.values(s.users).find(x => x.role === role && x.status === 'active' && !x.viewer)?.name || '';
         // Faqat rasmiy hisobotlar: jonli murojaat, kunlik davomat, xona va shaxsiy roʻyxat bu javobga qoʻshilmaydi
         return { ttj: n, name: ttjName(n), cap: v.cap ?? null, residents: v.residents ?? null, free: v.free ?? null, emptyRooms: v.emptyRooms ?? null, attPct: v.attPct ?? null, absent: v.absent ?? null, total: v.reqTotal ?? null, done: v.reqDone ?? null, open: v.reqOpen ?? null, late: v.reqLate ?? null, ijro,
-          prevTotal: prev?.v.reqTotal ?? null, prevDone: prev?.v.reqDone ?? null, stage, state, fixed: cur?.fixed || [], pending: cur && wait && !wait.official ? wait.status : '', returnNote: cur ? '' : wait?.status === 'returned_t' ? wait.curatorNote || '' : wait?.status === 'returned_c' ? wait.adminNote || '' : '',
+          attN: cur ? cur.used.reduce((s, x) => s + (x.snap ? (x.snap.attP || 0) + (x.snap.attA || 0) + (x.snap.attE || 0) : 0), 0) : 0, prevTotal: prev?.v.reqTotal ?? null, prevDone: prev?.v.reqDone ?? null, stage, state, fixed: cur?.fixed || [], pending: cur && wait && !wait.official ? wait.status : '', returnNote: cur ? '' : wait?.status === 'returned_t' ? wait.curatorNote || '' : wait?.status === 'returned_c' ? wait.adminNote || '' : '',
           report: cur ? { status: 'approved', from: cur.last.from, to: cur.last.to, approvedAt: Math.max(...cur.used.map(x => x.approvedAt)), issues: cur.last.issues || '', help: cur.last.help || '', note: cur.last.adminNote || '',
             used: cur.used.map(x => ({ id: x.id, from: x.from, to: x.to, approvedAt: x.approvedAt, v: x.v, fixed: x.fixed })), skipped: cur.skipped } : null,
           near: stage === 'partial' ? { from: near.from, to: near.to, stage: near.official ? 'approved' : near.status } : null, tarbiyachi: who('admin'), resp: [who('admin') && `Tarbiyachi: ${who('admin')}`, who('binobon') && `Binobon: ${who('binobon')}`].filter(Boolean).join(', ') };
@@ -736,7 +737,7 @@ export function createDemo() {
       if (min >= cfg.dueMin || min < 12 * 60) { const miss = floors.filter(f => !db.att[`${date}_${f}`]?.submittedAt); if (miss.length) out.push({ p: 1, kind: 'att', text: `Davomat yuborilmagan: ${miss.map(f => f + '-qavat').join(', ')}`, link: '#/attendance' }); }
       // Har qatordagi son va havola ochadigan roʻyxat bitta qoidadan (model.js): v=1 — vazifadan kelingan, tugasa «Bu vazifa bajarilgan»
       syncLeaves(db, now); const late = Object.values(R.univ.leaves || {}).filter(l => l.ttj === u.ttj && leaveLate(l, now)).sort((a, b) => a.to - b.to);
-      const few = (l, n = 2) => l.slice(0, n).join(', ') + (l.length > n ? ` va yana ${l.length - n} ta` : ''), ago = ms => { const hrs = Math.floor((now - ms) / HOUR); return hrs >= 24 ? `${Math.floor(hrs / 24)} kun` : `${Math.max(1, hrs)} soat`; };
+      const few = (l, n = 2) => l.slice(0, n).join(', ') + (l.length > n ? ` va yana ${l.length - n} ta` : ''), ago = ms => dur(now - ms);
       if (late.length) out.push({ p: 1, kind: 'leave', n: late.length, text: late.length === 1 ? `${late[0].name} TTJga qaytmagan` : `${late.length} talaba TTJga qaytmagan`, sub: late.length === 1 ? `${late[0].room}-xona, ${ago(late[0].to)} kechikdi` : few(late.map(l => `${l.name} (${l.room})`)), link: '#/leaves?f=late&v=1', tel: late.length === 1 ? late[0].phone : '' });
       if (gateOn(db)) { const nf = Object.values(db.residents).filter(r => r.status === 'active' && r.face === false).length; if (nf) out.push({ p: 3, kind: 'face', n: nf, text: `${nf} talaba Face ID kiritmagan`, sub: 'Kiritilmaguncha turniketdagi holati noma’lum', link: '#/live?s=noface&v=1' }); }
       if (gateOn(db)) { const pr = presence(db), ids = k => Object.keys(pr).filter(id => db.residents[id]?.status === 'active' && k.includes(pr[id].status)), all = ids(GATE_CHECK), bad = ids(['out_bad']);
@@ -1331,7 +1332,7 @@ function putPhotos(id, list) {
   catch { throw new UzError(T.errors.quota, 'quota'); }
 }
 
-const fmtD = ms => tkDate(ms).slice(5).split('-').reverse().join('.');
+const fmtD = ms => tkDate(ms).split('-').reverse().join('.');
 // Hisobot uchun raqamlar: shu davr boʻyicha (tarbiyachi yuborgan paytdagi holat)
 // Har oʻtishda hisobot nusxasi arxivga (versiyalar)
 function repVer(r, by, label) {
@@ -1375,7 +1376,7 @@ function drillOne(n, kind, date) {
     const cats = st.cats?.list || [];
     return Object.values(st.requests).filter(r => OPEN.includes(r.status) && (kind === 'open' || isOverdue(r, now))).map(r => ({
       id: 'SD-' + String(r.no).padStart(6, '0'), cat: r.sensitive ? 'Maxfiy' : cats.find(c => c.id === r.category)?.name || r.category, place: placeLabel(r), room: r.placeType === 'room' ? r.place : '', floor: r.floor || 0,
-      status: simpleStatus(r), created: r.createdAt, due: dueOf(r), lateMs: Math.max(0, now - dueOf(r)), who: (r.assigneeNames || []).join(', ') })).sort((a, b) => a.due - b.due);
+      status: simpleStatus(r), created: r.createdAt, due: dueOf(r), lateMs: Math.max(0, now - dueOf(r)), who: ownerText(r, st.staff) })).sort((a, b) => a.due - b.due);
   }
   if (kind === 'cap' || kind === 'free') {
     const reg = st.g?.config?.rooms?.rooms || defaultRooms(st.pub).rooms, occ = {};

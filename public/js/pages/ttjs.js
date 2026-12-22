@@ -71,8 +71,7 @@ export default function ttjs({ S, api }) {
   function editDlg(t) {
     const name = inp({ value: t.name, maxlength: 60 }), act = sel([['1', 'Faol'], ['0', 'Faoliyatsiz (vaqtincha)']], t.active === false ? '0' : '1');
     const b = h('button', { class: 'btn btn-primary', type: 'button' }, 'Saqlash');
-    const m = modal({ title: `${t.name}: tahrirlash`, body: h('div', { class: 'form' }, field('Nomi', name), field('Holati', act, 'Faoliyatsiz TTJ umumiy jami va hisobotlarga qoʻshilmaydi. Ma’lumotlari oʻchmaydi.'),
-      h('p', { class: 'small muted' }, 'Qavat, xona va sigʻim TTJ ichidagi «Xonalar va bandlik» boʻlimida oʻzgartiriladi.')),
+    const m = modal({ title: `${t.name}: tahrirlash`, body: h('div', { class: 'form' }, field('Nomi', name), field('Holati', act, 'Faoliyatsiz TTJ umumiy jami va hisobotlarga qoʻshilmaydi. Ma’lumotlari oʻchmaydi.')),
       actions: [h('button', { class: 'btn btn-ghost', type: 'button', onclick: () => m.close() }, 'Bekor'), b] });
     b.onclick = () => busy(b, async () => { if (act.value === '0' && t.active !== false && !await confirmDlg({ title: `${t.name} faoliyatsiz qilinsinmi?`, ok: 'Faoliyatsiz qilish', danger: true })) return;
       await api.updateTtj(t.n, { name: name.value, active: act.value === '1' }); m.close(); toast('Saqlandi'); draw(); }).catch(() => {});

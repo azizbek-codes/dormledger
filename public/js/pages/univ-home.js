@@ -7,7 +7,7 @@ import { recHref } from './records.js';
 import { dmy, parseLocal, ymd, num, inp, fmtDT } from './kit.js';
 import { icon } from '../core/icons.js';
 import { loading, failed, fold, setTitle, empty, busy, toast, modal, pageHead, statRow, keepLast } from '../core/ui.js';
-import { ago, attPct } from '../core/fmt.js';
+import { dateText, attPct } from '../core/fmt.js';
 import { setupCard } from './setup.js';
 import arizalar, { isOut, isLate } from './arizalar.js';
 import { catLabel, ttjName, TTJS, dayBase, todayStart, hm } from '../data/model.js';
@@ -111,7 +111,7 @@ function overview({ S, api }) {
         clear(auBox, l.length ? h('ul', { class: 'log-list' }, l.slice(0, 40).map(x => h('li', null, h('span', null, `${x.where}: ${x.action}${x.details ? ' — ' + x.details : ''} (${x.byName || '—'}${x.as ? ', ' + x.as : ''})`), h('time', null, when(x.at)))))
           : h('div', { class: 'card-b' }, empty('Yozuv yoʻq'))); };
       const wheres = [...new Set(d.audit.map(x => x.where))];
-      clear(audit, h('div', { class: 'row filters card-b', style: { paddingBottom: 0 } },
+      clear(audit, h('div', { class: 'row filters card-b' },
         h('select', { class: 'select', 'aria-label': 'Joy', onchange: e => { AF.where = e.target.value; drawAu(); } }, h('option', { value: '' }, 'Barcha joylar'), wheres.map(w => h('option', { value: w }, w))),
         h('input', { class: 'input', type: 'search', placeholder: 'Xodim yoki amal', oninput: e => { AF.q = e.target.value.trim().toLowerCase(); drawAu(); } }),
         inp({ type: 'date', 'aria-label': 'Sanadan', onchange: e => { AF.from = e.target.value; drawAu(); } })), auBox);
@@ -142,7 +142,7 @@ function overview({ S, api }) {
   // Ishga tushirish roʻyxati: xona yoki xodim kiritilmagan boʻlsa tepada, faqat ulanish qolgan boʻlsa asosiy jadvaldan keyin
   const su = ['uadmin', 'super'].includes(role) ? setupCard(api) : {}, first = su.first ? su.el : null, later = su.first ? null : su.el;
   const layouts = {
-    prorector: () => [head, P.head, P.table, P.chart, P.review, P.leaves, fold('Tasdiqlangan hisobotlar', queue)],
+    prorector: () => [head, P.head, P.table, P.review, P.leaves, fold('Tasdiqlangan hisobotlar', queue)],
     curator: () => [head, cardI('Tekshiruvni kutayotgan hisobotlar', queue), cardI('TTJlar boʻyicha hisobot holati', status), fold('Soʻnggi hodisalar', events)],
     uadmin: () => [head, first, stats, main, later, cardI('Tasdiqlashni kutayotgan hisobotlar', queue), fold('Hisobot holati va mas’ullar', status), fold('Kelib-ketish arizalari', leavesBox), fold('TTJda boʻlgan talabalar, oxirgi 30 kecha', chart), fold('Soʻnggi hodisalar', events)],
     super: () => [head, first, stats, main, later, cardI('Tasdiqlashni kutayotgan hisobotlar', queue), fold('Hisobot holati va mas’ullar', status), fold('Kelib-ketish arizalari', leavesBox), fold('TTJda boʻlgan talabalar, oxirgi 30 kecha', chart),
@@ -154,10 +154,7 @@ function overview({ S, api }) {
 
 const pct = (a, b) => (b ? num(a / b * 100, 1) + '%' : '');
 const dm2 = dmy;
-function when(ms) {
-  const t = hm(ms), today = todayStart();
-  return ms >= today ? `bugun, ${t}` : ms >= today - 864e5 ? `kecha, ${t}` : fmtDT(ms);
-}
+const when = fmtDT;
 const cardI = (title, body) => h('section', { class: 'card' }, h('div', { class: 'card-h' }, h('h2', null, title)), body);
 
 // Bitta TTJ: admin, mas’ul shaxs va superadmin uchun batafsil (faqat koʻrish)
@@ -187,7 +184,7 @@ export function ttjPage(ctx) {
         h('thead', null, h('tr', null, ['Xodim', 'Lavozim', 'Faol ish', 'Muddati oʻtgan', 'Bajargan (30 kun)', 'Oxirgi kirish'].map(t => h('th', { scope: 'col' }, t)))),
         h('tbody', null, d.staff.sort((a, b) => order(a) - order(b)).map(x => h('tr', null,
           h('td', null, x.name, x.status !== 'active' ? h('span', { class: 'small muted' }, ` (${T.userStatus[x.status] || x.status})`) : null),
-          h('td', null, x.label), h('td', null, x.open), h('td', { class: x.late ? 'urg-urgent' : null }, x.late), h('td', null, x.done), h('td', null, x.lastSeenAt ? ago(x.lastSeenAt) : '—'))))))));
+          h('td', null, x.label), h('td', null, x.open), h('td', { class: x.late ? 'urg-urgent' : null }, x.late), h('td', null, x.done), h('td', null, x.lastSeenAt ? fmtDT(x.lastSeenAt) : '—'))))))));
   }).catch(e => clear(body, failed(e, load)));
   load();
   return h('div', { class: 'stack dash' },

@@ -20,7 +20,7 @@ const [a, z] = [dayBase('2026-12-19'), K.dayEnd('2026-12-19')], inR = s => { con
 t('19-dekabr 00:00 va 23:59 kiradi', [inR('2026-12-19T00:00:00'), inR('2026-12-19T23:59:59')], [true, true]);
 t('18-dekabr 23:59 va 20-dekabr 00:00 kirmaydi', [inR('2026-12-18T23:59:59'), inR('2026-12-20T00:00:00')], [false, false]);
 t('Kiritilgan vaqt qurilma mintaqasiga bogʻliq emas', K.parseLocal('2026-12-19T18:00'), Date.parse('2026-12-19T18:00:00+05:00'));
-t('Koʻrsatiladigan sana', [K.fmtDT(Date.parse('2026-12-18T20:30:00Z')), K.dmy(a)], ['19.12.2026 01:30', '19.12.2026']);
+t('Koʻrsatiladigan sana', [K.fmtDT(Date.parse('2026-12-18T20:30:00Z')), K.dmy(a)], ['19.12.2026, 01:30', '19.12.2026']);
 const now0 = Date.parse('2026-12-31T21:00:00Z'); // Toshkentda 2027-yil 1-yanvar 02:00
 t('Oy va yil chegarasi: «Shu oy» 1-yanvardan', PRO.range('month', now0).map(tkDate), ['2027-01-01', '2027-01-01']);
 t('Hisobot davri: semestr yanvarda sentyabrdan', REP.presetRange('term', now0), ['2026-09-01', '2027-01-01']);

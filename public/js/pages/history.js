@@ -65,7 +65,7 @@ export default function history({ S, api }) {
     };
     const m = modal({ title: 'Ortga qaytarish', body: h('div', { class: 'stack' }, h('p', null, h('b', null, x.label)),
       changedSince ? note('warn', 'alert', 'Bu oʻzgarishdan keyin shu maydonlar yana oʻzgartirilgan. Qaytarsangiz, keyingi oʻzgarish ham bekor boʻladi.') : note('ok', 'info', 'Faqat shu oʻzgarish qaytariladi. Boshqa maydonlarga tegilmaydi.'),
-      h('p', { class: 'small muted' }, 'Qaytarish yangi yozuv sifatida tarixga qoʻshiladi.')), actions: [h('button', { class: 'btn btn-ghost', type: 'button', onclick: () => m.close() }, 'Bekor'), h('button', { class: 'btn btn-primary', type: 'button', onclick: e => busy(e.currentTarget, async () => { await go(); m.close(); }) }, 'Qaytarish')] });
+      h('p', { class: 'small muted' }, 'Tarixda qoladi.')), actions: [h('button', { class: 'btn btn-ghost', type: 'button', onclick: () => m.close() }, 'Bekor'), h('button', { class: 'btn btn-primary', type: 'button', onclick: e => busy(e.currentTarget, async () => { await go(); m.close(); }) }, 'Qaytarish')] });
   }
   function trashView() {
     return trash.length ? h('div', { class: 'stack' }, trash.map(x => h('section', { class: 'card card-b row between' }, h('div', null, h('b', null, x.title), h('div', { class: 'small muted' }, `${x.label}, oʻchirilgan: ${fmtDT(x.deletedAt || x.updatedAt)}`)),

@@ -3,8 +3,8 @@
 import { h, clear } from '../core/dom.js';
 import { attChart, reqChart } from './chart.js';
 import { icon } from '../core/icons.js';
-import { loading, failed, card, fold, reqItem, setTitle, empty, modal, pageHead, statRow } from '../core/ui.js';
-import { todayStart, OPEN, catIcon, simpleStatus, catLabel, isOverdue, floorsOf, dueOf, AREAS, placeLabel, HOUR, DAY, reqNo } from '../data/model.js';
+import { loading, card, fold, reqItem, setTitle, empty, modal, pageHead, statRow, keepLast } from '../core/ui.js';
+import { todayStart, OPEN, catIcon, simpleStatus, catLabel, isOverdue, floorsOf, dueOf, ownerText, AREAS, placeLabel, HOUR, DAY, reqNo } from '../data/model.js';
 import { dur } from '../core/fmt.js';
 
 export default function dashboard(ctx, opt = {}) {
@@ -28,7 +28,9 @@ export default function dashboard(ctx, opt = {}) {
   const staff = h('div', null, loading(2));
   const stops = [], trend = h('div', { class: 'card-b' }), trendChart = () => { try { return attChart(api.attTrend(30)); } catch { return null; } };
 
-  stops.push(api.watchRequests({ scope: 'all', max: 5000 }, list => {
+  // Server javob bermasa: oxirgi sonlar vaqti bilan qoladi, «Qayta urinish» shu soʻrovni takrorlaydi
+  const live = keepLast(top, 'home-req'); let stopReq = null; stops.push(() => stopReq?.());
+  const load = () => { stopReq?.(); stopReq = api.watchRequests({ scope: 'all', max: 5000 }, list => { live.ok();
     const now = api.now(), d30 = now - 30 * DAY;
     const today = todayStart(now);
     const open = list.filter(r => OPEN.includes(r.status));
@@ -81,7 +83,7 @@ export default function dashboard(ctx, opt = {}) {
       ['Kechikkan', r => isOverdue(r, now), 'red'], ['Tasdiq kutmoqda', r => simpleStatus(r) === 'check', 'amber']];
     clear(flow, h('div', { class: 'choice-list' }, FL.map(([t, f, c]) => { const l = list.filter(f);
       return h('button', { class: 'choice' + (c === 'red' && l.length ? ' t-red' : ''), type: 'button', onclick: () => { const m = modal({ title: `${t} (${l.length})`, wide: true, body: l.length ? h('div', { class: 'list' }, l.map(r => h('a', { class: 'item', href: '#/r/' + r.id, onclick: () => m.close() },
-        h('b', null, r.title), h('div', { class: 'small muted' }, [reqNo(r), placeLabel(r), (r.assigneeNames || []).join(', ') || 'biriktirilmagan', r.hold ? `${r.hold.kind === 'material' ? 'material' : 'sabab'}: ${r.hold.text}` : null].filter(Boolean).join(', '))))) : empty('Yoʻq'),
+        h('b', null, r.title), h('div', { class: 'small muted' }, [reqNo(r), placeLabel(r), ownerText(r), r.hold ? `${r.hold.kind === 'material' ? 'material' : 'sabab'}: ${r.hold.text}` : null].filter(Boolean).join(', '))))) : empty('Yoʻq'),
         actions: [h('button', { class: 'btn btn-ghost', type: 'button', onclick: () => m.close() }, 'Yopish')] }); } }, h('span', null, t), h('b', null, l.length)); })));
     // Xodimlar samaradorligi
     const names = S.staff?.names || {};
@@ -100,7 +102,8 @@ export default function dashboard(ctx, opt = {}) {
       h('tbody', null, rows.map(x => h('tr', null, h('td', null, h('a', { href: '#/requests?who=' + x.id }, x.name)), h('td', null, x.open), h('td', null, x.prog), h('td', { class: x.mat ? 'urg-high' : null }, x.mat),
         h('td', { class: x.late ? 'urg-urgent' : null }, x.late), h('td', null, x.done), h('td', null, x.t), h('td', null, x.rate))))))
       : h('div', { class: 'card-b muted small' }, 'Hali hech kimga murojaat biriktirilmagan.'));
-  }, e => clear(attention, failed(e))));
+  }, e => { if (!live.loaded()) for (const x of [attention, cats, floors, repeat, quality, staff, today, trend]) clear(x, h('p', { class: 'muted card-b' }, 'Yuklanmadi')); live.fail(e, load); }); };
+  load();
 
 
   const el = h('div', { class: 'stack' },

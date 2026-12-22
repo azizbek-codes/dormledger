@@ -3,7 +3,7 @@ import { h, clear } from '../core/dom.js';
 import { icon } from '../core/icons.js';
 import { modal, toast, busy, field, dangerBtn, errMsg } from '../core/ui.js';
 import T from '../i18n/uz.js';
-import { URGENCY, urgencyLabel, roleLabel, simpleStatus, fitsCat } from '../data/model.js';
+import { URGENCY, urgencyLabel, roleLabel, simpleStatus, fitsCat, ownerText } from '../data/model.js';
 import { compress } from '../core/image.js';
 import { syncInventory } from './inventory.js';
 
@@ -63,7 +63,7 @@ export function holdDlg(c, kind) {
     run: async text => { await c.api.act(c.r, kind, { text }); toast(pause ? 'Toʻxtatildi, talaba va binobonga xabar ketdi' : 'Binobonga material soʻrovi ketdi'); },
   });
 }
-export const holdPill = r => r.hold ? h('span', { class: 'pill pill-' + (r.hold.kind === 'material' ? 'amber' : 'gray'), title: r.hold.text }, `${r.hold.kind === 'material' ? 'Material kerak' : 'Toʻxtatilgan'}: ${r.hold.text}`) : null;
+export const holdPill = r => r.hold ? h('span', { class: 'pill pill-' + (r.hold.kind === 'material' ? 'amber' : 'gray') }, `${r.hold.kind === 'material' ? 'Material kerak' : 'Toʻxtatilgan'}: ${r.hold.text}`) : null;
 
 export function confirmDlg(c) {
   let rating = 0;
@@ -150,7 +150,7 @@ export function adminBox(c, dlg) {
     h('div', { class: 'card-h' }, h('h2', null, 'Boshqaruv'), icon('settings')),
     h('div', { class: 'card-b stack' },
       h('div', { class: 'field' }, h('div', { class: 'label' }, 'Mas’ul'),
-        h('div', { class: 'row' }, h('span', null, r.assigneeNames?.length ? r.assigneeNames.join(', ') : 'Biriktirilmagan'), h('span', { class: 'spacer' }),
+        h('div', { class: 'row' }, h('span', null, ownerText(r)), h('span', { class: 'spacer' }),
           h('button', { class: 'btn btn-ghost btn-sm', type: 'button', onclick: () => dlg.assignDlg(c) }, icon('route'), 'Biriktirish'))),
       h('div', { class: 'field' }, h('div', { class: 'label' }, 'Status'), h('div', { class: 'row nowrap-row' }, stSel, save)),
       field('Muhimlik', urSel),

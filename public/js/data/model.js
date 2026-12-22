@@ -217,6 +217,16 @@ export function placeLabel(r) {
   const a = T.areas[r.place] || (/^[a-z][a-z_-]*$/.test(r.place || '') ? T.areas.other : r.place) || T.areas.other; // ichki kalit hech qachon ekranga chiqmaydi
   return r.floor ? `${r.floor}-qavat, ${a.toLowerCase()}` : a;
 }
+// Murojaat uchun hozir kim mas’ul — ROʻYXAT, MUROJAAT ICHI, YOZUVLAR va FAYLDA shu bitta qoidadan. Tarix yozuvlari oʻzgarmaydi.
+// Biriktirilgan xodim(lar) → oʻsha. Biriktirilmagan texnik ish → hech kim («Biriktirilmagan»). Qolgani → tarbiyachining oʻzi (logic.js route bilan bir xil).
+let STAFF = null;
+export const setStaff = s => { STAFF = s; };
+export function ownerIds(r, staff = STAFF) { return r.assignees?.length ? r.assignees : techCat(r.category) ? [] : (staff?.admins || []).slice(0, 1); }
+export function ownerText(r, staff = STAFF) {
+  if (r.assignees?.length) return r.assignees.map((id, i) => staff?.names?.[id] || r.assigneeNames?.[i] || 'Xodim').join(', ');
+  if (techCat(r.category)) return 'Biriktirilmagan';
+  const n = staff?.names?.[staff?.admins?.[0]]; return n ? `${n}, tarbiyachi` : 'Tarbiyachi';
+}
 export const reqNo = r => 'SD-' + String(r.no ?? r.id).padStart(6, '0');
 
 // ---- Muddat ----

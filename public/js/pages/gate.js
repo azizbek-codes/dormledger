@@ -1,6 +1,6 @@
 // Turniket (pilot: 1-TTJ). Qorovul paneli, real vaqt holati (tarbiyachi va sardor), talabaning oʻz holati.
 import { h, clear } from '../core/dom.js';
-import { dateTime } from '../core/fmt.js';
+import { dateTime, dateText } from '../core/fmt.js';
 import { HOLAT, holat } from '../data/holat.js';
 import { icon } from '../core/icons.js';
 import { loading, empty, toast, busy, field, setTitle, modal, card, pageHead, statRow, filterBar, statusPill, taskDone } from '../core/ui.js';
@@ -12,7 +12,7 @@ export const GS = HOLAT.gate;
 // Turniket qaysi usulda ochilsa ham bir xil ishlaydi
 export const METHODS = { card: 'Karta', face: 'Yuz', finger: 'Barmoq izi', qr: 'QR kod', pin: 'PIN kod' };
 const mName = e => e.kind === 'pass' || e.kind === 'nocard' ? 'Qoʻlda oʻtkazildi' : e.kind === 'override' ? `Tuzatildi${e.note ? ': ' + e.note : ''}` : METHODS[e.method] || 'Turniket';
-export const hm = ms => (!ms ? '—' : tkDate(ms) === tkDate(Date.now()) ? clock(ms) : dateTime(ms));
+export const hm = dateTime;
 const chip = st => statusPill('gate', st);
 const notOn = () => h('div', { class: 'card' }, empty('Turniket ulanmagan', 'Ulangach, kirish va chiqishlar shu yerda koʻrinadi. Ungacha talabaning holati noma’lum.'));
 
@@ -148,9 +148,9 @@ export function studentGateCard(api, here = false) {
   return h('section', { class: 'card card-b gate-me' },
     h('div', { class: 'row between' }, h('div', null, h('div', { class: 'small muted' }, 'Hozirgi holatingiz'), h('div', { class: 'gate-me-st' }, chip(g.status))),
       here ? null : h('a', { class: 'btn btn-ghost btn-sm', href: '#/my-gate' }, 'Tarix')),
-    g.noFace ? h('div', { class: 'small' }, 'Face ID kiritilmagan, shuning uchun turniket sizni tanimaydi') : h('div', { class: 'small' }, `Oxirgi kirish: ${hm(g.lastIn)}, oxirgi chiqish: ${hm(g.lastOut)}`),
+    g.noFace ? h('div', { class: 'small' }, 'Face ID kiritilmagan, shuning uchun turniket sizni tanimaydi') : h('div', { class: 'small' }, `Oxirgi kirish: ${dateText(g.lastIn)}; oxirgi chiqish: ${dateText(g.lastOut)}`),
     g.leave ? h('div', { class: 'small' }, `Faol ariza: qaytish muddati ${hm(g.leave.to)}`) : null,
-    g.blocked ? h('div', { class: 'small', style: { color: 'var(--red-d)' } }, `Karta ${hm(g.blocked)} da bloklangan`) : null);
+    g.blocked ? h('div', { class: 'small danger-t' }, `Karta ${hm(g.blocked)} da bloklangan`) : null);
 }
 export function myGatePage({ S, api, go }) {
   setTitle('Kirish-chiqish tarixim');

@@ -149,7 +149,7 @@ function marker(ctx, { date, floor, mode, onBack }) {
       h('div', { class: 'att-name' }, h('b', null, x.name),
         pr ? h('span', { class: 'live-chip ' + (pr.in ? 'in' : pr.in === false ? 'out' : 'unk') }, h('i'), pr.in ? `TTJ ichida, kirgan ${hhmm(pr.at)}` : pr.in === false ? `TTJ tashqarisida, chiqqan ${hhmm(pr.at)}` : 'Holati noma’lum')
           : h('span', { class: 'small muted' }, q ? `${x.room}-xona` : ''),
-        leaveOf[x.id] ? h('span', { class: 'pill pill-blue', title: 'Dekan arizani tasdiqlagan' }, `Ariza bor: ${dLabel(tkDate(leaveOf[x.id].to))} gacha`) : null,
+        leaveOf[x.id] ? h('span', { class: 'pill pill-blue' }, `Ariza bor: ${dLabel(tkDate(leaveOf[x.id].to))} gacha`) : null,
         diffOf(x.id) ? h('span', { class: 'pill pill-amber' }, `Farq bor, tekshiring: turniketda ${diffOf(x.id).in ? 'ichkarida' : 'tashqarida'} (${hhmm(diffOf(x.id).at)})`) : null,
         mode === 'admin' && leaveOf[x.id] && m !== 'e' && m !== 'p' ? h('button', { type: 'button', class: 'btn btn-ghost btn-sm', onclick: () => { draft.marks[x.id] = 'e'; draft.notes[x.id] = 'Ruxsatnoma asosida'; keep(); drawHead(); drawRooms(); drawList(); drawBar(); } }, 'Uzrli deb belgilash') : null),
       h('div', { class: 'att-btns', role: 'group', 'aria-label': x.name },
@@ -366,8 +366,8 @@ function adminView(ctx) {
   const lateBox = h('div');
   async function loadLate() {
     const l = (await api.glist('attLate', []).catch(() => [])).filter(x => !x.done).sort((a, b) => a.at - b.at);
-    clear(lateBox, l.length ? h('section', { class: 'card', style: { marginBottom: '12px' } }, h('div', { class: 'card-h' }, h('h2', null, `Kechikkan soʻrovlar (${l.length})`)),
-      h('div', { class: 'card-b stack' }, h('p', { class: 'small muted' }, 'Internet uzilib, muddat oʻtgandan keyin yuborilgan davomat. Tasdiqlasangiz, belgilar sabab bilan davomatga yoziladi; rad etsangiz, yozilmaydi.'),
+    clear(lateBox, l.length ? h('section', { class: 'card' }, h('div', { class: 'card-h' }, h('h2', null, `Kechikkan soʻrovlar (${l.length})`)),
+      h('div', { class: 'card-b stack' }, 
         l.map(x => { const p = JSON.parse(x.payload || '{}'), n = Object.keys(p.marks || {}).length;
           return h('div', { class: 'row between' }, h('span', null, h('b', null, `${dLabel(x.date)}, ${x.floor}-qavat`), h('span', { class: 'muted small' }, `, ${x.byName}, ${n} ta belgi`)),
             h('span', { class: 'row' }, h('button', { class: 'btn btn-ok btn-sm', type: 'button', onclick: e => busy(e.currentTarget, async () => { await api.saveAtt(x.date, x.floor, { marks: p.marks, notes: p.notes, roster: p.roster, submit: !!p.submit, reason: 'Oflayn yuborilgan kechikkan davomat tasdiqlandi' }); await api.gupdate('attLate', x.id, { done: true, result: 'qabul' }); toast('Davomatga yozildi'); loadLate(); }) }, 'Qabul qilish'),
@@ -446,7 +446,7 @@ function studentView(ctx) {
         x?.at ? [h('dt', null, 'Belgilangan'), h('dd', null, hm(x.at))] : null,
         x?.ok != null ? [h('dt', null, 'Tasdiqlangan'), h('dd', null, x.ok ? 'Ha' : 'Hali yoʻq')] : null,
         x?.note ? [h('dt', null, 'Izoh'), h('dd', null, x.note)] : null),
-      h('p', { class: 'small muted' }, 'Xato belgilangan boʻlsa, e’tiroz yuboring. U qavat sardori va tarbiyachiga boradi. Davomatni oʻzingiz oʻzgartira olmaysiz.')),
+      h('p', { class: 'small muted' }, 'Xato boʻlsa, e’tiroz yuboring.')),
       actions: [h('button', { class: 'btn btn-ghost', type: 'button', onclick: () => m.close() }, 'Yopish'),
         h('button', { class: 'btn btn-primary', type: 'button', onclick: () => { m.close(); go(`/new?cat=attendance&title=${encodeURIComponent(`Davomat: ${dLabel(date)}`)}&desc=${encodeURIComponent(`${dLabel(date)} kuni davomatimda «${T.att[s]}» deb belgilangan. Toʻgʻrisi: `)}`); } }, 'Davomat boʻyicha e’tiroz bildirish')] });
   }

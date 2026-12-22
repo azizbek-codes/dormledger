@@ -81,7 +81,6 @@ export default function agent(ctx) {
       h('section', { class: 'card card-b' },
         h('div', { class: 'row between' }, h('h2', null, 'Nima qilinadi'), h('span', { class: 'tag' }, plan.src === 'ai' ? 'AI tushundi' : 'Oddiy rejim')),
         plan.items.length ? h('ul', { class: 'ag-list' }, rows) : h('p', { class: 'muted' }, 'Hech qanday amal topilmadi. Namunalarga qarang.'),
-        h('p', { class: 'small muted' }, 'Hali hech narsa oʻzgarmadi. Belgilanganlar faqat «Tasdiqlash» dan keyin bajariladi.'),
         h('div', { class: 'row' }, doBtn, h('button', { class: 'btn btn-ghost', type: 'button', onclick: () => { plan = null; drawPlan(); } }, 'Bekor qilish'))));
   }
 
@@ -115,7 +114,6 @@ export default function agent(ctx) {
   function drawHist() {
     const list = history(me.uid);
     clear(histBox, h('section', { class: 'card card-b' }, h('h2', null, 'Tarix'),
-      h('p', { class: 'small muted' }, 'Shu qurilmadagi oxirgi 50 ta buyruq. Har bir amal «Sozlamalar → Jurnal» ga ham yoziladi va u yerdan oʻchmaydi.'),
       list.length ? h('ul', { class: 'ag-list' }, list.map((e, ei) => h('li', { class: 'ag-hist' },
         h('div', { class: 'small muted' }, dateTime(e.at), ', ', e.src === 'ai' ? 'AI' : 'oddiy rejim'),
         h('div', { class: 'small' }, '«', e.text.slice(0, 160), '»'),
@@ -152,7 +150,7 @@ export default function agent(ctx) {
         h('section', { class: 'card card-b form' }, field('Buyruq', input, 'Ctrl+Enter — koʻrib chiqish'), h('div', { class: 'row' }, go)),
         out, histBox),
       h('div', { class: 'stack' },
-        h('section', { class: 'card card-b' }, h('h2', null, 'Namunalar'), h('p', { class: 'small muted' }, 'Bosing — maydonga tushadi.'),
+        h('section', { class: 'card card-b' }, h('h2', null, 'Namunalar'),
           h('div', { class: 'ag-ex' }, EXAMPLES.map(t => h('button', { class: 'chip', type: 'button', onclick: () => { input.value = input.value ? input.value + '\n' + t : t; input.focus(); } }, t)))),
         cfgBox)));
   live = { drawHist, showCodes };

@@ -2,8 +2,8 @@
 import { h, add, clear } from './dom.js';
 import { icon } from './icons.js';
 import T from '../i18n/uz.js';
-import { urgencyLabel, catLabel, catIcon, placeLabel, reqNo, dueOf, isOverdue, dueSoon, simpleStatus, checkBy } from '../data/model.js';
-import { ago, dur, dateTime, num } from './fmt.js';
+import { urgencyLabel, catLabel, catIcon, placeLabel, reqNo, dueOf, isOverdue, dueSoon, simpleStatus, checkBy, ownerText } from '../data/model.js';
+import { dateText, dur, dateTime, num } from './fmt.js';
 import { holat } from '../data/holat.js';
 
 // ---- Xato matni ----
@@ -126,7 +126,7 @@ export const statusPill = (g, k) => { const [t, c] = holat(g, k); return h('span
 export async function busy(btn, fn) {
   const old = [...btn.childNodes];
   btn.style.minWidth = btn.offsetWidth ? btn.offsetWidth + 'px' : ''; btn.setAttribute('aria-busy', 'true');
-  btn.disabled = true; btn.replaceChildren(h('span', { class: 'spin', style: { width: '18px', height: '18px', borderWidth: '2px' } }));
+  btn.disabled = true; btn.replaceChildren(h('span', { class: 'spin spin-s' }));
   try { return await fn(); }
   catch (e) { console.error(e); toast(errMsg(e), 'bad'); throw e; }
   finally { btn.disabled = false; btn.removeAttribute('aria-busy'); btn.style.minWidth = ''; btn.replaceChildren(...old); }
@@ -139,10 +139,11 @@ export const failed = (e, retry) => h('div', { class: 'state err' }, icon('alert
   h('p', null, errMsg(e)), retry && h('button', { class: 'btn btn-ghost btn-sm', onclick: retry }, 'Qayta urinish'));
 // Yangilab boʻlmaganda: oxirgi yuklangan ma’lumot ekranda qoladi, tepasida uning vaqti va «Qayta urinish». Hech narsa yuklanmagan boʻlsa — oddiy xato koʻrinishi.
 // const live = keepLast(quti); ma’lumot kelganda live.ok(), xatoda live.fail(xato, qayta)
-export function keepLast(box) {
-  let at = 0, bar = null;
-  return { ok() { at = Date.now(); bar?.remove(); bar = null; },
-    fail(e, retry) { if (!at) return void clear(box, failed(e, retry)); bar?.remove();
+// key berilsa, oxirgi muvaffaqiyatli vaqt sahifa qayta ochilganda ham esda qoladi.
+export function keepLast(box, key = '') {
+  let at = 0, bar = null; const K = 'sd_ok_' + key, past = () => { try { return key ? +sessionStorage.getItem(K) || 0 : 0; } catch { return 0; } };
+  return { ok() { at = Date.now(); if (key) try { sessionStorage.setItem(K, at); } catch { } bar?.remove(); bar = null; }, loaded: () => at > 0,
+    fail(e, retry) { if (!at) return void clear(box, failed(e, retry), key ? h('p', { class: 'small muted last-ok' }, past() ? `Oxirgi muvaffaqiyatli yuklash: ${dateTime(past())}` : 'Bu qurilmada hali yuklanmagan') : null); bar?.remove();
       bar = h('div', { class: 'stale', role: 'status' }, h('span', null, `${errMsg(e)} Ekrandagi ma’lumot ${dateTime(at)} da yuklangan.`), retry ? h('button', { class: 'btn btn-ghost btn-sm', type: 'button', onclick: retry }, 'Qayta urinish') : null); box.before(bar); } };
 }
 export const note = (kind, ic, ...kids) => h('div', { class: 'note note-' + kind }, icon(ic), h('div', null, kids));
@@ -151,7 +152,7 @@ export const note = (kind, ic, ...kids) => h('div', { class: 'note note-' + kind
 // Talaba va xodim bir xil koʻradigan holat (nomi va rangi: data/holat.js)
 export function statusBadge(r) {
   const s = simpleStatus(r);
-  const [t, c] = holat('req', s); return h('span', { class: 'pill pill-' + c, title: T.simpleHint[s] }, t);
+  const [t, c] = holat('req', s); return h('span', { class: 'pill pill-' + c }, t);
 }
 export function dueTag(r, now = Date.now()) {
   if (isOverdue(r, now)) return h('span', { class: 'tag tag-red' }, icon('alert'), `Muddati oʻtgan: ${dur(now - dueOf(r))}`);
@@ -159,18 +160,18 @@ export function dueTag(r, now = Date.now()) {
   return null;
 }
 export const urgTag = r => r.urgency === 'urgent'
-  ? h('span', { class: 'tag urg-urgent' }, icon('zap'), urgencyLabel(r.urgency)) : null;
+  ? h('span', { class: 'tag tag-amber' }, icon('zap'), urgencyLabel(r.urgency)) : null;
 export const catTag = id => h('span', { class: 'tag' }, icon(catIcon(id)), catLabel(id));
 
 // Murojaat kartasi (roʻyxatlarda)
-export function reqItem(r, { showAuthor, now = Date.now() } = {}) {
+export function reqItem(r, { showAuthor, now = Date.now(), extra } = {}) {
   return h('a', { class: 'item', href: '#/r/' + r.id },
-    h('div', { class: 'item-top' }, h('span', { class: 'mono' }, reqNo(r)), catTag(r.category), h('span', { class: 'spacer' }), h('span', null, ago(r.createdAt, now))),
+    h('div', { class: 'item-top' }, h('span', { class: 'mono' }, reqNo(r)), catTag(r.category), h('span', { class: 'spacer' }), h('span', null, dateText(r.createdAt))),
     h('div', { class: 'item-title' }, r.title),
     h('div', { class: 'item-meta' }, statusBadge(r), h('span', { class: 'tag' }, icon('pin'), placeLabel(r)),
       showAuthor && h('span', { class: 'tag' }, `Yuborgan: ${r.authorName}`),
-      urgTag(r), dueTag(r, now), simpleStatus(r) === 'check' ? h('span', { class: 'tag tag-amber' }, `Javob ${dateTime(checkBy(r))} gacha`) : null,
-      r.assigneeNames?.length ? h('span', { class: 'tag' }, `Mas’ul: ${r.assigneeNames.join(', ')}`) : null));
+      urgTag(r), dueTag(r, now), simpleStatus(r) === 'check' ? h('span', { class: 'tag tag-amber' }, `Javob ${dateText(checkBy(r))} gacha`) : null,
+      extra, h('span', { class: 'tag' }, `Mas’ul: ${ownerText(r)}`)));
 }
 
 let fid = 0;

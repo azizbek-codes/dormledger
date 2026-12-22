@@ -33,7 +33,7 @@ export const xc = (v, s) => ({ v, s, xc: true });
 export const cv = x => (x && x.xc ? x.v : x);
 export function table(head, rows, empty = 'Ma’lumot yoʻq') {
   if (!rows.length) return h('p', { class: 'muted' }, empty);
-  rows = rows.map(r => r.map(c => (c && c.xc ? h('span', { class: 'xc xc-' + c.s }, c.v) : c)));
+  rows = rows.map(r => r.map(c => (c && c.xc ? h('span', { class: 'xc xc-' + c.s }, c.v) : typeof c === 'number' ? num(c) : c)));
   return h('div', { class: 'tbl-wrap' }, h('table', { class: 'tbl' },
     h('thead', null, h('tr', null, head.map(x => h('th', null, x)))),
     h('tbody', null, rows.map(r => h('tr', null, r.map(c => h('td', null, c)))))));
