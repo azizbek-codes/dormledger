@@ -4,7 +4,7 @@ import { h, clear } from '../core/dom.js';
 import { names } from '../data/holat.js';
 import { icon } from '../core/icons.js';
 import { loading, empty, toast, busy, field, note, setTitle, modal, errMsg, pageHead, confirmDlg, menuBtn, dueTag, statusBadge, keepLast } from '../core/ui.js';
-import { floorsOf, roomsOf, roomInfo, capOf, roomReg, defaultRooms, setRooms, floorOfRoom, roomsFromPlan, tkDate, ROOM_TYPES, isLiving, OPEN } from '../data/model.js';
+import { floorsOf, roomsOf, roomInfo, capOf, roomReg, defaultRooms, setRooms, floorOfRoom, roomsFromPlan, tkDate, ROOM_TYPES, isLiving, OPEN, gateSum } from '../data/model.js';
 import { planEditor } from './ttjs.js';
 import { attPct } from '../core/fmt.js';
 import { inp, sel, area, fmtDate, pill, track, keepF, saveF, num, pillOf, dataTable } from './kit.js';
@@ -47,6 +47,7 @@ export default function rooms(ctx, { single = '' } = {}) {
   if (query?.room && !single) { ctx.go('/room/' + query.room, true); return { el: h('div') }; }
   setTitle(single ? `${single}-xona` : 'Xonalar');
   const isAdmin = u.role === 'admin', RF = keepF('rooms', {});
+  let view = RF.view === 'now' ? 'now' : 'beds', tone = ''; // Koʻrinish: bandlik yoki hozir ichida
   let residents = null, reqs = {}, floor = RF.floor ?? floorsOf(S.pub)[0] ?? 1, filter = ['', 'free', 'full', 'bad', 'req'].includes(RF.filter) ? RF.filter : '', picked = '';
   const stops = [], body = h('div', { class: 'stack' }, loading(6)), panel = h('aside', { class: 'room-panel card', 'aria-live': 'polite' });
   const reg = () => roomReg();
@@ -59,7 +60,7 @@ export default function rooms(ctx, { single = '' } = {}) {
   let pres = null, reqList = [];
   stops.push(api.watchPresence?.(p => { pres = p; draw(); }) || (() => {}));
   // Uch holat: ichida, tashqarida, noma’lum. Xarita ham, xona sahifasi ham shu hisobdan foydalanadi.
-  const P = x => pres?.map?.[x.id], liveOf = l => ({ in: l.filter(x => P(x)?.in === true).length, out: l.filter(x => P(x)?.in === false).length, unk: l.filter(x => P(x)?.in == null).length });
+  const P = x => pres?.map?.[x.id], liveOf = l => gateSum(l, pres?.map), isNow = () => view === 'now' && !!pres;
   const hereOf = room => (residents || []).filter(x => x.room === room);
   const infoOf = id => { const n = hereOf(id).length, st = roomState(S, id, n), q = reqs[id] || { open: 0, late: 0 }; return { id, n, st, q, live: st.key !== 'svc' }; };
   const hit = (o, k) => !k || (k === 'free' ? o.st.free > 0 : k === 'full' ? o.st.key === 'full' : k === 'bad' ? o.st.key === 'bad' : o.q.open > 0);
@@ -67,7 +68,17 @@ export default function rooms(ctx, { single = '' } = {}) {
   // ---- Xarita ----
   const label = o => `${o.id}-xona. ${o.st.text}. ${o.n} yashovchi${o.q.open ? `, ${o.q.open} ta ochiq murojaat${o.q.late ? `, ${o.q.late} tasi kechikkan` : ''}` : ''}`;
   const mark = o => (o.q.open ? h('span', { class: 'rm-req' + (o.q.late ? ' late' : ''), title: `Ochiq murojaat: ${o.q.open}` }, icon('wrench'), o.q.open) : null);
+  // «Hozir ichida» katagi: ichidagilar / yashovchilar. Holati noma’lumlar «?» bilan alohida
+  const TONES = [['green', 'Hammasi ichida'], ['amber', 'Kimdir yoʻq'], ['red', 'Ruxsatsiz yoki qaytmagan'], ['unk', 'Holati noma’lum']];
+  const toneHit = (v, k) => !k || (k === 'unk' ? v.unk > 0 : v.tone === k), nowText = v => `${num(v.in)} / ${num(v.n)}`;
+  function nowCell(id) {
+    const o = infoOf(id), v = liveOf(hereOf(id)), empty = !v.n;
+    return h('button', { class: ['rm', 'now', v.tone && 'tone-' + v.tone, o.st.key === 'bad' && 'is-bad', !o.live && 'is-svc', (tone && (empty || !toneHit(v, tone))) && 'dim', picked === id && 'on'].filter(Boolean).join(' '), type: 'button', 'data-room': id, 'aria-pressed': String(picked === id), onclick: () => open(id),
+      'aria-label': `${id}-xona. ${empty ? 'Yashovchi yoʻq' : `TTJ ichida ${v.in}, yashovchi ${v.n}${v.bad ? `, ruxsatsiz yoki qaytmagan ${v.bad}` : ''}${v.unk ? `, holati noma’lum ${v.unk}` : ''}`}` },
+      h('span', { class: 'rm-t' }, h('b', null, id), h('span', null, empty ? (o.live && o.st.key !== 'bad' ? 'Boʻsh' : o.st.key === 'bad' ? 'Yopiq' : o.st.text) : `${v.in}/${v.n}`)), v.unk ? h('span', { class: 'rm-unk', title: `Holati noma’lum: ${v.unk}` }, `? ${v.unk}`) : null);
+  }
   function cell(id) {
+    if (isNow()) return nowCell(id);
     const o = infoOf(id), s = o.st, cls = ['rm', s.key === 'full' && 'is-full', s.key === 'bad' && 'is-bad', !o.live && 'is-svc', !hit(o, filter) && 'dim', picked === id && 'on'].filter(Boolean).join(' ');
     const at = { class: cls, type: 'button', 'data-room': id, title: s.text, 'aria-label': label(o), 'aria-pressed': String(picked === id), onclick: () => open(id) };
     const text = !o.live ? s.text : s.key === 'bad' ? 'Yopiq' : `${o.n}/${s.cap}`;
@@ -76,22 +87,26 @@ export default function rooms(ctx, { single = '' } = {}) {
   function plan(f, title) {
     const ids = roomsOf(S.pub, f), p = planOf(ids), l = ids.map(infoOf), side = (list, k) => [h('div', { class: 'wing wl ' + k }, list.slice(0, p.half).map(cell)), h('div', { class: 'wing wr ' + k }, list.slice(p.half).map(cell))];
     const used = l.reduce((a, o) => a + o.n, 0), free = l.reduce((a, o) => a + o.st.free, 0);
-    return h('section', { class: 'floor-plan' }, title ? h('div', { class: 'plan-h' }, h('h2', null, `${f}-qavat`), h('span', { class: 'muted' }, `${num(used)} yashovchi, ${num(free)} boʻsh oʻrin`)) : null,
+    return h('section', { class: 'floor-plan' }, isNow() ? (v => h('div', { class: 'plan-h' }, h('h2', null, `${f}-qavat`), h('span', null, 'TTJ ichida ', h('b', { class: 'now-sum' }, nowText(v)), v.unk ? h('span', { class: 'muted' }, `, holati noma’lum ${v.unk}`) : null)))(liveOf(residents.filter(x => x.floor === f)))
+      : title ? h('div', { class: 'plan-h' }, h('h2', null, `${f}-qavat`), h('span', { class: 'muted' }, `${num(used)} yashovchi, ${num(free)} boʻsh oʻrin`)) : null,
       h('div', { class: 'plan', style: { '--n': p.half, '--m': Math.max(1, p.cols - p.half) } }, ...side(p.sides[0], 'top'), h('div', { class: 'hall hl' }, h('span', null, 'Chap qanot')), h('div', { class: 'hall hs' }, h('span', null, 'Zina')), h('div', { class: 'hall hr' }, h('span', null, 'Oʻng qanot')), ...side(p.sides[1], 'bot')));
   }
   function draw() {
     if (!residents) return;
     try { reqs = api.roomReqs?.() || {}; } catch { reqs = {}; }
     if (single) return drawSingle();
-    saveF('rooms', { floor, filter });
+    saveF('rooms', { floor, filter, view });
     const floors = floorsOf(S.pub); if (floor !== 'all' && !floors.includes(floor)) floor = floors[0] || 'all';
     const shown = floor === 'all' ? floors : [floor], all = shown.flatMap(f => roomsOf(S.pub, f)).map(infoOf), n = k => all.filter(o => o.live && hit(o, k)).length;
     if (reg() && !all.length && !floors.length) return clear(body, h('div', { class: 'card' }, empty('Hali xona kiritilmagan', 'Qavat va xonalar qoʻshilgach, bino rejasi shu yerda chiqadi.', isAdmin ? h('button', { class: 'btn btn-primary', type: 'button', onclick: bulkDlg }, 'Qavat va xona qoʻshish') : null)));
+    const now = isNow(), rv = now ? all.filter(o => o.n).map(o => liveOf(hereOf(o.id))) : [];
     clear(body,
+      pres ? h('div', { class: 'row view-row' }, h('div', { class: 'seg', role: 'group', 'aria-label': 'Koʻrinish' }, [['beds', 'Bandlik'], ['now', 'Hozir ichida']].map(([k, t]) => h('button', { type: 'button', class: view === k ? 'on' : null, 'aria-pressed': String(view === k), onclick: () => { view = k; draw(); } }, t))), now ? h('span', { class: 'updated' }, `Yangilandi: ${hm(pres.at)}`) : null) : null,
       !reg() && isAdmin ? h('div', { class: 'card' }, empty('Xonalar roʻyxati hali yaratilmagan', null, h('button', { class: 'btn btn-primary', type: 'button', onclick: e => busy(e.currentTarget, async () => { await api.gset('config', 'rooms', { ...defaultRooms(S.pub), showFree: false, occ: {} }); toast('Xonalar roʻyxati yaratildi'); }) }, 'Roʻyxatni yaratish'))) : null,
       h('div', { class: 'toolbar' }, h('div', { class: 'tabs', role: 'tablist', 'aria-label': 'Qavat' }, [...floors, 'all'].map(f => h('button', { type: 'button', role: 'tab', 'aria-selected': String(floor === f), class: floor === f ? 'on' : null, onclick: () => { floor = f; picked = ''; draw(); } }, f === 'all' ? 'Butun bino' : `${f}-qavat`))),
-        h('div', { class: 'chips', role: 'group', 'aria-label': 'Ajratib koʻrsatish' }, [['free', 'Boʻsh oʻrin bor', ''], ['full', 'Toʻliq band', 'is-full'], ['bad', 'Yopiq', 'is-bad'], ['req', 'Murojaati bor', 'is-req']].map(([k, t, c]) => h('button', { type: 'button', class: 'chip' + (filter === k ? ' on' : ''), 'aria-pressed': String(filter === k), onclick: () => { filter = filter === k ? '' : k; draw(); } }, h('i', { class: 'key ' + c }), t, h('span', { class: 'cnt' }, n(k)))), h('span', { class: 'key-note' }, h('i', { class: 'key is-late' }), 'Kechikkan murojaat'))),
-      h('div', { class: 'rooms-layout' }, h('div', { class: 'stack' }, shown.map(f => plan(f, floor === 'all'))), panel));
+        now ? h('div', { class: 'chips', role: 'group', 'aria-label': 'Ajratib koʻrsatish' }, TONES.map(([k, t]) => h('button', { type: 'button', class: 'chip' + (tone === k ? ' on' : ''), 'aria-pressed': String(tone === k), onclick: () => { tone = tone === k ? '' : k; draw(); } }, h('i', { class: 'key tone-' + k }), t, h('span', { class: 'cnt' }, rv.filter(v => toneHit(v, k)).length))))
+        : h('div', { class: 'chips', role: 'group', 'aria-label': 'Ajratib koʻrsatish' }, [['free', 'Boʻsh oʻrin bor', ''], ['full', 'Toʻliq band', 'is-full'], ['bad', 'Yopiq', 'is-bad'], ['req', 'Murojaati bor', 'is-req']].map(([k, t, c]) => h('button', { type: 'button', class: 'chip' + (filter === k ? ' on' : ''), 'aria-pressed': String(filter === k), onclick: () => { filter = filter === k ? '' : k; draw(); } }, h('i', { class: 'key ' + c }), t, h('span', { class: 'cnt' }, n(k)))), h('span', { class: 'key-note' }, h('i', { class: 'key is-late' }), 'Kechikkan murojaat'))),
+      h('div', { class: 'rooms-layout' + (floor === 'all' ? '' : ' one-floor') }, h('div', { class: 'stack' }, shown.map(f => plan(f, floor === 'all'))), panel));
     drawPanel(all);
   }
   const wide = () => matchMedia('(min-width: 900px)').matches;
@@ -100,7 +115,15 @@ export default function rooms(ctx, { single = '' } = {}) {
   const reqRows = id => { const mine = reqList.filter(r => r.placeType === 'room' && r.place === id && OPEN.includes(r.status)), hidden = Math.max(0, (reqs[id]?.open || 0) - mine.length);
     return mine.length || hidden ? h('ul', { class: 'plain' }, mine.map(r => h('li', { class: 'row between' }, h('a', { href: '#/r/' + r.id }, r.title), dueTag(r) || statusBadge(r))), hidden ? h('li', { class: 'muted' }, `${hidden} ta texnik murojaat, binobonda`) : null) : h('p', { class: 'muted' }, 'Ochiq murojaat yoʻq'); };
   // Oʻng panel: xona tanlanmagan boʻlsa — qavatdagi e’tibor talab qiladigan xonalar
+  // Kim ichida, kim yoʻq — ismi bilan
+  const byGate = here => [['Ruxsatsiz yoki qaytmagan', x => ['out_bad', 'late'].includes(P(x)?.status)], ['Yoʻq', x => P(x)?.in === false && !['out_bad', 'late'].includes(P(x)?.status)], ['Holati noma’lum', x => P(x)?.in == null], ['TTJ ichida', x => P(x)?.in === true]].map(([t, f]) => [t, here.filter(f).sort((a, b) => a.name.localeCompare(b.name))]).filter(([, l]) => l.length);
+  const personRow = x => h('a', { href: '#/student/' + encodeURIComponent(x.id) }, h('span', null, x.name), P(x) ? pillOf('gate', P(x).status) : null);
   function drawPanel(all) {
+    if (!picked && isNow()) {
+      const ids = (floor === 'all' ? floorsOf(S.pub) : [floor]).flatMap(f => roomsOf(S.pub, f)), v = liveOf(residents.filter(x => floor === 'all' || x.floor === floor)), att = ids.map(id => ({ id, v: liveOf(hereOf(id)) })).filter(o => o.v.bad || o.v.unk).sort((a, b) => b.v.bad - a.v.bad || b.v.unk - a.v.unk);
+      return clear(panel, h('div', { class: 'card-h' }, h('h2', null, floor === 'all' ? 'Butun bino' : `${floor}-qavat`)), h('div', { class: 'card-b stack' }, h('dl', { class: 'kv' }, [['TTJ ichida', nowText(v)], ['Yoʻq', num(v.out)], ['Shundan ruxsatsiz yoki qaytmagan', num(v.bad)], ['Holati noma’lum', num(v.unk)]].map(([a, b]) => [h('dt', null, a), h('dd', null, h('b', null, b))])),
+        h('h3', null, att.length ? `Tekshirish kerak (${att.length})` : 'Tekshiriladigan xona yoʻq'), att.length ? h('div', { class: 'panel-list' }, att.slice(0, 8).map(o => h('button', { type: 'button', onclick: () => open(o.id) }, h('b', null, o.id), h('span', { class: o.v.bad ? 'danger-t' : null }, [o.v.bad && `${o.v.bad} ruxsatsiz yoki qaytmagan`, o.v.unk && `${o.v.unk} noma’lum`].filter(Boolean).join(', ')), icon('right')))) : null));
+    }
     if (!picked) { all ||= (floor === 'all' ? floorsOf(S.pub) : [floor]).flatMap(f => roomsOf(S.pub, f)).map(infoOf);
       const live = all.filter(o => o.live), used = all.reduce((a, o) => a + o.n, 0), free = all.reduce((a, o) => a + o.st.free, 0), att = live.filter(o => o.q.open || o.st.key === 'bad').sort((a, b) => b.q.late - a.q.late || b.q.open - a.q.open);
       return clear(panel, h('div', { class: 'card-h' }, h('h2', null, floor === 'all' ? 'Butun bino' : `${floor}-qavat`)), h('div', { class: 'card-b stack' }, h('dl', { class: 'kv' }, h('dt', null, 'Yashovchilar'), h('dd', null, h('b', null, `${num(used)} / ${num(used + free)}`)), h('dt', null, 'Boʻsh oʻrinlar'), h('dd', null, h('b', null, num(free))), pres ? [h('dt', null, 'Hozir TTJ ichida'), h('dd', null, h('b', null, num(liveOf(residents.filter(x => floor === 'all' || x.floor === floor)).in)))] : null),
@@ -108,7 +131,7 @@ export default function rooms(ctx, { single = '' } = {}) {
     const o = infoOf(picked), here = hereOf(picked), v = o.st;
     clear(panel, h('div', { class: 'card-h' }, h('h2', null, `${picked}-xona`), h('div', { class: 'row' }, pill(v.text, v.key === 'bad' ? 'gray' : v.key === 'full' ? 'blue' : 'gray'), h('button', { class: 'icon-btn', type: 'button', 'aria-label': 'Panelni yopish', onclick: () => open(picked) }, icon('x')))),
       h('div', { class: 'card-b stack' }, h('p', { class: 'small muted room-line' }, summaryOf(o, here)),
-        here.length ? h('div', { class: 'panel-list' }, [...here].sort((a, b) => a.name.localeCompare(b.name)).map(x => h('a', { href: '#/student/' + encodeURIComponent(x.id) }, h('span', null, x.name), P(x) ? pillOf('gate', P(x).status) : null))) : null,
+        here.length ? isNow() ? byGate(here).map(([t, l]) => [h('h3', null, `${t} (${l.length})`), h('div', { class: 'panel-list' }, l.map(personRow))]) : h('div', { class: 'panel-list' }, [...here].sort((a, b) => a.name.localeCompare(b.name)).map(personRow)) : null,
         v.free > 0 && isAdmin ? h('button', { class: 'btn btn-ghost btn-sm', type: 'button', onclick: () => placeDlg(picked) }, `Talaba joylashtirish (${v.free} boʻsh oʻrin)`) : null,
         h('h3', null, 'Ochiq murojaatlar'), reqRows(picked), h('a', { class: 'btn btn-primary', href: '#/room/' + picked }, 'Xona sahifasi')));
   }

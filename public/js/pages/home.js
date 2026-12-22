@@ -5,7 +5,7 @@ import { money } from './kit.js';
 import { date as fmtDate, dateText } from '../core/fmt.js';
 import { icon } from '../core/icons.js';
 import { loading, empty, failed, reqItem, card, setTitle, pageHead, statRow } from '../core/ui.js';
-import { OPEN, isOverdue, todayStart, reqGroup, checkBy, accountOf, DAY, can, reqNo, dutyDate, dayBase, floorsOf, hm, attWindows } from '../data/model.js';
+import { OPEN, isOverdue, todayStart, reqGroup, checkBy, accountOf, DAY, can, reqNo, dutyDate, dayBase, floorsOf, hm, attWindows, gateSum } from '../data/model.js';
 import { tasks } from './requests.js';
 import dashboard from './admin-home.js';
 import confidential from './confidential.js';
@@ -104,7 +104,9 @@ function leaderHome(ctx) {
   const kpis = h('div', null, loading(2));
   const recent = h('div', null, loading(3));
   const stops = [], att = h('section', { class: 'card card-b lead' }, loading(1));
-  let docs = null, n = {};
+  let docs = null, n = {}, people = [], pres = null, reqs = null;
+  const drawKpi = () => { if (!reqs) return; const open = reqs.filter(r => OPEN.includes(r.status)), lt = open.filter(r => isOverdue(r)).length, v = pres && gateSum(people, pres.map);
+    clear(kpis, statRow([v ? ['Hozir ichida', `${v.in} / ${v.n}`, { href: '#/live?s=all', sub: `${v.unk ? `holati noma’lum: ${v.unk}, ` : ''}yangilandi ${hm(pres.at)}` }] : null, ['Faol murojaatlar', open.length, { href: '#/requests' }], ['Muddati oʻtgan', lt, { href: '#/requests', tone: lt ? 'red' : null }], ['Bugun kelgan', reqs.filter(r => r.createdAt > todayStart()).length, { href: '#/requests?tab=all' }]])); };
   const drawAtt = () => {
     if (!docs) return; const now = api.now(), date = dutyDate(now), t = attWindows(date, S.attCfg), fl = u.floor ? [u.floor] : floorsOf(S.pub);
     const got = f => docs.find(d => d.floor === f), sent = fl.filter(f => ['submitted', 'approved'].includes(got(f)?.status)), marked = f => Object.values(got(f)?.marks || {}).filter(Boolean).length;
@@ -113,13 +115,12 @@ function leaderHome(ctx) {
     clear(att, h('div', { class: 'grow' }, h('div', { class: 'muted' }, `Davomat, ${fmtDate(dayBase(date))} kechasi`), h('b', { class: 'lead-n' }, big),
       back && u.floor ? h('div', { class: 'small danger-t' }, 'Koordinator qaytargan') : !all && now >= t.open ? h('div', { class: 'small ' + (now > t.due ? 'danger-t' : 'muted') }, `${hm(t.due)} gacha yuborilishi kerak`) : null), h('a', { class: 'btn btn-primary', href: '#/attendance' }, 'Davomatni ochish'));
   };
-  stops.push(api.watchResidents(u.floor ? { floor: u.floor } : {}, l => { n = {}; for (const r of l) if (r.status === 'active') n[r.floor] = (n[r.floor] || 0) + 1; drawAtt(); }), api.watchAtt(dutyDate(api.now()), u.floor || null, l => { docs = l; drawAtt(); }));
+  stops.push(api.watchResidents(u.floor ? { floor: u.floor } : {}, l => { people = l.filter(r => r.status === 'active'); drawKpi(); n = {}; for (const r of l) if (r.status === 'active') n[r.floor] = (n[r.floor] || 0) + 1; drawAtt(); }), api.watchAtt(dutyDate(api.now()), u.floor || null, l => { docs = l; drawAtt(); }));
   stops.push(api.watchRequests({ scope: 'floor', max: 100 }, list => {
-    const open = list.filter(r => OPEN.includes(r.status));
-    const lt = open.filter(r => isOverdue(r)).length;
-    clear(kpis, statRow([['Faol murojaatlar', open.length, { href: '#/requests' }], ['Muddati oʻtgan', lt, { href: '#/requests', tone: lt ? 'red' : null }], ['Bugun kelgan', list.filter(r => r.createdAt > todayStart()).length, { href: '#/requests?tab=all' }]]));
+    reqs = list; drawKpi();
     clear(recent, list.length ? h('div', { class: 'list' }, list.slice(0, 8).map(r => reqItem(r, { showAuthor: true }))) : empty('Hali murojaat yoʻq', 'Talaba yuborganda shu yerda koʻrinadi.'));
   }, e => clear(recent, failed(e))));
+  stops.push(api.watchPresence?.(p => { pres = p; drawKpi(); }) || (() => {}));
   const el = h('div', { class: 'stack' },
     pageHead(u.floor ? `${u.floor}-qavat` : 'Barcha qavatlar'),
     att, kpis, card('Oxirgi murojaatlar', h('a', { href: '#/requests' }, 'Barcha murojaatlar'), recent));

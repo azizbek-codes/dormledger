@@ -3,6 +3,10 @@
 import { navigationAllowed } from './router.js';
 import { modOn, aiOn } from '../data/model.js';
 
+// Har boʻlimning belgisi bitta joyda: menyuda ham, «Barcha boʻlimlar»da ham shu. Ikki boʻlimda bitta belgi ishlatilmaydi.
+const ICONS = { '/requests': 'inbox', '/attendance': 'checklist', '/leaves': 'file', '/live': 'inout', '/my-gate': 'inout', '/secret': 'lock', '/reception': 'clock', '/rooms': 'door', '/users': 'users', '/payments': 'wallet', '/inventory': 'box', '/people': 'userCheck', '/contacts': 'phone',
+  '/chain': 'fileCheck', '/reports': 'chart', '/history': 'history', '/activity': 'star', '/achievements': 'award', '/forms': 'edit', '/settings': 'settings', '/agent': 'message', '/health': 'activity', '/ttjs': 'building', '/ulanish': 'refresh', '/tasks': 'flag', '/clean': 'brush' };
+// Boʻlim yozuvidagi birinchi qiymat faqat bosh manzil («/») uchun kerak: u rolga qarab har xil ish
 const HOME = ['home', 'Bosh sahifa', [['/', 'Bosh sahifa']]];
 const EVENTS = tabs => ['star', 'Tadbirlar', tabs];
 const CONTACT = ['phone', 'Bogʻlanish', [['/contacts', 'Bogʻlanish']]];
@@ -29,7 +33,7 @@ const SECTIONS = {
     CONTACT],
   leader: [HOME, ['calendar', 'Davomat', [['/attendance', 'Davomat']]], ['door', 'Kirish-chiqish', [['/live', 'Hozirgi holat']]], ['inbox', 'Murojaatlar', [['/requests', 'Murojaatlar']]], EVENTS([['/activity', 'Faollik'], ['/forms', 'Soʻrovnomalar']]), CONTACT],
   binobon: [HOME, ['inbox', 'Murojaatlar', [['/requests', 'Murojaatlar']]], ['box', 'Inventar', [['/inventory', 'Inventar']]], ['users', 'Ishchilar', [['/people', 'Ishchilar']]], CONTACT],
-  guard: [['door', 'Kirish-chiqish', [['/', 'Kirish-chiqish']]], ['inbox', 'Vazifalar', [['/requests', 'Vazifalar']]], FORMS, CONTACT],
+  guard: [['inout', 'Kirish-chiqish', [['/', 'Kirish-chiqish']]], ['inbox', 'Vazifalar', [['/requests', 'Vazifalar']]], FORMS, CONTACT],
   tech: [['inbox', 'Vazifalar', [['/', 'Vazifalar']]], FORMS, CONTACT],
   cleaner: [['inbox', 'Vazifalar', [['/', 'Vazifalar']]], ['brush', 'Tozalik tekshiruvi', [['/clean', 'Tozalik tekshiruvi']]], FORMS, CONTACT],
   ombud: [['lock', 'Maxfiy murojaatlar', [['/', 'Maxfiy murojaatlar']]]],
@@ -44,7 +48,7 @@ const PARENT = [[/^\/r\//, '/requests'], [/^\/new$/, '/requests'], [/^\/records$
 
 export const allowed = (path, u) => navigationAllowed(path, u.role, modOn, u) && (path !== '/agent' || aiOn() || u.actAs === 'super');
 export function sections(u) {
-  return (SECTIONS[u.role] || [HOME]).map(([ic, name, tabs]) => ({ icon: ic, name, tabs: tabs.filter(([p]) => allowed(p, u)).map(([p, l]) => [p, u.superAs && p === '/people' ? 'Xodimlar' : l]) })).filter(s => s.tabs.length);
+  return (SECTIONS[u.role] || [HOME]).map(([ic, name, tabs]) => ({ icon: tabs[0][0] === '/' ? ic : ICONS[tabs[0][0]] || ic, name, tabs: tabs.filter(([p]) => allowed(p, u)).map(([p, l]) => [p, u.superAs && p === '/people' ? 'Xodimlar' : l]) })).filter(s => s.tabs.length);
 }
 // Joriy manzil qaysi boʻlimda: { section, tab, exact } — exact: aynan menyudagi sahifa (ichki sahifa emas)
 export function locate(path, u) {
@@ -56,8 +60,6 @@ export function locate(path, u) {
 // «Barcha boʻlimlar» kataklari: guruh va undagi tartib. Roʻyxatda yoʻq sahifa ikkinchi guruh oxiriga tushadi, yoʻqolib qolmaydi.
 const GROUPS = [['Kundalik ishlar', ['/requests', '/attendance', '/leaves', '/live', '/secret', '/reception']], ['TTJ boshqaruvi', ['/rooms', '/users', '/payments', '/inventory', '/people', '/contacts']],
   ['Hisobot va nazorat', ['/chain', '/reports', '/history']], ['Tadbirlar va soʻrovnomalar', ['/activity', '/forms']], ['Tizim', ['/settings', '/agent', '/health']]];
-const ICONS = { '/requests': 'inbox', '/attendance': 'checklist', '/leaves': 'file', '/live': 'route', '/my-gate': 'route', '/secret': 'lock', '/reception': 'clock', '/rooms': 'door', '/users': 'users', '/payments': 'wallet', '/inventory': 'box', '/people': 'userCheck', '/contacts': 'phone',
-  '/chain': 'send', '/reports': 'chart', '/history': 'history', '/activity': 'calendar', '/achievements': 'star', '/forms': 'list', '/settings': 'settings', '/agent': 'message', '/health': 'activity', '/ttjs': 'building', '/ulanish': 'refresh', '/tasks': 'flag', '/clean': 'brush' };
 // Tab nomi guruh ichida tushunarli, lekin alohida katakda yetarli emas: toʻliq nomi
 const FULL = { Oddiy: 'Murojaatlar', Maxfiy: 'Maxfiy murojaatlar', Roʻyxat: 'Talabalar', Bandlik: 'Xonalar', Tayyorlash: 'Hisobot tayyorlash', Qabul: 'Tarbiyachi qabuli', Faollik: 'Tadbirlar', Kalendar: 'Davomat', Tasdiqlash: 'Hisobotlarni tasdiqlash', Tekshirish: 'Hisobotlarni tekshirish', Tasdiqlangan: 'Tasdiqlangan hisobotlar' };
 // Hamma ochiladigan sahifalar («Barcha boʻlimlar» sahifasi va sinov uchun): [[guruh, [[manzil, ikonka, nom]]]]. Bosh sahifa menyuda.

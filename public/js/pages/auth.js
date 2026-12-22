@@ -1,6 +1,6 @@
 // Kirish, roʻyxatdan oʻtish, parolni tiklash va «tasdiq kutilmoqda» ekrani.
 import { h, formData } from '../core/dom.js';
-import { BUILDING_PHOTO } from '../config.js';
+import { BUILDING_PHOTO as PHOTO, VERSION } from '../config.js';
 import { icon } from '../core/icons.js';
 import { errMsg, note, toast, busy, field, modal } from '../core/ui.js';
 import { api } from '../data/api.js';
@@ -10,13 +10,15 @@ import { logo } from './shell.js';
 import T from '../i18n/uz.js';
 
 const uni = S => S.pub?.university || 'Toshkent davlat iqtisodiyot universiteti';
-const frame = (S, title, sub, body, after) => h('div', { class: 'auth' },
-  h('aside', { class: 'auth-side' }, BUILDING_PHOTO ? h('img', { class: 'auth-photo', src: BUILDING_PHOTO, alt: 'TTJ binosi' }) : h('div', { class: 'auth-photo auth-photo-empty' }, h('span', null, 'TTJ binosi surati uchun joy')),
-    h('div', { class: 'auth-side-t' }, h('span', { class: 'brand-mark' }, logo()), h('b', null, 'Talabalar turar joylari'), h('span', null, uni(S)))),
+const side = S => { const name = h('div', { class: 'auth-side-t' }, h('span', { class: 'brand-mark' }, logo()), h('b', null, 'Talabalar turar joylari'), h('span', null, uni(S)));
+  return h('aside', { class: 'auth-side' + (PHOTO.big ? '' : ' no-photo') }, PHOTO.big ? h('picture', null, h('source', { media: '(max-width: 899px)', srcset: PHOTO.small || PHOTO.big }), h('img', { class: 'auth-photo', src: PHOTO.big, alt: 'TTJ binosi' })) : null, name); };
+// Pastda: aloqa (sozlamada kiritilgan boʻlsa), versiya, yangilangan sana
+const foot = S => h('footer', { class: 'auth-foot' }, (S.pub?.contacts || []).filter(c => c.phone).slice(0, 1).map(c => h('span', null, `${c.title}: `, h('a', { class: 'nowrap', href: 'tel:' + c.phone.replace(/[^\d+]/g, '') }, c.phone))), h('span', null, `Versiya ${VERSION.n}, yangilangan: ${VERSION.date}`));
+export const frame = (S, title, sub, body, after) => h('div', { class: 'auth' }, side(S),
   h('main', { class: 'auth-main' }, h('div', { class: 'auth-box' },
     h('a', { class: 'auth-brand', href: '#/login' }, h('span', { class: 'brand-mark' }, logo()), h('span', { class: 'brand-txt' }, h('b', null, 'TTJ boshqaruvi'), h('small', null, uni(S)))),
     h('div', { class: 'auth-card' }, h('h1', null, title), sub && h('p', { class: 'muted auth-sub' }, sub), body),
-    emergencyMini(S), after)));
+    emergencyMini(S), after, foot(S))));
 // Parol maydoni: «Koʻrsatish» tugmasi bilan
 function passField(label, attrs, hint) {
   const i = h('input', { class: 'input', type: 'password', required: true, ...attrs });

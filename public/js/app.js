@@ -6,7 +6,7 @@ import { h, clear } from './core/dom.js';
 import { failed, toast, setTitle, closeModals, setNavInfo } from './core/ui.js';
 import { locate, allowed } from './core/nav.js';
 import { shell, mountShell } from './pages/shell.js';
-import { authPage, waitScreen } from './pages/auth.js';
+import { authPage, waitScreen, frame } from './pages/auth.js';
 import home from './pages/home.js';
 import newRequest from './pages/new-request.js';
 import requests from './pages/requests.js';
@@ -216,10 +216,7 @@ function closedScreen(S) {
 // Haqiqiy baza ulanmaguncha asosiy manzilda chiqadigan sahifa
 function introScreen() {
   setTitle('');
-  return h('main', { class: 'intro' }, h('div', { class: 'intro-in' }, h('img', { src: 'img/tsue-logo.png', alt: 'TDIU', width: 88, height: 88 }),
-    h('h1', null, 'TTJ boshqaruvi'), h('p', null, 'Toshkent davlat iqtisodiyot universiteti talabalar turar joylari'),
-    h('p', { class: 'intro-note' }, 'Tizim universitet bazasiga hali ulanmagan, shuning uchun kirish yopiq. Namuna ma’lumotlar bilan hamma rolni koʻrib chiqishingiz mumkin.'),
-    h('div', null, h('a', { class: 'btn btn-primary btn-lg', href: '?demo' }, 'Namunani ochish'))));
+  return frame({}, 'TTJ boshqaruvi', 'Tizim universitet bazasiga hali ulanmagan, kirish yopiq.', h('a', { class: 'btn btn-primary btn-block btn-lg', href: '?demo' }, 'Namunani koʻrish'));
 }
 
 function mount(res) {

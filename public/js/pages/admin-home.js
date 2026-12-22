@@ -32,7 +32,7 @@ export default function dashboard(ctx, opt = {}) {
   const live = keepLast(top, 'home-req'); let stopReq = null; stops.push(() => stopReq?.());
   const load = () => { stopReq?.(); stopReq = api.watchRequests({ scope: 'all', max: 5000 }, list => { live.ok();
     const now = api.now(), d30 = now - 30 * DAY;
-    const today = todayStart(now);
+    const day0 = todayStart(now); // «today» — bugungi ishlar bloki
     const open = list.filter(r => OPEN.includes(r.status));
     const late = open.filter(r => isOverdue(r, now));
     const recent = list.filter(r => r.createdAt >= d30);
@@ -42,7 +42,7 @@ export default function dashboard(ctx, opt = {}) {
     const fresh = list.filter(r => simpleStatus(r) === 'sent').length; let all = null; try { all = api.ttjCounts?.() || null; } catch { }
     clear(top, h('section', { class: 'card' }, h('div', { class: 'card-h' }, h('h2', null, SCOPE), h('a', { href: '#/requests?status=open' }, `Ochiq ${open.length}, shundan yangi ${fresh}`)),
       statRow([
-        ['Yangi, qabul qilinmagan', fresh, { href: '#/requests?status=sent', sub: `bugun kelgan: ${list.filter(r => r.createdAt >= today).length}` }],
+        ['Yangi, qabul qilinmagan', fresh, { href: '#/requests?status=sent', sub: `bugun kelgan: ${list.filter(r => r.createdAt >= day0).length}` }],
         ['Jarayonda', open.filter(r => simpleStatus(r) === 'accepted').length, { href: '#/requests?status=accepted', sub: 'ishga olingan' }],
         ['Muddati oʻtgan', late.length, { href: '#/requests?f=overdue', tone: late.length ? 'red' : null, sub: late.length ? null : 'shu yoʻnalishda yoʻq' }],
         ['Hal qilingan', list.filter(r => r.status === 'done' && r.doneAt >= d30).length, { href: '#/requests?done=30', sub: 'oxirgi 30 kunda' }]]),

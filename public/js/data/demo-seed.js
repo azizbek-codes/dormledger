@@ -73,7 +73,7 @@ export function seedAll(now = Date.now()) {
 
 // ---- Universitet darajasi ----
 function seedUniv(now, grants) {
-  const st = emptyStore({ ...DEFAULT_PUBLIC, dormName: 'Talabalar turar joylari', university: UNIVERSITY, emergency: EMERGENCY, contacts: [] });
+  const st = emptyStore({ ...DEFAULT_PUBLIC, dormName: 'Talabalar turar joylari', university: UNIVERSITY, emergency: EMERGENCY, contacts: [{ title: 'TTJ boʻyicha admin', name: '', phone: '+998 00 100 00 00' }] });
   const U = (name, role, email, extra = {}) => ({ name, email, role, status: 'active', floor: 0, room: '', ttj: 0, createdAt: timeOn(now - 110 * DAY, email, now), lastRequestAt: 0, lastSeenAt: now - (20 + hash(email) % 400) * MIN, ...extra });
   st.users = {
     u_super: U('Azizbek Ahmadov', 'super', 'superadmin@demo.uz'),

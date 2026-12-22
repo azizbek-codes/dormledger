@@ -369,6 +369,13 @@ export const leaveLate = (l, now = Date.now()) => l.status === 'approved' && !l.
 export const leaveUnknown = (l, now = Date.now()) => l.status === 'approved' && !l.returnedAt && !!l.noFace && l.from <= now;
 export const leaveOut = (l, now = Date.now()) => l.status === 'approved' && !l.returnedAt && !l.noFace && (l.gate ? !!l.exitAt && now <= l.to : l.from <= now && now <= l.to);
 export const GATE_CHECK = ['out_bad', 'late', 'unknown', 'never'];
+// Roʻyxatdagi talabalar hozir qayerda (turniket holatidan). Holati noma’lum — alohida, «yoʻq» emas.
+// tone: green — hamma ichida, amber — kimdir yoʻq, red — ruxsatsiz tashqarida yoki qaytmagan bor, unk — yoʻgʻi yoʻq, lekin holati noma’lum bor
+export function gateSum(list, map) {
+  const s = { n: list.length, in: 0, out: 0, unk: 0, bad: 0 };
+  for (const r of list) { const p = map?.[r.id]; s[p?.in === true ? 'in' : p?.in === false ? 'out' : 'unk']++; if (['out_bad', 'late'].includes(p?.status)) s.bad++; }
+  return { ...s, tone: !s.n ? '' : s.bad ? 'red' : s.out ? 'amber' : s.unk ? 'unk' : 'green' };
+}
 
 // ---- Davomat foizi: sahifa, hisobot, grafik va fayllarda yagona hisob ----
 // bor ÷ (bor + sababsiz yoʻq + uzrli) × 100. Belgilanmaganlar kirmaydi; belgi boʻlmasa null («—»).

@@ -435,7 +435,7 @@ export function createDemo() {
     // Demoda namuna: har talaba uchun vaqtga bogʻliq tasodifiy, lekin barqaror kirish-chiqish (1 soatlik qadam).
     // Pilot: turniket faqat 1-TTJda. Boshqa TTJlarda null (davomat qoʻlda).
     watchPresence(cb) {
-      const run = () => { if (!me || !['admin', 'leader', 'binobon', 'guard'].includes(me.role) || !gateOn(db)) return cb(null); cb({ source: 'demo', at: nowMs(), map: presence(db) }); };
+      const run = () => { if (!me || !['admin', 'leader', 'binobon', 'guard'].includes(me.role) || !gateOn(db)) return cb(null); const map = presence(db); if (me.role === 'leader' && me.floor) for (const id of Object.keys(map)) if (db.residents[id]?.floor !== me.floor) delete map[id]; /* sardor faqat oʻz qavatini oladi */ cb({ source: 'demo', at: nowMs(), map }); };
       const stop = watch(run), t = setInterval(run, 60e3);
       return () => { stop(); clearInterval(t); };
     },

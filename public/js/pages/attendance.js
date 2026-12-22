@@ -7,7 +7,7 @@ import { attChart } from './chart.js';
 import { dateInput } from '../core/date.js';
 import { icon } from '../core/icons.js';
 import { loading, empty, failed, toast, busy, field, note, modal, setTitle, errMsg, pageHead, statRow, statusPill, filterBar } from '../core/ui.js';
-import { roomsOf, floorsOf, attCan, attState, attWindows, dutyDate, tkDate, dayBase, hm, HOUR, DAY, capOf, roomInfo as regRoom, attMarks, attCover, normQ } from '../data/model.js';
+import { roomsOf, floorsOf, attCan, attState, attWindows, dutyDate, tkDate, dayBase, hm, HOUR, DAY, capOf, roomInfo as regRoom, attMarks, attCover, normQ, gateSum } from '../data/model.js';
 import { dur, attPct } from '../core/fmt.js';
 import T from '../i18n/uz.js';
 import { isOfflineErr, queueAtt } from '../data/offline.js';
@@ -132,11 +132,11 @@ function marker(ctx, { date, floor, mode, onBack }) {
   const nextUn = () => { const l = rooms(), k = l.indexOf(room), o = [...l.slice(k + 1), ...l.slice(0, k + 1)].find(r => { const i = roomInfo(r); return i.n && i.marked < i.n; }); if (o) { room = o; q = ''; drawHead(); drawRooms(); drawList(); listBox.scrollIntoView({ behavior: 'smooth', block: 'start' }); } };
   function drawRooms() {
     clear(roomsBox, rooms().map(r => {
-      const i = roomInfo(r), done = i.n && i.marked === i.n;
-      const live = pres && i.n ? (i.inn === i.n ? ' live-all' : i.inn ? ' live-some' : ' live-none') : '';
-      return h('button', { type: 'button', class: 'att-room' + (r === room && !q ? ' on' : '') + (done ? ' done' : i.marked ? ' part' : '') + (!i.n ? ' empty' : '') + live,
-        'aria-label': `${r}-xona: ${i.n} talaba, TTJ ichida ${i.inn}, ${i.marked} belgilangan`, onclick: () => { room = r; q = ''; drawHead(); drawRooms(); drawList(); listBox.scrollIntoView({ behavior: 'smooth', block: 'start' }); } },
-        h('b', null, r), h('span', null, i.n ? `${i.p}/${i.n}` : 'boʻsh'));
+      // Rang va son: bugun — turniket boʻyicha (Xonalar sahifasidagi qoida), oʻtgan kecha yoki turniketsiz — qoʻyilgan belgilar boʻyicha. Hammasi belgilangani — alohida ✓
+      const i = roomInfo(r), done = i.n && i.marked === i.n, v = pres && date === dutyDate(api.now()) ? gateSum(inRoom(r), pres.map) : { in: i.p, n: i.n, unk: 0, tone: i.a ? 'amber' : done ? 'green' : '' };
+      return h('button', { type: 'button', class: 'att-room' + (r === room && !q ? ' on' : '') + (v.tone ? ' tone-' + v.tone : '') + (!i.n ? ' empty' : ''),
+        'aria-label': `${r}-xona: ${i.n} talaba, ${v.in} tasi ichida${v.unk ? `, ${v.unk} holati noma’lum` : ''}, ${i.marked} belgilangan`, onclick: () => { room = r; q = ''; drawHead(); drawRooms(); drawList(); listBox.scrollIntoView({ behavior: 'smooth', block: 'start' }); } },
+        h('b', null, r), h('span', null, i.n ? `${v.in}/${v.n}` : 'boʻsh', v.unk ? h('span', { class: 'unk-n' }, ` ?${v.unk}`) : null), done ? h('span', { class: 'att-ok', title: 'Hammasi belgilangan' }, icon('check')) : null);
     }));
   }
   function row(x) {
@@ -237,7 +237,7 @@ function marker(ctx, { date, floor, mode, onBack }) {
   }
 
   draw();
-  const el = h('div', { class: 'stack att' }, head, h('div', { class: 'card card-b' }, roomsBox), listBox, h('div', { class: 'att-bar-wrap' }, bar),
+  const el = h('div', { class: 'stack att' }, head, h('div', { class: 'card card-b stack' }, roomsBox, h('div', { class: 'keys' }, [['green', 'Hammasi ichida'], ['amber', 'Kimdir yoʻq'], ['red', 'Ruxsatsiz yoki qaytmagan'], ['unk', '? — holati noma’lum']].map(([k, t]) => h('span', { class: 'key-note' }, h('i', { class: 'key tone-' + k }), t)), h('span', { class: 'key-note' }, h('span', { class: 'att-ok' }, icon('check')), 'Hammasi belgilangan'))), listBox, h('div', { class: 'att-bar-wrap' }, bar),
     mode !== 'leader' ? logBox(ctx, `${date}_${floor}`, stops) : null);
   return { el, stop: () => stops.forEach(f => f()) };
 }

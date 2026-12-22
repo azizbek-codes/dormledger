@@ -1,6 +1,7 @@
 // Prorektor: tanlangan davrdagi rasmiy (tasdiqlangan) hisobotlar jadvali, qator tafsiloti, davr xulosasi.
 // Raqamlar api.ttjPeriod dan: qaysi hisobot kirishi, ustma-ust davrlar va oʻrinlar qoidasi oʻsha yerda yozilgan.
 import { h, clear } from '../core/dom.js';
+import { icon } from '../core/icons.js';
 import { HOLAT, names } from '../data/holat.js';
 import { failed, toast, busy, field, fold, statRow, setTitle, pageHead, empty } from '../core/ui.js';
 import { inp, area, sel, fmtDT, dmy, dayEnd, keepF, saveF, num, exportCSV } from './kit.js';
@@ -41,7 +42,7 @@ const period = (from, to) => `${dmy(from)} – ${dmy(to)}`, fileOf = (from, to) 
 export function proSection({ api }) {
   const F = keepF('pro', { p: 'last', a: '', b: '' });
   let [from, to] = savedRange(F);
-  const tableBox = h('div'), figures = h('div'), meta = h('div', { class: 'pro-meta' });
+  const tableBox = h('div'), compact = h('div', { class: 'pro-list' }), figures = h('div'), meta = h('div', { class: 'pro-meta' });
   const reviewState = h('span', { class: 'small muted' }), leaves = h('div'), csv = h('button', { class: 'btn btn-ghost btn-sm', type: 'button' }, 'CSV yuklab olish');
   const detail = x => { location.hash = `#/ttj/${x.ttj}?` + (from == null ? 'p=last' : `from=${tkDate(from)}&to=${tkDate(to)}`); };
   let lastKey = 'oxirgi'; // oxirgi hisobotlar xulosasi shu hisobotlar toʻplamiga bogʻlanadi: yangi tasdiq kelsa, qayta koʻrib chiqiladi
@@ -98,8 +99,17 @@ export function proSection({ api }) {
     const stageOf = x => [h('span', null, STAGE[x.near?.stage || x.stage]), h('small', null, x.report ? (x.report.used.length > 1 ? `${x.report.used.length} hisobot: ` : '') + period(Math.min(...x.report.used.map(u => u.from)), Math.max(...x.report.used.map(u => u.to))) : whyOf(x) + (WHO[x.stage] === 'Tarbiyachi' ? `. Mas’ul: ${whoOf(x)}` : ''))];
     const row = x => h('tr', { class: x.report ? null : 'no-rep' }, h('td', { class: 'td-t' }, h('button', { class: 'record-link', type: 'button', 'aria-label': x.name + ' tafsilotini ochish', onclick: () => detail(x) }, x.name)),
       h('td', { 'data-l': 'Holat' }, stateTag(x)), h('td', { 'data-l': 'Hisobot bosqichi', class: 'stage' }, stageOf(x)), COLS.map(([k]) => cellOf(k, x[k], k === 'residents' && x.cap ? x.residents / x.cap * 100 : k === 'done' ? x.ijro : null, x.fixed.some(f => (FIELD[f] || f) === k))));
+    // Telefon va planshet: har TTJ bitta ixcham qator, qolgani bosilganda ochiladi (jadval bilan bir xil ma’lumot)
+    const val = (x, k, fixed) => [k === 'attPct' && x[k] != null ? num(x[k]) + '%' : num(x[k]), fixed ? h('small', null, ' Tuzatilgan') : null];
+    const small = (name, x, mark, more, tail) => h('details', { class: 'pro-row', name: 'pro' }, h('summary', null, h('b', null, name), h('span', null, num(x.free)), h('span', null, num(x.open)), h('span', { class: x.late ? 'urg-urgent' : null }, num(x.late)), mark, icon('right')),
+      h('div', { class: 'pro-more' }, h('dl', { class: 'kv' }, more, COLS.filter(([k]) => !['free', 'open', 'late'].includes(k)).map(([k, l]) => [h('dt', null, l), h('dd', null, val(x, k, x.fixed?.some(f => (FIELD[f] || f) === k)))])), tail));
+    const sumX = Object.fromEntries(COLS.map(([k]) => [k, totalOf(ok, k)]));
+    clear(compact, h('div', { class: 'pro-row pro-hd', 'aria-hidden': 'true' }, ['TTJ', 'Boʻsh oʻrin', 'Ochiq', 'Kechikkan', 'Tasdiq', ''].map(t => h('span', null, t))),
+      [...list].sort((x, y) => x.ttj - y.ttj).map(x => small(x.name, x, h('span', { class: x.report ? 'yes' : 'no', role: 'img', 'aria-label': x.report ? 'Tasdiqlangan' : STAGE[x.stage], title: x.report ? 'Tasdiqlangan' : STAGE[x.stage] }, icon(x.report ? 'checkCircle' : 'clock')),
+        [h('dt', null, 'Holat'), h('dd', null, stateTag(x)), h('dt', null, 'Hisobot bosqichi'), h('dd', { class: 'stage' }, stageOf(x))], h('button', { class: 'btn btn-ghost btn-sm', type: 'button', onclick: () => detail(x) }, 'Batafsil'))),
+      small('Jami', sumX, h('span', null, `${ok.length}/${list.length}`), null, null));
     const miss = COLS.map(([k, l]) => [l, ok.filter(x => x[k] == null).length]).filter(([, n]) => n);
-    clear(tableBox, h('div', { class: 'tbl-wrap stackable', tabindex: 0, role: 'region', 'aria-label': 'TTJlar boʻyicha rasmiy koʻrsatkichlar' },
+    clear(tableBox, compact, h('div', { class: 'tbl-wrap pro-wide', tabindex: 0, role: 'region', 'aria-label': 'TTJlar boʻyicha rasmiy koʻrsatkichlar' },
       h('table', { class: 'tbl report-ledger' }, h('thead', null, h('tr', null, ['TTJ', 'Holat', 'Hisobot bosqichi', ...COLS.map(c => c[1])].map((l, i) => h('th', { scope: 'col', class: i === 7 ? 'group-start' : null }, l)))),
         h('tbody', null, [...list].sort((x, y) => x.ttj - y.ttj).map(row)),
         h('tfoot', null, h('tr', null, h('td', { colspan: 3, class: 'td-t' }, `Jami · ${ok.length}/${list.length} TTJ tasdiqlangan`),

@@ -12,7 +12,7 @@ const inside = (el, x, y) => { const r = el.getBoundingClientRect(); return x >=
 
 export function installTapGuard() {
   let down = null;
-  addEventListener('pointerdown', e => { down = { x: e.clientX, y: e.clientY, t: Date.now(), owner: ownerOf(e.target), type: e.pointerType }; }, true);
+  addEventListener('pointerdown', e => { down = { x: e.clientX, y: e.clientY, t: Date.now(), owner: ownerOf(e.target), hit: ownerOf(document.elementFromPoint(e.clientX, e.clientY)), type: e.pointerType }; }, true);
   addEventListener('click', e => {
     // Klaviatura (Enter/Space) va dasturiy bosishlar tekshirilmaydi
     if (!e.isTrusted || !down || e.detail === 0 || Date.now() - down.t > 1500) return;
@@ -21,7 +21,8 @@ export function installTapGuard() {
     const d = down; down = null;
     // Label bosilsa, unga bogʻlangan input ham «bosiladi» — bu toʻgʻri holat
     const same = d.owner === co || (d.owner?.tagName === 'LABEL' && (d.owner.control === co || d.owner.contains(co))) || co.contains(d.owner);
-    if (same && inside(d.owner || co, d.x, d.y)) return;
+    // Butun qatorni qoplagan havola (::after) oʻz chegarasidan katta: barmoq ostidagi haqiqiy element ham hisobga olinadi
+    if (same && (inside(d.owner || co, d.x, d.y) || (d.owner && d.hit === d.owner))) return;
     e.preventDefault();
     e.stopImmediatePropagation();
   }, true);

@@ -15,5 +15,9 @@ export const DEMO = new URLSearchParams(location.search).has('demo') || !FIREBAS
 // Hozir ?demo siz ochilgan sayt namunaga yoʻnaltiruvchi sahifani koʻrsatadi (ishlamaydigan kirish formasi chiqmasin).
 export const LIVE_READY = false;
 
-// Kirish sahifasidagi TTJ binosi surati. Rasmni public/img ichiga qoʻying va shu yerga yozing, masalan 'img/bino.jpg'. Boʻsh boʻlsa, oʻrni belgilab koʻrsatiladi.
-export const BUILDING_PHOTO = '';
+// Kirish sahifasidagi TTJ binosi surati: public/img ichidagi fayllar. big — kompyuter (chap tomon, tik), small — telefon va planshet (yuqorida, yotiq).
+// big boʻsh boʻlsa, surat oʻrnida gerb bilan toza fon chiqadi.
+export const BUILDING_PHOTO = { big: '', small: '' };
+
+// Kirish sahifasi pastidagi versiya va yangilangan sana. Har nashrda qoʻlda yangilanadi.
+export const VERSION = { n: '0.4', date: '22.12.2026' };
