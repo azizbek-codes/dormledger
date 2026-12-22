@@ -14,7 +14,8 @@ export const muted = () => { try { return JSON.parse(localStorage.getItem(MUTE) 
 // Toifa yozilmagan eski xabarlarda havolasiga qarab aniqlanadi
 const BY_LINK = [['#/payments', 'payment'], ['#/reception', 'reception'], ['#/leaves', 'leave'], ['#/attendance', 'att'], ['#/activity', 'event']];
 export const nCat = n => (n.cat && n.cat !== 'info' ? n.cat : n.rid ? 'request' : BY_LINK.find(([l]) => (n.link || '').startsWith(l))?.[1] || 'info');
-export const nHref = n => n.link || (n.rid ? '#/r/' + n.rid : '#/notifications');
+// Havolani boshqa foydalanuvchi yozishi mumkin: faqat sayt ichidagi «#/…» manzil ochiladi, «javascript:» yoki begona sayt emas
+export const nHref = n => (/^#\/[^\s]*$/.test(n.link || '') ? n.link : n.rid ? '#/r/' + encodeURIComponent(n.rid) : '#/notifications');
 export const unreadCount = list => list.filter(n => !n.read && !n.arch && !muted().includes(nCat(n))).length;
 
 export function notifications({ S, api, go }) {
