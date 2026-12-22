@@ -6,7 +6,9 @@ import { join } from 'node:path';
 
 const CHROME = [process.env.CHROME, '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '/usr/bin/google-chrome', '/usr/bin/chromium',
   'C:/Program Files/Google/Chrome/Application/chrome.exe'].find(p => p && existsSync(p));
-export const sleep = ms => new Promise(r => setTimeout(r, ms));
+// Internetdagi sayt (TTJ_URL=https://…) mahalliydan sekin: kutishlar uzaytiriladi, kesh yoqiladi
+const UZOQ = /^https:/.test(process.env.TTJ_URL || '');
+export const sleep = ms => new Promise(r => setTimeout(r, UZOQ ? ms * 3 : ms));
 
 export async function openBrowser(extra = []) {
   if (!CHROME) throw new Error('Google Chrome topilmadi. CHROME=/yoʻl/chrome deb koʻrsating.');
@@ -26,7 +28,7 @@ export async function openBrowser(extra = []) {
     if (m.method === 'Page.javascriptDialogOpening') send('Page.handleJavaScriptDialog', { accept: true });
   };
   const send = (method, params = {}) => new Promise((ok, no) => { wait.set(++id, { ok, no }); ws.send(JSON.stringify({ id, method, params })); });
-  await send('Page.enable'); await send('Runtime.enable'); await send('Network.enable'); await send('Network.setCacheDisabled', { cacheDisabled: true });
+  await send('Page.enable'); await send('Runtime.enable'); await send('Network.enable'); await send('Network.setCacheDisabled', { cacheDisabled: !UZOQ });
   const b = {
     errors, send,
     async size(w, h = w < 600 ? 844 : w < 1000 ? 1024 : 900) { await send('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: w < 600 }); },
@@ -35,6 +37,8 @@ export async function openBrowser(extra = []) {
     async as(k, path = '/') { await b.ev(async (k, p) => { const m = await import('/js/data/api.js'); m.api.demoAs(k); location.hash = '#' + p; }, k, path); await sleep(350); },
     async ev(fn, ...args) { const r = await send('Runtime.evaluate', { expression: `(${fn})(...${JSON.stringify(args)})`, awaitPromise: true, returnByValue: true });
       if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description || r.exceptionDetails.text); return r.result.value; },
+    // Qayta yuklaydi va yangi sahifa chizilguncha kutadi (internetdagi saytda ham ishlaydi)
+    async reload() { await b.ev(() => { window.__eski = 1; setTimeout(() => location.reload(), 0); }); for (let i = 0; i < 150; i++) { await sleep(100); try { if (await b.ev(() => !window.__eski && document.readyState === 'complete' && !!document.querySelector('#main h1'))) break; } catch { } } await sleep(700); },
     // Haqiqiy sichqoncha bosishi: brauzer tarixida yangi yozuv faqat shunda aniq paydo boʻladi. js — elementni beradigan ifoda
     async tap(js) { const [x, y] = await b.ev(js => { const e = (0, eval)(js); e.scrollIntoView({ block: 'nearest' }); const q = e.getBoundingClientRect(); return [q.x + Math.min(8, q.width / 2), q.y + Math.min(8, q.height / 2)]; }, js); for (const type of ['mousePressed', 'mouseReleased']) await send('Input.dispatchMouseEvent', { type, x, y, button: 'left', clickCount: 1 }); await sleep(500); },
     async shot(file, full) { const o = { format: 'png' };
