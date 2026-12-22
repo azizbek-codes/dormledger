@@ -331,7 +331,7 @@ export function createDemo() {
       const n = ++db.counter; const id = String(n);
       r.no = n; db.requests[id] = r;
       db.events[id] = [stamp({ id: uid(), type: 'created', by: u.uid, byName: u.name, byRole: u.role, at: NOW, text: '' })];
-      db.users[u.uid].lastRequestAt = Date.now();
+      if (db.users[u.uid]) db.users[u.uid].lastRequestAt = Date.now(); // superadmin va admin TTJ hisoblari ichida emas
       if (photos.length) putPhotos(id, photos.map((d, i) => ({ id: 'p' + (i + 1), data: d, kind: 'problem', by: u.uid, at: Date.now() })));
       for (const x of createdNotifs({ ...r, id }, db.staff)) notify(x.to, x.text, id, u);
       save();

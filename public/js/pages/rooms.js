@@ -242,6 +242,7 @@ export default function rooms(ctx, { single = '' } = {}) {
     const m = modal({ title: `Qavatlar qoʻshish (${start}-qavatdan)`, wide: true, body: h('div', { class: 'form' }, pe.el), actions: [h('button', { class: 'btn btn-ghost', type: 'button', onclick: () => m.close() }, 'Bekor'), b] });
     b.onclick = () => busy(b, async () => {
       const p = pe.check(); if (!p) return;
+      const total = p.reduce((s, q) => s + q.rooms, 0); if (!await confirmDlg({ title: 'Qavatlar qoʻshilsinmi?', text: `${p.length} qavat, ${total} xona.`, ok: 'Qoʻshish' })) return;
       const c = clone();
       c.floors.push(...p.map(q => q.floor));
       c.rooms = c.rooms.concat(roomsFromPlan(p, c.rooms));
@@ -269,6 +270,7 @@ export default function rooms(ctx, { single = '' } = {}) {
       const nc = +cap.value || 0;
       if (nc) { const bad = ids.filter(id => isLiving(id) && occOf(residents || [], id) > nc); if (bad.length) return toast(`Bu xonalarda ${nc} dan koʻp talaba bor: ${bad.join(', ')}. Avval koʻchiring.`, 'bad'); }
       if (!nc && !state.value) return toast('Nimani oʻzgartirishni tanlang.', 'bad');
+      const what = [nc && `sigʻim ${nc}`, state.value && STATES[state.value].toLowerCase()].filter(Boolean).join(', '); if (!await confirmDlg({ title: `${f}-qavat oʻzgartirilsinmi?`, text: `${ids.length} xonaga qoʻllanadi: ${what}.`, ok: 'Qoʻllash' })) return;
       c.rooms = c.rooms.map(r => r.floor !== f ? r : { ...r, ...(nc && (r.type || 'live') === 'live' ? { cap: nc } : {}), ...(state.value ? { state: state.value } : {}) });
       await saveReg(c, `${f}-qavat: ${[nc && `sigʻim ${nc}`, state.value && STATES[state.value]].filter(Boolean).join(', ')}`); m.close(); toast('Qoʻllandi');
     });
