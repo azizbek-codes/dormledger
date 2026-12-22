@@ -7,7 +7,7 @@ import { roleLabel } from '../data/model.js';
 const REPORT_IN = 'Hisobotlar jadvalidan kerakli TTJ qatorini oching.';
 const G = {
   prorector: [
-    ['TTJlar holatini koʻrish', '/', 'Bosh sahifani ochish', ['Yuqoridan davrni tanlang: bugun, oy, chorak yoki oʻzingiz belgilagan sana.', 'Barcha TTJlar bitta jadvalda, raqam tartibida turadi.', 'Me’yorida: ijro 80% va undan yuqori. E’tibor kerak: 65–80%. Muammoli: 65% dan past yoki 5 va undan koʻp murojaat kechikkan.', 'Jadvalga davr ichida tugagan va admin tasdiqlagan hisobotlar kiradi. Bir kun ikki marta sanalmaydi.', 'TTJ nomini bosing: muammo, mas’ul, muddat va kerakli qaror ochiladi.', '«Tasdiqlanmagan» TTJ sababi bilan shu jadvalda turadi, raqamlari jamiga qoʻshilmaydi.']],
+    ['TTJlar holatini koʻrish', '/', 'Bosh sahifani ochish', ['Yuqoridan davrni tanlang: bugun, oy, chorak yoki oʻzingiz belgilagan sana.', 'Barcha TTJlar bitta jadvalda, raqam tartibida turadi.', 'Me’yorida: ijro 80% va undan yuqori. E’tibor kerak: 65–80%. Muammoli: 65% dan past yoki 5 va undan koʻp murojaat kechikkan.', 'Jadvalga boshlanishi ham, tugashi ham davrga tushgan, admin tasdiqlagan hisobotlar kiradi. Bir kun ikki marta sanalmaydi.', 'TTJ nomini bosing: muammo, mas’ul, muddat va kerakli qaror ochiladi.', '«Tasdiqlanmagan» TTJ sababi bilan shu jadvalda turadi, raqamlari jamiga qoʻshilmaydi.']],
     ['Topshiriq berish', '/tasks', 'Topshiriqlarni ochish', ['«Yangi topshiriq» tugmasini bosing.', 'Kimga, qaysi TTJ, vazifa va muddatni kiriting.', 'Natija kelgach, «Tekshirish kerak» boʻlimida tasdiqlang yoki qaytaring.']],
     ['Davr boʻyicha xulosa yozish', '/', 'Bosh sahifani ochish', ['Pastdagi «Davr boʻyicha xulosa» qatorini oching.', 'Xulosani yozib, «Xulosani saqlash» tugmasini bosing.']],
   ],

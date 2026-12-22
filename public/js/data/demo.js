@@ -582,7 +582,7 @@ export function createDemo() {
     async delAchv(id) { const u = active(), a = actsOf(db) && db.achv[id]; if (!['admin', 'leader'].includes(u.role) || !a) throw deny(); delete db.achv[id]; try { localStorage.removeItem(PH + 'ach_' + id); } catch { } log('Yutuq oʻchirildi', a.title); save(); },
     achvPhoto(id) { const a = db.achv?.[id]; if (!a || (me.role === 'student' && a.rid !== me.residentId)) throw deny(); return getPhotos('ach_' + id)[0]?.data || ''; },
     // ---- Prorektor: davr boʻyicha TTJlar (ijro, holat, xulosa) ----
-    // Davrga TUGASH SANASI shu davrga tushgan tasdiqlangan hisobotlar kiradi. Raqamlar faqat rasmiy nusxadan (tuzatishlari bilan) olinadi.
+    // Davrga faqat TOʻLIQ SIGʻGAN (boshlanishi ham, tugashi ham davr ichida) tasdiqlangan hisobot kiradi — foydalanuvchi qarori, 22.12.2026. Raqamlar faqat rasmiy nusxadan (tuzatishlari bilan) olinadi.
     // Murojaat sonlari kunlari ustma-ust tushmaydigan hisobotlar boʻyicha jamlanadi (bir kun ikki marta sanalmaydi); oʻrinlar — eng oxirgi hisobotdan.
     // Holat: tasdiqlanmagan — kulrang (jamiga qoʻshilmaydi); ijro ≥80% — me’yorida; 65–80% — e’tibor kerak; <65% yoki 5+ muddati oʻtgan — muammoli
     ttjPeriod(from, to) {
@@ -591,18 +591,20 @@ export function createDemo() {
       const len = to - from + 1, all = Object.entries(R.univ.reports || {}).map(([id, r]) => ({ id, ...r }));
       return clone(TTJS.filter(ttjActive).map(n => {
         const reports = all.filter(r => r.ttj === n), cur = officialSum(reports, from, to), prev = officialSum(reports, from - len, from - 1);
-        const inP = reports.filter(r => r.to >= from && r.to <= to).sort((a, b) => b.updatedAt - a.updatedAt);
+        const inP = reports.filter(r => fits(r, from, to)).sort((a, b) => b.updatedAt - a.updatedAt);
+        // Davrga qisman tushgan hisobot olinmaydi, lekin borligi va davri aytiladi («yubormagan» deyilmaydi)
+        const near = reports.filter(r => r.status !== 'draft' && r.from <= to && r.to >= from).sort((a, b) => b.to - a.to)[0];
         const wait = inP.find(r => r.status !== 'approved' && r.status !== 'draft');
-        const stage = cur ? (wait && wait.official ? 'revising' : 'approved') : wait?.status || 'none';
+        const stage = cur ? (wait && wait.official ? 'revising' : 'approved') : wait?.status || (near ? 'partial' : 'none');
         const v = cur?.v || {}, ijro = v.reqTotal ? v.reqDone == null ? null : v.reqDone / v.reqTotal * 100 : null;
-        const state = !cur ? 'gray' : v.reqTotal == null || (v.reqTotal && v.reqDone == null) ? 'nodata' : (ijro != null && ijro < 65) || v.reqLate >= 5 ? 'bad' : ijro != null && ijro < 80 ? 'warn' : 'ok';
+        const state = !cur ? (stage === 'partial' ? 'partial' : 'gray') : v.reqTotal == null || (v.reqTotal && v.reqDone == null) ? 'nodata' : (ijro != null && ijro < 65) || v.reqLate >= 5 ? 'bad' : ijro != null && ijro < 80 ? 'warn' : 'ok';
         const s = R.ttj[n], who = role => Object.values(s.users).find(x => x.role === role && x.status === 'active' && !x.viewer)?.name || '';
         // Faqat rasmiy hisobotlar: jonli murojaat, kunlik davomat, xona va shaxsiy roʻyxat bu javobga qoʻshilmaydi
         return { ttj: n, name: ttjName(n), cap: v.cap ?? null, residents: v.residents ?? null, free: v.free ?? null, emptyRooms: v.emptyRooms ?? null, attPct: v.attPct ?? null, absent: v.absent ?? null, total: v.reqTotal ?? null, done: v.reqDone ?? null, open: v.reqOpen ?? null, late: v.reqLate ?? null, ijro,
           prevTotal: prev?.v.reqTotal ?? null, prevDone: prev?.v.reqDone ?? null, stage, state, fixed: cur?.fixed || [], pending: cur && wait && !wait.official ? wait.status : '', returnNote: cur ? '' : wait?.status === 'returned_t' ? wait.curatorNote || '' : wait?.status === 'returned_c' ? wait.adminNote || '' : '',
           report: cur ? { status: 'approved', from: cur.last.from, to: cur.last.to, approvedAt: Math.max(...cur.used.map(x => x.approvedAt)), issues: cur.last.issues || '', help: cur.last.help || '', note: cur.last.adminNote || '',
             used: cur.used.map(x => ({ id: x.id, from: x.from, to: x.to, approvedAt: x.approvedAt, v: x.v, fixed: x.fixed })), skipped: cur.skipped } : null,
-          tarbiyachi: who('admin'), resp: [who('admin') && `Tarbiyachi: ${who('admin')}`, who('binobon') && `Binobon: ${who('binobon')}`].filter(Boolean).join(', ') };
+          near: stage === 'partial' ? { from: near.from, to: near.to, stage: near.official ? 'approved' : near.status } : null, tarbiyachi: who('admin'), resp: [who('admin') && `Tarbiyachi: ${who('admin')}`, who('binobon') && `Binobon: ${who('binobon')}`].filter(Boolean).join(', ') };
       }));
     },
     proReview(key) { return clone((R.univ.proReviews ||= {})[key] || null); },
@@ -1337,8 +1339,9 @@ function repVer(r, by, label) {
 }
 // Bitta TTJning davrdagi rasmiy raqamlari. Bir xil davr takrorlansa — eng yangi tasdiq; davrlar kesishsa — kengrogʻi olinadi, qolgani hisobga qoʻshilmaydi.
 const REP_FLOW = ['absent', 'reqTotal', 'reqDone', 'reqOpen', 'reqLate'], REP_STOCK = ['cap', 'residents', 'free', 'emptyRooms'];
+const fits = (r, from, to) => r.from >= from && r.to <= to;
 function officialSum(reports, from, to) {
-  const off = reports.filter(r => r.to >= from && r.to <= to && (r.status === 'approved' || r.official)).map(r => {
+  const off = reports.filter(r => fits(r, from, to) && (r.status === 'approved' || r.official)).map(r => {
     const o = r.status === 'approved' ? r : { ...r, ...r.official };
     return { ...o, id: r.id, from: r.from, to: r.to, approvedAt: o.approvedAt || r.updatedAt };
   }).sort((a, b) => (b.to - b.from) - (a.to - a.from) || b.approvedAt - a.approvedAt);
