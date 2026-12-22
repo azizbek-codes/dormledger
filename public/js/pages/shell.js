@@ -17,7 +17,6 @@ const quickPaths = {
 };
 
 export function shell(root, S, path) {
-  if (api.mode === 'demo') applyMenu();
   const user = S.user, list = sections(user), at = locate(path, user);
   const link = s => h('a', { href: '#' + s.tabs[0][0], class: 'menu-link', title: s.name, 'aria-current': at.section?.name === s.name ? 'page' : null }, icon(s.icon), h('span', null, s.name));
   const navigation = () => h('nav', { class: 'side-nav', 'aria-label': 'Asosiy menyu' }, list.map(link));
@@ -60,7 +59,7 @@ export function shell(root, S, path) {
     icon('right'), h('span', { class: 'crumb-cur', 'aria-current': 'page' }, at.exact ? (at.section.tabs.length > 1 ? at.tab[1] : at.section.name) : at.extra?.[2] || ''));
   const bar = (cls, ...kids) => h('div', { class: 'strip ' + cls }, h('div', { class: 'wrap' }, kids));
   clear(root, h('a', { class: 'skip-main', href: '#main', onclick: e => { e.preventDefault(); main.focus(); } }, 'Asosiy qismga oʻtish'),
-    api.mode === 'demo' ? bar('strip-demo', h('span', null, h('b', null, 'Demo:'), api.demoIsEmpty() ? ' boʻsh holat ' : ' namuna ma’lumotlar', api.demoIsEmpty() ? h('button', { class: 'demo-back', type: 'button', onclick: () => emptyMode(false) }, 'Namunaga qaytish') : null), menuPick(), h('button', { class: 'demo-switch', type: 'button', onclick: demoSettings }, h('span', null, `${roleLabel(user)}${user.ttj ? `, ${ttjName(user.ttj)}` : ''}`), h('u', null, 'Rolni almashtirish'))) : null,
+    api.mode === 'demo' ? bar('strip-demo', h('span', null, h('b', null, 'Demo:'), api.demoIsEmpty() ? ' boʻsh holat ' : ' namuna ma’lumotlar', api.demoIsEmpty() ? h('button', { class: 'demo-back', type: 'button', onclick: () => emptyMode(false) }, 'Namunaga qaytish') : null), h('button', { class: 'demo-switch', type: 'button', onclick: demoSettings }, h('span', null, `${roleLabel(user)}${user.ttj ? `, ${ttjName(user.ttj)}` : ''}`), h('u', null, 'Rolni almashtirish'))) : null,
     side, drawer,
     h('div', { class: 'main-col' }, top,
       S.sys?.mode && S.sys.mode !== 'normal' ? bar('strip-red', h('b', null, { maintenance: 'Texnik xizmat rejimi', shutdown: 'Favqulodda toʻxtatish', closed: 'Platforma yopilgan' }[S.sys.mode]), h('a', { href: '#/settings?tab=danger' }, 'Tizimni boshqarish')) : null,
@@ -81,13 +80,6 @@ export function mountShell(S) {
 }
 
 function emptyMode(on) { api.demoEmpty(on); location.hash = '#/'; location.reload(); }
-// Yon menyu varianti: A — toʻq neytral, B — bosiq koʻk. Faqat demoda koʻrib tanlash uchun; tanlov shu brauzerda turadi.
-const menuVar = () => (localStorage.getItem('sd_menu') === 'a' ? 'a' : 'b');
-const applyMenu = () => { document.documentElement.dataset.menu = menuVar(); };
-function menuPick() {
-  const box = h('span', { class: 'menu-pick', role: 'group', 'aria-label': 'Yon menyu varianti' }), draw = () => clear(box, 'Menyu:', ['a', 'b'].map(k => h('button', { type: 'button', 'aria-pressed': String(menuVar() === k), onclick: () => { localStorage.setItem('sd_menu', k); applyMenu(); draw(); } }, k.toUpperCase())));
-  draw(); return box;
-}
 function demoSettings() {
   const roles = roleSel(api.demoUsers());
   const clock = clockSel();
@@ -98,7 +90,7 @@ function demoSettings() {
   const empty = h('input', { type: 'checkbox', checked: api.demoIsEmpty(), onchange: e => emptyMode(e.target.checked) });
   const net = h('input', { type: 'checkbox', checked: !api.demoNetOk(), onchange: e => { api.demoNet(!e.target.checked); dialog.close(); } });
   const dialog = modal({ title: 'Rolni almashtirish', body: h('div', { class: 'form' },
-    roles, field('Davomatni tekshirish vaqti', clock), menuPick(),
+    roles, field('Davomatni tekshirish vaqti', clock),
     h('label', { class: 'check' }, empty, h('span', null, 'Boʻsh holatni koʻrish', h('span', { class: 'small muted' }, '. Namuna yashiriladi, oʻchmaydi'))),
     h('label', { class: 'check' }, net, 'Server javob bermayotgan holatni koʻrish'), h('div', null, reset)),
     actions: [h('button', { class: 'btn btn-primary', type: 'button', onclick: () => dialog.close() }, 'Yopish')] });
