@@ -34,7 +34,7 @@ function overview({ S, api }) {
   let reports = [], leaves = [];
 
   // Raqam bosilsa — aynan shu sonni hosil qilgan yozuvlar (#/records)
-  const LAB = { cap: 'Sigʻim', residents: 'Band', free: 'Boʻsh', p: 'TTJda bor', e: 'Ruxsatli yoʻq', a: 'Sababsiz yoʻq', open: 'Ochiq murojaat', late: 'Muddati oʻtgan' };
+  const LAB = { cap: 'Sigʻim', residents: 'Band', free: 'Boʻsh', p: 'Davomatda bor', e: 'Ruxsatli yoʻq', a: 'Sababsiz yoʻq', open: 'Ochiq murojaat', late: 'Muddati oʻtgan' };
   const dcell = (n, kind, v, cls) => h('td', { 'data-l': LAB[kind], class: cls || null }, v > 0 ? h('a', { class: 'num-link', href: recHref(kind, n), 'aria-label': `${n ? ttjName(n) : 'Barcha TTJlar'}: ${num(v)} ta yozuvni ochish` }, num(v)) : num(v));
   // Jadval tartibi nomi bilan: muddati oʻtgani koʻp TTJ tepada yoki TTJ raqami boʻyicha
   const SF = keepF('adm-sort', { by: 'late' }), sortSel = sel([['late', 'Muddati oʻtgani koʻp'], ['n', 'TTJ raqami']], SF.by); sortSel.onchange = () => { SF.by = sortSel.value; saveF('adm-sort', SF); if (last.length) draw(last, lastEv); };
@@ -58,7 +58,7 @@ function overview({ S, api }) {
     const nights = [...new Set(list.map(x => x.att.at ? x.attDate : ''))].filter(Boolean).sort(), sent = Math.max(0, ...list.map(x => x.att.at || 0));
     tableSub.textContent = nights.length ? `Davomat: ${nights.map(d => dmy(dayBase(d))).join(', ')} kechasi${sent ? `, oxirgi yuborilgan ${hm(sent)}` : ''}` : 'Davomat hali yuborilmagan';
     // Keng ekranda mantiqiy tartib; planshet va telefonda muammoli ustunlar birinchi: kechikkan, sababsiz yoʻq, ochiq
-    const C = { cap: ['Sigʻim'], residents: ['Band'], pct: ['Bandlik'], free: ['Boʻsh'], p: ['TTJda bor'], e: ['Ruxsatli yoʻq'], a: ['Sababsiz yoʻq', 1], open: ['Ochiq murojaat'], late: ['Muddati oʻtgan', 1] };
+    const C = { cap: ['Sigʻim'], residents: ['Band'], pct: ['Bandlik'], free: ['Boʻsh'], p: ['Davomatda bor'], e: ['Ruxsatli yoʻq'], a: ['Sababsiz yoʻq', 1], open: ['Ochiq murojaat'], late: ['Muddati oʻtgan', 1] };
     const order = narrow.matches ? ['late', 'a', 'open', 'free', 'residents', 'cap', 'pct', 'p', 'e'] : ['cap', 'residents', 'pct', 'free', 'p', 'e', 'a', 'open', 'late'], split = narrow.matches ? ['free', 'p'] : ['p', 'open'];
     const H = [['TTJ'], ...order.map(k => [C[k][0], split.includes(k)])];
     const cells = (n, x) => order.map(k => { const cls = [split.includes(k) && 'group-start', C[k][1] && x[k] && 'urg-urgent'].filter(Boolean).join(' '); return k === 'pct' ? h('td', { 'data-l': 'Bandlik', class: cls || null }, pct(x.residents, x.cap) || '—') : dcell(n, k, x[k], cls); });
@@ -81,9 +81,12 @@ function overview({ S, api }) {
   }
 
   // Hisobotlar navbati: mas’ul shaxs — tekshiruvga kelganlar; admin — tasdiqlash navbati; prorektor — tasdiqlanganlar
+  // Navbatda hisobot boʻlsa, u jadvaldan keyin, grafikdan oldin turadi; boʻsh boʻlsa grafikdan keyin
+  const queueUp = h('div', { class: 'slot' }), queueLow = h('div', { class: 'slot' }), queueCard = h('section', { class: 'card' }, h('div', { class: 'card-h' }, h('h2', null, 'Tasdiqlashni kutayotgan hisobotlar')), queue);
   function drawQueue() {
     const want = { curator: ['curator', 'returned_c'], uadmin: ['admin'], super: ['admin'], prorector: ['approved'] }[role] || [];
     const l = reports.filter(r => want.includes(r.status)), more = l.length - 6;
+    if (['uadmin', 'super'].includes(role)) { const to = l.length ? queueUp : queueLow; if (queueCard.parentNode !== to) to.append(queueCard); }
     clear(queue, l.length ? h('div', { class: 'tbl-wrap stackable', tabindex: 0 }, h('table', { class: 'tbl' }, h('thead', null, h('tr', null, ['Hisobot', pro ? 'Tasdiqlangan' : 'Kelgan vaqti', pro ? 'Xulosa' : 'Yuborgan', ''].map(t => h('th', { scope: 'col' }, t)))),
       h('tbody', null, l.slice(0, 6).map(r => h('tr', null, h('td', { class: 'td-t' }, h('b', null, ttjName(r.ttj)), h('div', { class: 'small muted' }, `${dm2(r.from)}–${dm2(r.to)}`)), h('td', { 'data-l': pro ? 'Tasdiqlangan' : 'Kelgan vaqti' }, when(pro ? r.approvedAt || r.updatedAt : r.updatedAt)), h('td', { 'data-l': pro ? 'Xulosa' : 'Yuborgan' }, pro ? r.adminNote || r.issues || '—' : r.byName),
         h('td', { class: 'cell-act' }, h('a', { class: 'btn btn-ghost btn-sm', href: '#/chain?id=' + r.id }, pro ? 'Koʻrish' : 'Tekshirish')))))))
@@ -153,8 +156,8 @@ function overview({ S, api }) {
   const layouts = {
     prorector: () => [head, P.head, P.table, P.review, P.leaves, fold('Tasdiqlangan hisobotlar', queue)],
     curator: () => [head, cardI('Tekshiruvni kutayotgan hisobotlar', queue), cardI('TTJlar boʻyicha hisobot holati', status), fold('Soʻnggi hodisalar', events)],
-    uadmin: () => [head, first, stats, main, cardI('Davomat, oxirgi 30 kecha', chart), later, cardI('Tasdiqlashni kutayotgan hisobotlar', queue), fold('Hisobot holati va mas’ullar', status), fold('Kelib-ketish arizalari', leavesBox), fold('Soʻnggi hodisalar', events), ...ctl()],
-    super: () => [head, first, stats, main, cardI('Davomat, oxirgi 30 kecha', chart), later, cardI('Tasdiqlashni kutayotgan hisobotlar', queue), fold('Hisobot holati va mas’ullar', status), fold('Kelib-ketish arizalari', leavesBox),
+    uadmin: () => [head, first, stats, main, queueUp, cardI('Davomat, oxirgi 30 kecha', chart), later, queueLow, fold('Hisobot holati va mas’ullar', status), fold('Kelib-ketish arizalari', leavesBox), fold('Soʻnggi hodisalar', events), ...ctl()],
+    super: () => [head, first, stats, main, queueUp, cardI('Davomat, oxirgi 30 kecha', chart), later, queueLow, fold('Hisobot holati va mas’ullar', status), fold('Kelib-ketish arizalari', leavesBox),
       fold('Texnik boshqaruv: ulanishlar, qurilmalar, zaxira', sys), fold('Oʻzgarishlar jurnali', audit), ...ctl()],
   };
   const el = h('div', { class: 'stack dash' }, (layouts[role] || layouts.uadmin)());

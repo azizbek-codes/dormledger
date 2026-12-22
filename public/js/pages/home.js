@@ -54,14 +54,14 @@ function studentTodo({ S, api }, box) {
   const draw = () => {
     if (!d.reqs || !d.leaves) return; const now = Date.now(), l = [];
     if (d.fees?.total && d.pays) { const c = accountOf(d.fees, d.acc ? [d.acc] : [], d.pays, { rid: u.residentId, uid: u.uid }), wait = d.pays.some(p => p.status === 'pending');
-      if (c.overdue) l.push(wait ? [3, `Kvitansiyangiz tekshirilmoqda`, `muddati oʻtgan toʻlov ${money(c.overdue)}`, '#/payments', ['Kutilmoqda', 'gray']] : [1, `Toʻlov muddati oʻtgan: ${money(c.overdue)}`, c.next ? `muddat ${fmtDate(c.next.date)} edi` : '', '#/payments', ['Darhol', 'red']]);
+      if (c.overdue) l.push(wait ? [3, 'Kvitansiya tekshiruvda', `toʻlov ${money(c.overdue)}`, '#/payments', null] : [1, `Toʻlov muddati oʻtgan: ${money(c.overdue)}`, c.next ? `muddat ${fmtDate(c.next.date)} edi` : '', '#/payments', ['Darhol', 'red']]);
       else if (c.next && c.next.date - now < 14 * DAY) l.push([2, `Keyingi toʻlov: ${money(c.next.amount)}`, `${fmtDate(c.next.date)} gacha`, '#/payments', ['Yaqinda', 'amber']]); }
     for (const x of d.leaves) { if (isLate(x, now)) l.push([0, 'TTJga qaytish muddati oʻtdi', `muddat ${dateText(x.to)} edi`, '#/leaves', ['Darhol', 'red']]); else if (isOut(x, now)) l.push([1, `TTJga qaytish: ${dateText(x.to)} gacha`, x.purpose, '#/leaves', ['Muddat', 'amber']]); else if (x.status === 'info') l.push([1, 'Dekan arizangizni tuzatishga qaytardi', x.deanNote || '', '#/leaves', ['Tuzatish', 'amber']]); }
     // Face ID: qayerda oʻtkazilishini tarbiyachi sozlamada yozadi (S.pub.facePlace); yozilmagan boʻlsa — kimdan soʻrash
     if (noFace) l.push([1, 'Face ID roʻyxatdan oʻtkazilmagan', S.pub?.facePlace ? `Qayerda: ${S.pub.facePlace}` : 'Joyi va vaqtini tarbiyachidan soʻrang', '#/contacts', ['Tarbiyachi bilan bogʻlanish', 'act']]);
     for (const r of d.reqs) if (can(u, 'confirm', r)) l.push([2, `Ish bajarildi, tasdiqlang: ${r.title}`, `${reqNo(r)}, javob ${dateText(checkBy(r))} gacha`, '#/r/' + r.id, ['Tasdiqlash', 'amber']]);
     l.sort((a, b) => a[0] - b[0]);
-    clear(box, l.length ? h('div', { class: 'today-list' }, l.map(([, t, sub, href, p]) => h('div', { class: 'today-i' }, h('a', { class: 'today-t', href }, h('b', null, t), sub ? h('span', { class: 'small muted' }, sub) : null), h('span', { class: p[1] === 'act' ? 'btn btn-ghost btn-sm' : 'pill pill-' + p[1] }, p[0])))) : h('p', { class: 'muted card-b' }, 'Hozir bajariladigan ish yoʻq'));
+    clear(box, l.length ? h('div', { class: 'today-list' }, l.map(([, t, sub, href, p]) => h('div', { class: 'today-i' }, h('a', { class: 'today-t', href }, h('b', null, t), sub ? h('span', { class: 'small muted' }, sub) : null), p ? h('span', { class: p[1] === 'act' ? 'btn btn-ghost btn-sm' : 'pill pill-' + p[1] }, p[0]) : null))) : h('p', { class: 'muted card-b' }, 'Hozir bajariladigan ish yoʻq'));
   };
   const off = () => {}, set = (k, f = x => x) => v => { d[k] = f(v); draw(); };
   const stops = [api.watchLeaves(set('leaves')), api.gdoc('config', 'fees', set('fees'), off), api.gwatch('feeAcc', [['uid', '==', u.uid]], set('acc', l => l[0] || null), off), api.gwatch('payments', [['uid', '==', u.uid]], set('pays'), off)];
@@ -106,7 +106,7 @@ function leaderHome(ctx) {
   const stops = [], att = h('section', { class: 'card card-b lead' }, loading(1));
   let docs = null, n = {}, people = [], pres = null, reqs = null;
   const drawKpi = () => { if (!reqs) return; const open = reqs.filter(r => OPEN.includes(r.status)), lt = open.filter(r => isOverdue(r)).length, v = pres && gateSum(people, pres.map);
-    clear(kpis, statRow([v ? ['Hozir ichida', `${v.in} / ${v.n}`, { href: '#/live?s=all', sub: `${v.unk ? `holati noma’lum: ${v.unk}, ` : ''}yangilandi ${hm(pres.at)}` }] : null, ['Faol murojaatlar', open.length, { href: '#/requests' }], ['Muddati oʻtgan', lt, { href: '#/requests', tone: lt ? 'red' : null }], ['Bugun kelgan', reqs.filter(r => r.createdAt > todayStart()).length, { href: '#/requests?tab=all' }]])); };
+    clear(kpis, statRow([v ? ['TTJ binosida', `${v.in} / ${v.n}`, { href: '#/live?s=all', sub: `${v.unk ? `holati noma’lum: ${v.unk}, ` : ''}yangilandi ${hm(pres.at)}` }] : null, ['Faol murojaatlar', open.length, { href: '#/requests' }], ['Muddati oʻtgan', lt, { href: '#/requests', tone: lt ? 'red' : null }], ['Bugun kelgan', reqs.filter(r => r.createdAt > todayStart()).length, { href: '#/requests?tab=all' }]])); };
   const drawAtt = () => {
     if (!docs) return; const now = api.now(), date = dutyDate(now), t = attWindows(date, S.attCfg), fl = u.floor ? [u.floor] : floorsOf(S.pub);
     const got = f => docs.find(d => d.floor === f), sent = fl.filter(f => ['submitted', 'approved'].includes(got(f)?.status)), marked = f => Object.values(got(f)?.marks || {}).filter(Boolean).length;

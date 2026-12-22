@@ -57,7 +57,7 @@ function studentView({ S, api }) {
       m.close(); toast('Kvitansiya tarbiyachiga yuborildi');
     });
   }
-  return { el: h('div', { class: 'narrow stack' }, pageHead('Toʻlovlar'), box), stop: () => stops.forEach(s => s?.()) };
+  return { el: h('div', { class: 'narrow stack one-scroll' }, pageHead('Toʻlovlar'), box), stop: () => stops.forEach(s => s?.()) };
 }
 
 // ---------------- Tarbiyachi ----------------
@@ -192,5 +192,5 @@ function adminView({ S, api, query = {} }) {
       table(head, data.slice(0, 50).map(r => r.map(x => typeof x === 'number' && x > 1000 ? money(x) : x))), data.length > 50 ? h('p', { class: 'muted small' }, `Koʻrsatilgan: 50 / ${data.length}. Eksport hammasini oladi.`) : null);
   }
   draw();
-  return { el: h('div', { class: 'stack' }, pageHead('Toʻlovlar nazorati'), bar, box), stop: () => { payStop?.(); stops.forEach(s => s?.()); } };
+  return { el: h('div', { class: 'stack one-scroll' }, pageHead('Toʻlovlar nazorati'), bar, box), stop: () => { payStop?.(); stops.forEach(s => s?.()); } };
 }

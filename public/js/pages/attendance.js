@@ -120,7 +120,7 @@ function marker(ctx, { date, floor, mode, onBack }) {
         onBack ? h('button', { class: 'btn btn-ghost btn-sm', type: 'button', onclick: onBack }, icon('left'), 'Qavatlar') : null,
         h('h2', null, `${floor}-qavat, ${dLabel(date)}`), stateBadge(st, t.un && doc?.submittedAt ? `${t.un} ta belgilanmagan` : '')),
       windowLine(u, doc, date, now, cfg),
-      pres ? note('info keep', 'activity', h('b', null, 'Turniket: '), `TTJ ichida ${(residents || []).filter(x => pOf(x.id)?.in).length} / ${(residents || []).length}`,
+      pres ? note('info keep', 'activity', h('b', null, 'Turniket: '), `TTJ binosida ${(residents || []).filter(x => pOf(x.id)?.in).length} / ${(residents || []).length}`,
         pres.source === 'demo' ? h('span', { class: 'muted' }, ' (namuna)') : null) : null,
       h('div', { class: 'att-sum' },
         h('span', null, 'Jami ', h('b', null, t.n)), h('span', { class: 'ok' }, 'Mavjud ', h('b', null, t.p)),
@@ -148,10 +148,10 @@ function marker(ctx, { date, floor, mode, onBack }) {
     const pr = pOf(x.id);
     return h('div', { class: 'att-row att-' + (m || 'u') + (pr ? (pr.in ? ' is-in' : pr.in === false ? ' is-out' : '') : '') },
       h('div', { class: 'att-name' }, h('b', null, x.name),
-        pr ? h('span', { class: 'live-chip ' + (pr.in ? 'in' : pr.in === false ? 'out' : 'unk') }, h('i'), pr.in ? `TTJ ichida, kirgan ${hhmm(pr.at)}` : pr.in === false ? `TTJ tashqarisida, chiqqan ${hhmm(pr.at)}` : 'Holati noma’lum')
+        pr ? h('span', { class: 'live-chip ' + (pr.in ? 'in' : pr.in === false ? 'out' : 'unk') }, h('i'), pr.in ? `TTJ binosida, kirgan ${hhmm(pr.at)}` : pr.in === false ? `TTJ tashqarisida, chiqqan ${hhmm(pr.at)}` : 'Holati noma’lum')
           : h('span', { class: 'small muted' }, q ? `${x.room}-xona` : ''),
         leaveOf[x.id] ? h('span', { class: 'pill pill-blue' }, `Ariza bor: ${dLabel(tkDate(leaveOf[x.id].to))} gacha`) : null,
-        diffOf(x.id) ? h('span', { class: 'pill pill-amber' }, `Farq bor, tekshiring: turniketda ${diffOf(x.id).in ? 'ichkarida' : 'tashqarida'} (${hhmm(diffOf(x.id).at)})`) : null,
+        diffOf(x.id) ? h('span', { class: 'pill pill-amber' }, `Farq bor, tekshiring: turniketda ${diffOf(x.id).in ? 'TTJ binosida' : 'tashqarida'} (${hhmm(diffOf(x.id).at)})`) : null,
         mode === 'admin' && leaveOf[x.id] && m !== 'e' && m !== 'p' ? h('button', { type: 'button', class: 'btn btn-ghost btn-sm', onclick: () => { draft.marks[x.id] = 'e'; draft.notes[x.id] = 'Ruxsatnoma asosida'; keep(); drawHead(); drawRooms(); drawList(); drawBar(); } }, 'Uzrli deb belgilash') : null),
       h('div', { class: 'att-btns', role: 'group', 'aria-label': x.name },
         h('button', { type: 'button', class: 'att-p', 'aria-pressed': String(m === 'p'), 'aria-label': 'Bor', onclick: () => set('p') }, 'Bor'),
@@ -410,7 +410,7 @@ function adminView(ctx) {
     h('button', { class: 'icon-btn', type: 'button', 'aria-label': 'Keyingi kun', onclick: () => { if (date < dutyDate(api.now())) { date = shiftDate(date, 1); dateIn.value = date; watchDay(); } } }, icon('right')));
   const dayBox = h('div', { class: 'stack' }, lateBox, top, body), statBox = h('div', { class: 'stack' }, h('div', { class: 'toolbar' }, sbar.el, csvBtn), stats);
   const show = k => { tab = k; dayNav.hidden = dayBox.hidden = k !== 'day'; statBox.hidden = k !== 'stat'; if (k === 'stat') run(); }; show(tab);
-  return { el: h('div', { class: 'stack' }, pageHead('Davomat', dayNav), tabsBar([['day', 'Kecha'], ['stat', 'Statistika']], tab, show), dayBox, statBox),
+  return { el: h('div', { class: 'stack' }, pageHead('Davomat', dayNav), tabsBar([['day', 'Tungi davomat'], ['stat', 'Statistika']], tab, show), dayBox, statBox),
     stop: () => { stops.forEach(f => f()); stopDay?.(); sub?.stop(); } };
 }
 

@@ -1,7 +1,7 @@
 // Demo backend: localStorage’da ishlaydi, haqiqiy bazaga tegmaydi. Barcha ism va murojaatlar — namuna.
 // Ruxsatlar firestore.rules’ga oʻxshatib tekshiriladi, shunda demoda sinash ma’noli boʻladi.
 import { NOW, buildRequest, createdNotifs, act as doAct, syncStaff, sameStaff } from './logic.js';
-import { ownerText, planError, mergeHemis, leaveLate, GATE_CHECK, checkBy, attRate, checkReport, can, HOUR, DAY, MIN, defaultCats, catsDoc, ATT_DEFAULT, attCan, dutyDate, tkDate, dayBase, tkMinutes, GRANTS, ONE_PER_TTJ, TTJS, ttjName, roleLabel, OPEN, isOverdue, dueOf, TTJ_ROLES, POWER, techCat, setTtjs, ttjActive, housingTotals, normQ, availableCapacity, defaultRooms, REP_KEYS, accountOf, simpleStatus, placeLabel, roomsFromPlan, UNIVERSITY, canGrant, canBlock, canChangeRole, FACULTIES } from './model.js';
+import { ownerText, planError, mergeHemis, leaveLate, GATE_CHECK, checkBy, attRate, checkReport, can, HOUR, DAY, MIN, defaultCats, catsDoc, ATT_DEFAULT, attCan, dutyDate, tkDate, dayBase, tkMinutes, GRANTS, ONE_PER_TTJ, TTJS, ttjName, roleLabel, OPEN, isOverdue, dueOf, TTJ_ROLES, POWER, techCat, setTtjs, ttjActive, housingTotals, normQ, availableCapacity, defaultRooms, REP_KEYS, accountOf, simpleStatus, placeLabel, roomsFromPlan, UNIVERSITY, canGrant, canBlock, canChangeRole, FACULTIES, reqNames } from './model.js';
 import { sha, newToken, checkInvite, checkPass, inviteState, INVITE_ERR, INVITE_DAYS } from './access.js';
 import { seedAll, LEAVE_TEMPLATE, emptyStore, EMERGENCY, hash, timeOn, yearStart, nightIn } from './demo-seed.js';
 import { UzError } from '../core/ui.js';
@@ -809,9 +809,9 @@ export function createDemo() {
       if (gateOn(db)) { const pr = presence(db), ids = k => Object.keys(pr).filter(id => db.residents[id]?.status === 'active' && k.includes(pr[id].status)), all = ids(GATE_CHECK), bad = ids(['out_bad']);
         if (all.length) out.push({ p: bad.length ? 1 : 2, kind: 'check', n: all.length, text: `Kirish-chiqishni tekshirish: ${all.length} talaba`, due: bad.length ? ['Darhol', 'red'] : ['Bugun', 'amber'], act: 'Tekshirish', sub: [['out_bad', 'ruxsatsiz tashqarida'], ['late', 'qaytmagan'], ['unknown', 'holati noma’lum'], ['never', 'yozuvi yoʻq']].map(([k, t]) => [ids([k]).length, t]).filter(([n]) => n).map(([n, t]) => `${n} tasi ${t}`).join(', '), link: '#/live?s=exc&v=1' }); }
       const mineR = Object.values(db.requests).filter(r => !techCat(r.category)), od = mineR.filter(r => isOverdue(r, now)).sort((a, b) => a.createdAt - b.createdAt);
-      if (od.length) out.push({ p: 2, kind: 'req', n: od.length, text: `${od.length} murojaat muddati oʻtgan`, sub: few(od.map(r => r.title)), due: [`${ago(Math.min(...od.map(dueOf)))} kechikdi`, 'red'], act: 'Koʻrish', link: '#/requests?f=overdue&v=1' });
+      if (od.length) out.push({ p: 2, kind: 'req', n: od.length, text: `${od.length} murojaat muddati oʻtgan`, sub: reqNames(od), due: [`${ago(Math.min(...od.map(dueOf)))} kechikdi`, 'red'], act: 'Koʻrish', link: '#/requests?f=overdue&v=1' });
       const chk2 = mineR.filter(r => simpleStatus(r) === 'check').sort((a, b) => a.doneAt - b.doneAt);
-      if (chk2.length) out.push({ p: 3, kind: 'verify', n: chk2.length, text: `${chk2.length} bajarilgan ishni tekshirib yopish`, sub: few(chk2.map(r => r.title)), due: [`${dateText(Math.min(...chk2.map(checkBy)))} gacha`, 'amber'], act: 'Tekshirish', link: '#/requests?status=check&v=1' });
+      if (chk2.length) out.push({ p: 3, kind: 'verify', n: chk2.length, text: `${chk2.length} bajarilgan ishni tekshirib yopish`, sub: reqNames(chk2), due: [`${dateText(Math.min(...chk2.map(checkBy)))} gacha`, 'amber'], act: 'Tekshirish', link: '#/requests?status=check&v=1' });
       const recs = Object.values(db.g?.payments || {}).filter(p => p.status === 'pending');
       if (recs.length) out.push({ p: 2, kind: 'receipt', n: recs.length, text: `${recs.length} kvitansiya tekshiruvni kutmoqda`, sub: few(recs.map(p => p.name)), due: ['Bugun', 'amber'], act: 'Tekshirish', link: '#/payments?tab=rec&v=1' });
       const rep = Object.values(R.univ.reports || {}).filter(x => x.ttj === u.ttj).sort((a, b) => b.updatedAt - a.updatedAt)[0];

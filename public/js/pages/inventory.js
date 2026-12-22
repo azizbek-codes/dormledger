@@ -103,7 +103,7 @@ export default function inventory(ctx) {
   const pickKeys = (o, ref) => Object.fromEntries(Object.keys(ref).filter(k => k !== 'photo' && k !== 'updatedAt').map(k => [k, o[k] ?? null]));
   drawBar();
   const csv = () => exportCSV('inventar', ['Raqam', 'Nomi', 'Turi', 'Soni', 'Qavat', 'Xona', 'Holati', 'Qabul qilingan', 'Mas’ul', 'Qiymati'], list.filter(x => !x.deleted).map(x => [x.code, x.name, x.cat, x.qty, x.floor, x.room, INV_STATE[x.state], fmtDate(x.acquired), x.owner, admin ? x.value : '']));
-  return { el: h('div', { class: 'stack' }, pageHead('Inventarizatsiya', h('div', { class: 'row' }, admin ? h('button', { class: 'btn btn-primary', type: 'button', onclick: () => editDlg() }, 'Jihoz qoʻshish') : null,
+  return { el: h('div', { class: 'stack one-scroll' }, pageHead('Inventarizatsiya', h('div', { class: 'row' }, admin ? h('button', { class: 'btn btn-primary', type: 'button', onclick: () => editDlg() }, 'Jihoz qoʻshish') : null,
       h('button', { class: 'btn btn-ghost', type: 'button', onclick: csv }, icon('download'), 'CSV'),
       admin ? h('button', { class: 'btn btn-ghost', type: 'button', onclick: e => { trash = !trash; e.currentTarget.textContent = trash ? 'Jihozlar' : 'Savatcha'; draw(); } }, 'Savatcha') : null)),
     bar, box, null),

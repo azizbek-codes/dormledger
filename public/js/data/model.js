@@ -401,3 +401,9 @@ export function mergeHemis(residents, list, { newId, now = Date.now() }) {
   n.missing = [...by.keys()].filter(k => !seen.has(k)).length;
   return { residents: out, ...n };
 }
+
+// Roʻyxatdagi ish nomlari: bir xil nom ikki marta kelsa joyi, joyi ham bir xil boʻlsa SD raqami qoʻshiladi
+export function reqNames(l, n = 2) {
+  const same = (a, f) => l.filter(b => f(b) === f(a)).length > 1, full = r => `${r.title}, ${placeLabel(r)}`;
+  return l.slice(0, n).map(r => (!same(r, x => x.title) ? r.title : `${r.title} (${same(r, full) ? reqNo(r) : placeLabel(r)})`)).join(', ') + (l.length > n ? ` va yana ${l.length - n} ta` : '');
+}

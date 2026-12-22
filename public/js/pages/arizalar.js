@@ -3,7 +3,7 @@ import { h, clear } from '../core/dom.js';
 import { binBtn, isPower } from './bin.js';
 import { HOLAT } from '../data/holat.js';
 import { icon } from '../core/icons.js';
-import { loading, empty, toast, busy, field, fold, setTitle, modal, pageHead, taskDone, confirmDlg } from '../core/ui.js';
+import { loading, empty, toast, busy, field, fold, setTitle, modal, pageHead, taskDone, confirmDlg, fitTabs } from '../core/ui.js';
 import { ttjName, TTJS, dayBase, DAY, leaveLate, leaveOut, leaveUnknown, normQ } from '../data/model.js';
 import { setQuery } from '../core/router.js';
 import { fmtDT, inp, area, sel, parseLocal, ymdhm, keepF, saveF, dmy, pillOf } from './kit.js';
@@ -55,9 +55,8 @@ function tabbed(groups, names, render, compact = false, o = {}) {
   const tabs = h('div', { class: 'tabs', role: 'tablist' }), body = h('div', { class: 'stack' }, loading(3));
   const draw = () => {
     const opened = new Set([...body.querySelectorAll('details[data-leave][open]')].map(el => el.dataset.leave));
-    clear(tabs, Object.keys(groups).map(k => h('button', { class: tab === k ? 'on' : null, role: 'tab', 'aria-selected': String(tab === k), onclick: () => {
-      pick(k); tabs.querySelector('[aria-selected="true"]')?.focus();
-    } }, names[k], h('span', { class: 'cnt' }, data.filter(groups[k]).length))));
+    const go = k => { pick(k); tabs.querySelector('[aria-selected="true"]')?.focus(); }, n = k => h('span', { class: 'cnt' }, data.filter(groups[k]).length);
+    clear(tabs, o.main ? fitTabs(Object.keys(groups).map(k => [k, names[k], n(k)]), tab, go, o.main, 'Boshqa holatlar') : Object.keys(groups).map(k => h('button', { class: tab === k ? 'on' : null, role: 'tab', 'aria-selected': String(tab === k), onclick: () => go(k) }, names[k], n(k))));
     const l = data.filter(groups[tab]);
     const items = l.map(render);
     if (compact) for (const el of items) el.open = opened.has(el.dataset.leave);
@@ -130,7 +129,7 @@ function deanView({ S, api }) {
   l => leaveCard(l, { full: true, compact: true, quick: l.status === 'pending' ? h('button', { class: 'btn btn-ghost btn-sm lv-ok', type: 'button', onclick: e => { e.preventDefault(); approve(l, e.currentTarget); } }, 'Tasdiqlash') : null, actions: l.status === 'pending' ? [
     h('button', { class: 'btn btn-primary btn-sm', type: 'button', onclick: e => approve(l, e.currentTarget) }, icon('check'), 'Tasdiqlash'),
     h('button', { class: 'btn btn-ghost btn-sm', type: 'button', onclick: () => reasonDlg(l, 'info') }, 'Aniqlashtirishga qaytarish'),
-    h('button', { class: 'btn btn-danger btn-sm', type: 'button', onclick: () => reasonDlg(l, 'reject') }, 'Rad etish')] : null }), true);
+    h('button', { class: 'btn btn-danger btn-sm', type: 'button', onclick: () => reasonDlg(l, 'reject') }, 'Rad etish')] : null }), true, { main: ['pending'] });
   // Qaror faqat shu oynadagi tasdiqdan keyin yuboriladi: bekor qilinsa soʻrov ketmaydi
   async function approve(l, b) {
     if (b.disabled || !await confirmDlg({ title: 'Ariza tasdiqlansinmi?', text: `${l.name}, ${ttjName(l.ttj)}. ${fmtDT(l.from)} – ${fmtDT(l.to)}`, ok: 'Tasdiqlash' })) return;

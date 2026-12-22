@@ -5,7 +5,7 @@ import T from '../i18n/uz.js';
 import { h, clear } from '../core/dom.js';
 import { dataTable } from './kit.js';
 import { icon } from '../core/icons.js';
-import { loading, empty, failed, reqItem, statusBadge, dueTag, urgTag, catTag, field, fold, busy, toast, setTitle, pageHead, filterBar, taskDone, keepLast } from '../core/ui.js';
+import { loading, empty, failed, reqItem, statusBadge, dueTag, urgTag, catTag, field, fold, busy, toast, setTitle, pageHead, filterBar, taskDone, keepLast, fitTabs } from '../core/ui.js';
 import { setQuery } from '../core/router.js';
 import { OPEN, SIMPLE, allCats, simpleStatus, URGENCY, scopeOf, can, isOverdue, placeLabel, reqNo, catLabel, urgencyLabel, floorsOf, reqGroup, ownerText, ownerIds, dueOf, checkBy, DAY } from '../data/model.js';
 import { dateText, dateTime } from '../core/fmt.js';
@@ -41,8 +41,8 @@ export function tabbedList(ctx, o) {
   function draw() {
     if (!data) return;
     const list = floor ? data.filter(r => String(r.floor) === floor) : data;
-    clear(tabsEl, Object.keys(groups).map(k => h('button', { class: tab === k ? 'on' : null, role: 'tab', 'aria-selected': String(tab === k), onclick: () => { tab = k; setQuery('/requests', { tab: k === 'open' ? '' : k }); draw(); } },
-      names[k], h('span', { class: 'cnt' + (k === 'wait' && list.some(groups.wait) ? ' cnt-amber' : '') }, list.filter(groups[k]).length))));
+    const pick = k => { tab = k; setQuery('/requests', { tab: k === 'open' ? '' : k }); draw(); }, cnt = k => h('span', { class: 'cnt' + (k === 'wait' && list.some(groups.wait) ? ' cnt-amber' : '') }, list.filter(groups[k]).length);
+    clear(tabsEl, fitTabs(G.map(k => [k, names[k], cnt(k), k === 'wait' ? 'Tasdiq kutmoqda' : '']), tab, pick, ['open', 'wait'], 'Yana'));
     const shown = list.filter(groups[tab]);
     clear(body, shown.length ? h('div', { class: 'card list' }, shown.map(r => reqItem(r, { showAuthor: o.showAuthor })))
       : h('div', { class: 'card' }, empty(!list.length ? none.all : none[tab], list.length ? null : mine ? 'Yuborgan murojaatingiz va uning holati shu yerda koʻrinadi.' : 'Talaba yuborganda shu yerda koʻrinadi.', mine && !list.length ? h('a', { class: 'btn btn-primary', href: '#/new' }, 'Murojaat yuborish') : null)));
@@ -119,7 +119,7 @@ function adminList(ctx) {
   const bar = filterBar({ search: qIn, fields: [['Holat', sel('status', [['open', 'Hal qilinmagan'], ['', 'Barcha holatlar'], ...SIMPLE.map(s => [s, T.simple[s]])], 'Holat')]],
     onClear: () => clearAll() });
   const clearAll = () => { Object.assign(f, { q: '', status: 'open', cat: '', floor: '', who: '', urg: '', late: false, done: false, hold: '' }); qIn.value = ''; for (const s of filters.querySelectorAll('select')) s.value = s.getAttribute('aria-label') === 'Holat' ? 'open' : ''; advanced.querySelector('[type=checkbox]').checked = false; keep(); draw(); };
-  const filters = h('div', { class: 'stack-m' }, bar.el, advanced);
+  const filters = h('div', { class: 'stack-m req-filters' }, bar.el, advanced);
 
   const isMine = r => !r.assignees?.length || r.assignees.includes(me.uid);
   function match(r) {
@@ -152,12 +152,13 @@ function adminList(ctx) {
       { h: 'Muddat', v: r => (simpleStatus(r) === 'check' ? `Javob: ${dateTime(checkBy(r))} gacha` : dueTag(r) || h('span', { class: 'muted' }, OPEN.includes(r.status) ? dateTime(dueOf(r)) : '—')), s: r => (simpleStatus(r) === 'check' ? checkBy(r) : OPEN.includes(r.status) ? dueOf(r) : 9e15) }, { h: 'Yuborilgan', v: r => dateTime(r.createdAt), s: r => r.createdAt }], list, draw, { href: r => '#/r/' + r.id }));
   }
   // «Oʻzimda» — tarbiyachining oʻzi hal qiladiganlari; «Mening yoʻnalishim» — sardorlarga biriktirilganlari ham. Texnik ishlar binobonda: faqat soni koʻrinadi.
-  const scopeBox = h('div');
+  const scopeBox = h('div'), sumsText = h('span'), sums = h('details', { class: 'sums small muted' }, h('summary', null, 'TTJ boʻyicha jami'), sumsText);
   function drawScope() {
     if (me.superAs) return; let c = null; try { c = api.ttjCounts?.(); } catch { }
     const openL = (data || []).filter(r => OPEN.includes(r.status)), bt = (v, t, n) => h('button', { type: 'button', class: f.mine === v ? 'on' : null, 'aria-pressed': String(f.mine === v), onclick: () => { f.mine = v; keep(); draw(); } }, t, h('span', { class: 'cnt' }, n));
     const total = c ? `TTJ boʻyicha jami: ochiq ${c.open}, muddati oʻtgan ${c.late}. ` + (me.role === 'admin' ? `Texnik ishlar binobonda: ochiq ${c.techOpen}, muddati oʻtgan ${c.techLate}` : `Tarbiyachi yoʻnalishida: ochiq ${c.open - c.techOpen}, muddati oʻtgan ${c.late - c.techLate}`) : '';
-    clear(scopeBox, h('div', { class: 'toolbar' }, me.role === 'admin' ? h('div', { class: 'tabs' }, bt(true, 'Oʻzimda', openL.filter(isMine).length), bt(false, 'Mening yoʻnalishim', openL.length)) : h('b', null, `Texnik ishlar, ochiq ${openL.length}`), h('span', { class: 'small muted' }, total)));
+    clear(scopeBox, h('div', { class: 'toolbar' }, me.role === 'admin' ? h('div', { class: 'tabs' }, bt(true, 'Oʻzimda', openL.filter(isMine).length), bt(false, 'Mening yoʻnalishim', openL.length)) : h('b', null, `Texnik ishlar, ochiq ${openL.length}`)));
+    if (total) { sumsText.textContent = total; if (!sums.isConnected) bar.el.querySelector('.filter-end').prepend(sums); }
   }
   function sub() {
     stop?.();

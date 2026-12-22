@@ -26,11 +26,11 @@ function person(x, role) {
   const cat = x.cat && catOf(x.cat) && !catOf(x.cat).deleted ? x.cat : '';
   return h('article', { class: 'contact-record' },
     h('div', { class: 'contact-name' }, x.photo ? h('img', { src: x.photo, alt: '' }) : null,
-      h('div', null, h('h2', null, x.name), h('p', { class: 'small muted' }, [x.title, x.floor ? x.floor + '-qavat' : ''].filter(Boolean).join(', ')))),
+      h('div', null, h('h2', null, x.name), h('p', { class: 'small muted' }, [x.title, x.floor && !(x.title || '').includes(x.floor + '-qavat') ? x.floor + '-qavat' : ''].filter(Boolean).join(', ')))),
     h('div', null, x.duties ? h('p', { class: 'small' }, x.duties) : null,
       x.hours ? h('p', { class: 'small muted' }, 'Ish vaqti: ' + x.hours) : null),
     h('div', { class: 'row' },
       x.phone ? h('a', { class: 'btn btn-ghost btn-sm nowrap', href: 'tel:' + x.phone.replace(/[^\d+]/g, ''), 'aria-label': x.name + 'ga qoʻngʻiroq qilish, ' + x.phone }, x.phone) : null,
       tg ? h('a', { class: 'btn btn-ghost btn-sm', href: 'https://t.me/' + encodeURIComponent(tg), target: '_blank', rel: 'noopener' }, 'Telegram') : null,
-      role === 'student' ? h('a', { class: 'btn btn-ghost btn-sm nowrap', href: '#/new' + (cat ? '?cat=' + encodeURIComponent(cat) : '') }, 'Murojaat yuborish') : null));
+      role === 'student' ? h('a', { class: 'btn btn-ghost btn-sm nowrap', href: '#/new' + (cat ? '?cat=' + encodeURIComponent(cat) : '') }, cat ? 'Yoʻnalish boʻyicha murojaat' : 'Umumiy murojaat') : null));
 }

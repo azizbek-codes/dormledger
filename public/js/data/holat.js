@@ -7,7 +7,7 @@ export const HOLAT = {
   mark: { p: ['Mavjud', 'green'], a: ['Mavjud emas', 'red'], e: ['Uzrli', 'blue'], u: ['Belgilanmagan', 'gray'] },
   att: { none: ['Boshlanmagan', 'gray'], progress: ['Qoralama, yuborilmagan', 'gray'], submitted: ['Yuborilgan', 'blue'], approved: ['Tasdiqlangan', 'green'], late: ['Muddati oʻtgan', 'red'], returned: ['Sardorga qaytarilgan', 'amber'] },
   // Turniket
-  gate: { in: ['TTJ ichida', 'green'], out: ['Tashqarida', 'gray'], out_ok: ['Tashqarida, ruxsatli', 'blue'], out_bad: ['Ruxsatsiz tashqarida', 'red'], late: ['Qaytmagan', 'red'], never: ['Yozuv yoʻq', 'amber'], unknown: ['Holati noma’lum', 'amber'], manual: ['Qoʻlda tasdiqlangan', 'gray'] },
+  gate: { in: ['TTJ binosida', 'green'], out: ['Tashqarida', 'gray'], out_ok: ['Tashqarida, ruxsatli', 'blue'], out_bad: ['Ruxsatsiz tashqarida', 'red'], late: ['Qaytmagan', 'red'], never: ['Yozuv yoʻq', 'amber'], unknown: ['Holati noma’lum', 'amber'], manual: ['Qoʻlda tasdiqlangan', 'gray'] },
   // Kelib-ketish arizasi
   leave: { pending: ['Kutilmoqda', 'amber'], approved: ['Tasdiqlangan', 'green'], rejected: ['Rad etilgan', 'gray'], info: ['Aniqlashtirish kerak', 'amber'], cancelled: ['Bekor qilingan', 'gray'], back: ['Qaytgan', 'green'], late: ['Qaytmagan', 'red'], away: ['Tashqarida, ruxsatli', 'blue'], wait: ['Hali chiqmagan', 'gray'], unknown: ['Holati noma’lum', 'amber'] },
   // Toʻlov hisobi va kvitansiya

@@ -121,6 +121,13 @@ export function filterBar({ search, fields = [], onClear, count } = {}) {
   const set = (n, dirty = false, name = '', total = null) => { counter.replaceChildren(...(name ? ['Filtr: ', h('b', null, name), ', '] : []), n == null ? '' : total == null ? `${num(n)} ta` : `${num(n)} / ${num(total)} ta`); if (reset) reset.hidden = !dirty; };
   set(count); return { el, set };
 }
+// Ichki tablar: keng ekranda hammasi, telefonda asosiylari va qolganlari uchun roʻyxat. Tanlangani qayerda boʻlsa ham nomi koʻrinadi.
+// items: [kalit, nom, son elementi | null, telefondagi qisqa nom]; main — telefonda ochiq qoladigan kalitlar
+export function fitTabs(items, cur, pick, main, rest) {
+  const sub = items.filter(([k]) => !main.includes(k)), inRest = sub.some(([k]) => k === cur);
+  return [...items.map(([k, t, n, s]) => h('button', { type: 'button', role: 'tab', class: [cur === k && 'on', !main.includes(k) && 'tab-x'].filter(Boolean).join(' ') || null, 'aria-selected': String(cur === k), onclick: () => pick(k) }, s ? [h('span', { class: 'wd' }, t), h('span', { class: 'nw' }, s)] : t, n)),
+    h('select', { class: 'select tab-more' + (inRest ? ' on' : ''), 'aria-label': rest, onchange: e => e.target.value && pick(e.target.value) }, h('option', { value: '', selected: !inRest || null, disabled: inRest || null }, rest), sub.map(([k, t, n]) => h('option', { value: k, selected: k === cur || null }, n ? `${t} (${n.textContent})` : t)))];
+}
 // Vazifa havolasidan ochilgan roʻyxat boʻshab qolsa
 export const taskDone = onAll => empty('Bu vazifa bajarilgan', null, h('button', { class: 'btn btn-ghost', type: 'button', onclick: onAll }, 'Toʻliq roʻyxatni ochish'));
 export const statusPill = (g, k) => { const [t, c] = holat(g, k); return h('span', { class: 'pill pill-' + c }, t); };

@@ -46,8 +46,7 @@ export default function chain(ctx) {
     if (['curator', 'uadmin', 'super'].includes(role)) {
       const last = n => data.filter(r => r.ttj === n).sort((a, b) => b.updatedAt - a.updatedAt)[0];
       clear(cover, h('section', { class: 'card' }, h('div', { class: 'card-h' }, h('h2', null, 'TTJlar boʻyicha oxirgi hisobot'),
-          h('div', { class: 'row' }, power && DEMO && api.demoReport ? h('button', { class: 'btn btn-ghost btn-sm', type: 'button', onclick: sampleDlg }, 'Namuna hisobot yaratish') : null,
-            role === 'curator' || role === 'super' ? h('button', { class: 'btn btn-primary btn-sm', type: 'button', onclick: digestDlg }, icon('send'), 'Yigʻma hisobot tayyorlash') : null)),
+          h('div', { class: 'row' }, power && DEMO && api.demoReport ? h('button', { class: 'btn btn-ghost btn-sm', type: 'button', onclick: sampleDlg }, 'Namuna hisobot yaratish') : null)),
         h('div', { class: 'tbl-wrap', tabindex: 0 }, h('table', { class: 'tbl' }, h('thead', null, h('tr', null, ['TTJ', 'Bosqich', 'Davr', 'Oʻzgargan vaqti', 'Toʻldirilishi'].map(x => h('th', { scope: 'col' }, x)))), h('tbody', null, TTJS.filter(ttjActive).map(n => { const r = last(n), [t, c] = r ? RST[r.status] : RST.none;
           const miss = !r ? '—' : [!r.issues && 'muammolar', !r.help && 'yordam soʻrovi'].filter(Boolean).join(', ');
           return h('tr', null, h('td', null, r ? h('button', { class: 'record-link', type: 'button', onclick: () => show1(r) }, ttjName(n)) : h('b', null, ttjName(n))), h('td', null, h('span', { class: 'pill pill-' + c }, t)), h('td', null, r ? `${d2(r.from)}–${d2(r.to)}` : '—'), h('td', null, r ? fmtDT(r.updatedAt) : '—'), h('td', null, !r ? '—' : miss ? `Boʻsh: ${miss}` : 'Toʻliq')); }))))));
@@ -84,7 +83,7 @@ export default function chain(ctx) {
       h('button', { class: 'btn btn-primary btn-sm', type: 'button', onclick: () => newDlg(r) }, r.status === 'draft' ? 'Tahrirlash va yuborish' : 'Tuzatib qayta yuborish'),
       h('button', { class: 'btn btn-ghost btn-sm', type: 'button', onclick: () => editDlg(r) }, 'Hisobotni tahrirlash'));
     if (role === 'curator' && MINE.curator.includes(r.status)) acts.push(
-      h('button', { class: 'btn btn-ok btn-sm', type: 'button', onclick: () => reviewDlg(r, 'approve') }, 'Adminga yuborish'),
+      h('button', { class: 'btn btn-ok btn-sm', type: 'button', onclick: () => reviewDlg(r, 'approve') }, 'Shu TTJ hisobotini yuborish'),
       h('button', { class: 'btn btn-ghost btn-sm', type: 'button', onclick: () => reviewDlg(r, 'return') }, role === 'curator' ? 'Tarbiyachiga qaytarish' : 'Mas’ul shaxsga qaytarish'));
     if (power && r.status === 'admin') acts.push(
       h('button', { class: 'btn btn-primary btn-sm', type: 'button', onclick: () => preview(r) }, icon('file'), 'Oldindan koʻrish va tasdiqlash'),
@@ -192,7 +191,7 @@ export default function chain(ctx) {
   const stop0 = api.watchReports(l => { data = l; draw(); }), stopD = api.watchDigests?.(l => { digests = l; drawDig(); }) || (() => {});
   const stop = () => { stop0(); stopD(); };
   const el = h('div', { class: 'stack' },
-    pageHead(TITLE, role === 'admin' ? h('button', { class: 'btn btn-primary', type: 'button', onclick: () => newDlg() }, 'Yangi hisobot') : null),
+    pageHead(TITLE, role === 'admin' ? h('button', { class: 'btn btn-primary', type: 'button', onclick: () => newDlg() }, 'Yangi hisobot') : role === 'curator' || role === 'super' ? h('button', { class: 'btn btn-primary', type: 'button', onclick: digestDlg }, 'Yigʻma hisobot tayyorlash') : null),
     role === 'prorector' ? null : h('ol', { class: 'flow-line', 'aria-label': 'Hisobot yoʻli' }, ['Tarbiyachi', 'Mas’ul shaxs', 'Admin', 'Prorektor'].map((x, i) => h('li', { 'aria-current': { admin: 0, curator: 1, uadmin: 2, super: 2 }[role] === i ? 'step' : null }, x))),
     tabs, body, cover, digBox);
   return { el, stop };

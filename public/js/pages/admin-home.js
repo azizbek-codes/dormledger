@@ -4,9 +4,10 @@ import { h, clear } from '../core/dom.js';
 import { attChart, reqChart } from './chart.js';
 import { icon } from '../core/icons.js';
 import { loading, card, fold, reqItem, setTitle, empty, modal, pageHead, statRow, keepLast } from '../core/ui.js';
-import { techCat, checkBy, todayStart, OPEN, catIcon, simpleStatus, catLabel, isOverdue, floorsOf, dueOf, ownerText, AREAS, placeLabel, DAY, reqNo } from '../data/model.js';
+import { techCat, checkBy, todayStart, OPEN, catIcon, simpleStatus, catLabel, isOverdue, floorsOf, dueOf, ownerText, AREAS, placeLabel, DAY, reqNo, reqNames } from '../data/model.js';
 import { dur, dateText } from '../core/fmt.js';
 
+const OPEN_GR = {}; // ochiq guruhlar ortga qaytganda ham saqlanadi
 export default function dashboard(ctx, opt = {}) {
   const { S, api } = ctx;
   const B = !!opt.binobon, TITLE = S.user.superAs ? `${S.pub?.dormName || 'TTJ'} boshqaruvi` : B ? 'Binobon paneli' : 'Tarbiyachi paneli';
@@ -16,11 +17,16 @@ export default function dashboard(ctx, opt = {}) {
   const cats = h('div', { class: 'card-b' }, loading(3));
   const flow = h('div'), today = h('div');
   // Har qatorda: chapda vazifa, yonida muddat (qizil — faqat muddati oʻtgan yoki xavf), oʻngda amal. Butun qator bitta havola
-  const drawToday = l => clear(today, l.length ? h('div', { class: 'today-list' }, l.map(t => h('div', { class: 'today-i' }, h('a', { class: 'today-t today-3', href: t.link }, h('span', { class: 'today-x' }, h('b', null, t.text), t.sub ? h('span', { class: 'small muted' }, t.sub) : null),
+  // Tarbiyachida toʻrt guruh, har ish bittasida: shoshilinchi ochiq, qolgani soni bilan yigʻilgan. Binobonning qisqa roʻyxati guruhlanmaydi.
+  const GR = [['now', 'Zudlik bilan'], ['day', 'Bugun'], ['check', 'Tasdiq kutmoqda'], ['rest', 'Qolgan']], grOf = t => (['verify', 'receipt'].includes(t.kind) ? 'check' : t.p === 1 || (t.due?.[1] === 'red' && t.kind !== 'pay') ? 'now' : t.p === 2 || t.kind === 'pay' ? 'day' : 'rest');
+  const openGr = OPEN_GR[S.user.uid] ||= new Set(['?']);
+  const drawToday = l => { if (B || !l.length) return clear(today, rowsOf(l)); const g = GR.map(([k, n]) => [k, n, l.filter(t => grOf(t) === k)]).filter(x => x[2].length); if (openGr.delete('?')) openGr.add(g[0][0]);
+    clear(today, g.map(([k, n, x]) => { const el = h('details', { class: 'today-g', 'data-g': k, open: openGr.has(k), ontoggle: () => { if (el.isConnected) el.open ? openGr.add(k) : openGr.delete(k); } }, h('summary', null, h('b', null, n), h('span', { class: 'cnt' + (k === 'now' ? ' danger-t' : '') }, x.length), icon('right')), rowsOf(x)); return el; })); };
+  const rowsOf = l => (l.length ? h('div', { class: 'today-list' }, l.map(t => h('div', { class: 'today-i' }, h('a', { class: 'today-t today-3', href: t.link }, h('span', { class: 'today-x' }, h('b', null, t.text), t.sub ? h('span', { class: 'small muted' }, t.sub) : null),
     t.due ? h('span', { class: 'today-d' + (t.due[1] === 'red' ? ' urg-urgent' : t.due[1] === 'amber' ? ' urg-high' : '') }, t.due[0]) : null),
     h('span', { class: 'today-act' }, t.tel ? h('a', { class: 'btn btn-ghost btn-sm nowrap', href: 'tel:' + t.tel.replace(/[^\d+]/g, '') }, 'Qoʻngʻiroq') : null, h('a', { class: 'btn btn-ghost btn-sm nowrap', href: t.link, tabindex: -1, 'aria-hidden': 'true' }, t.act))))) : h('p', { class: 'muted card-b' }, 'Hozir bajariladigan ish yoʻq'));
   // Binobon: ish roʻyxati murojaatlarning oʻzidan chiqadi
-  const binoTasks = (list, now) => { const nm = l => l.slice(0, 2).map(r => r.title).join(', ') + (l.length > 2 ? ` va yana ${l.length - 2} ta` : ''), late = list.filter(r => isOverdue(r, now)), mat = list.filter(r => r.status === 'progress' && r.hold?.kind === 'material'), free = list.filter(r => simpleStatus(r) === 'sent' && !r.assignees?.length), chk = list.filter(r => simpleStatus(r) === 'check');
+  const binoTasks = (list, now) => { const nm = reqNames, late = list.filter(r => isOverdue(r, now)), mat = list.filter(r => r.status === 'progress' && r.hold?.kind === 'material'), free = list.filter(r => simpleStatus(r) === 'sent' && !r.assignees?.length), chk = list.filter(r => simpleStatus(r) === 'check');
     return [late.length && { p: 1, text: `${late.length} ish muddati oʻtgan`, sub: nm(late), due: [`${dur(now - Math.min(...late.map(dueOf)))} kechikdi`, 'red'], act: 'Koʻrish', link: '#/requests?f=overdue&v=1' }, mat.length && { p: 2, text: `${mat.length} ta material soʻrovi`, sub: mat.map(r => r.hold.text).slice(0, 2).join(', '), due: ['Material kutilmoqda', 'amber'], act: 'Koʻrish', link: '#/requests?hold=material&v=1' }, free.length && { p: 2, text: `${free.length} murojaatga usta biriktirish`, sub: nm(free), due: ['Biriktirilmagan', 'amber'], act: 'Biriktirish', link: '#/requests?status=sent&who=none&v=1' }, chk.length && { p: 3, text: `${chk.length} bajarilgan ishni tekshirish`, sub: nm(chk), due: [`${dateText(Math.min(...chk.map(checkBy)))} gacha`, 'amber'], act: 'Tekshirish', link: '#/requests?status=check&v=1' }].filter(Boolean); };
   const floors = h('div', { class: 'card-b' }, loading(3));
   const repeat = h('div', { class: 'card-b' }, loading(2));
