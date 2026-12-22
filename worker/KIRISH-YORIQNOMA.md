@@ -1,6 +1,6 @@
 # Haqiqiy tizimni ochish: birinchi superadmin va kirish serveri
 
-Hali hech biri bajarilmagan. Avval qoidalar Firestore emulyatorida sinalishi shart. Parol, kalit va kodlarni chatga yozmang.
+Hali hech biri bajarilmagan. Qoidalar Firestore emulyatorida sinalgan; avval `fire.js` yangi tuzilishga o‘tishi shart. Parol, kalit va kodlarni chatga yozmang.
 
 ## A. Siz bajarasiz (Firebase Console)
 1. **Authentication → Users → Add user**: o‘z emailingiz va vaqtinchalik parol. Chiqqan **UID** ni nusxalang.
