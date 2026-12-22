@@ -246,10 +246,10 @@ export function createFire(config) {
 
     // ---- Tizim rejimi ----
     watchSystem(cb) { return live(ref('config', 'system'), d => cb(d || { mode: 'normal' }), () => cb({ mode: 'normal' }), false); },
+    // Platforma rejimini faqat server yozadi: rol va parol qayta kiritilgani (oxirgi 5 daqiqa) serverda tekshiriladi
     async setSystem(mode, reason = '', pass) {
-      if (mode === 'closed') await reauthenticateWithCredential(auth.currentUser, EmailAuthProvider.credential(auth.currentUser.email, pass));
-      await setDoc(ref('config', 'system'), { mode, reason: reason.slice(0, 300), by: me.uid, byName: me.name, at: serverTimestamp() });
-      await api.audit({ normal: 'Tizim qayta ochildi', maintenance: 'Texnik xizmat rejimi yoqildi', shutdown: 'Favqulodda toʻxtatish', closed: 'Platforma butunlay yopildi' }[mode], reason);
+      if (pass) { await reauthenticateWithCredential(auth.currentUser, EmailAuthProvider.credential(auth.currentUser.email, pass)); await auth.currentUser.getIdToken(true); }
+      await api.staffCall('system', { mode, reason: reason.slice(0, 300) });
     },
     // Server vaqti: hosting javobidagi Date sarlavhasidan (telefon soati notoʻgʻri boʻlsa ham). Cheklovlarni baribir server tekshiradi.
     now: () => Date.now() + clockSkew,

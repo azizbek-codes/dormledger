@@ -14,13 +14,14 @@ const G = {
   uadmin: [
     ['Hisobotni tasdiqlash', '/chain', 'Hisobotlarni ochish', ['«Tekshiruvni kutmoqda» boʻlimidagi hisobotni oching.', 'Raqam xato boʻlsa, «Hisobotni tahrirlash»ni bosing: bir nechta raqamni birga oʻzgartirib, asosini yozing.', '«Oldindan koʻrish va tasdiqlash» tugmasini bosing. Shundan keyin prorektor koʻradi.']],
     ['Raqam ortidagi roʻyxatni koʻrish', '/', 'Bosh sahifani ochish', ['Jadvaldagi istalgan sonni bosing.', 'Aynan shu songa kirgan talabalar, xonalar yoki murojaatlar ochiladi.', 'Roʻyxatni CSV faylga yuklab olish mumkin.']],
-    ['Yangi xodim yoki dekanga kirish ochish', '/people', 'Xodimlarni ochish', ['«Yangi xodim» tugmasini bosing.', 'Lavozim, ism va emailni kiriting. Dekan uchun fakultetni ham tanlang.', '«Kirish berish» tugmasini bosing.', 'Chiqqan matnni nusxalab, xodimga yuboring. Parolni xodim oʻzi qoʻyadi.']],
+    ['Yangi xodim yoki dekanga kirish ochish', '/people', 'Xodimlarni ochish', ['«Yangi xodim» tugmasini bosing.', 'Lavozim, ism va emailni kiriting. Dekan uchun fakultetni ham tanlang.', '«Taklif yuborish»ni bosib, tasdiqlang. Xat 7 kun amal qiladi.', 'Xodim xatdagi «Saytga kirish»ni bosib, parolni oʻzi qoʻyadi.', 'Kelmagan boʻlsa: «Kutilmoqda» boʻlimida «Qayta yuborish».']],
+    ['Oʻchirilgan yozuvni tiklash', '/', 'Bosh sahifani ochish', ['Sahifa oxirida «Oʻchirilgan yozuvlar»ni oching.', 'Kerakli yozuvda «Tiklash»ni bosing.']],
     ['Yangi TTJ qoʻshish', '/ttjs', 'TTJlarni ochish', ['«Yangi TTJ» tugmasini bosing.', 'Qavatlar, xonalar va oʻrinlar sonini kiriting.', 'Keyin shu TTJga tarbiyachi biriktiring.']],
   ],
   curator: [
     ['Hisobotni tekshirish', '/chain', 'Hisobotlarni ochish', [REPORT_IN, 'Toʻgʻri boʻlsa, «Adminga yuborish» tugmasini bosing.', 'Xato boʻlsa, sababini yozib, tarbiyachiga qaytaring.']],
     ['Yigʻma hisobot tayyorlash', '/chain', 'Hisobotlarni ochish', ['«Yigʻma hisobot tayyorlash» tugmasini bosing.', 'Barcha TTJ raqamlari bitta jadvalda chiqadi. Kelmagan TTJ alohida yoziladi.', 'Umumiy xulosani yozib, adminga yuboring.']],
-    ['Tarbiyachi va binobon tayinlash', '/people', 'Rahbarlarni ochish', ['«Yangi xodim» tugmasini bosing.', 'TTJ va lavozimni tanlang, ism va emailni kiriting.', 'Kirish ma’lumotini nusxalab, xodimga yuboring.']],
+    ['Tarbiyachi va binobon tayinlash', '/people', 'Rahbarlarni ochish', ['«Yangi xodim» tugmasini bosing.', 'TTJ va lavozimni tanlang, ism va emailni kiriting.', '«Taklif yuborish»ni bosing. Xodim parolni oʻzi qoʻyadi.']],
   ],
   dean: [
     ['Arizani koʻrib chiqish', '/', 'Arizalarni ochish', ['Talaba qatorini bosing: ariza matni, telefon va tarix ochiladi.', '«Tasdiqlash», «Aniqlashtirishga qaytarish» yoki «Rad etish» tugmasini tanlang.', 'Qaytarish va rad etishda sabab yoziladi. Talaba natijani darhol koʻradi.']],
@@ -36,7 +37,7 @@ const G = {
   binobon: [
     ['Ishni ustaga biriktirish', '/requests', 'Murojaatlarni ochish', ['Murojaat qatorini oching.', '«Biriktirish» orqali ustani tanlang.', 'Usta ishni tugatgach, tekshirib, «Tekshirildi va yopildi» tugmasini bosing.']],
     ['Material soʻrovlarini koʻrish', '/', 'Bosh sahifani ochish', ['«Murojaatlarning ish bosqichlari» qatorini oching.', '«Material kutmoqda» sonini bosing.']],
-    ['Ishchi qoʻshish', '/people', 'Ishchilarni ochish', ['«Yangi xodim» tugmasini bosing.', 'Lavozim, ism va emailni kiriting.', 'Kirish ma’lumotini nusxalab, ishchiga yuboring.']],
+    ['Ishchi qoʻshish', '/people', 'Ishchilarni ochish', ['«Yangi xodim» tugmasini bosing.', 'Lavozim, ism va emailni kiriting.', '«Taklif yuborish»ni bosing. Emaili yoʻq boʻlsa, boʻsh qoldiring: ishchi roʻyxatda turadi, saytga kirmaydi.']],
   ],
   leader: [
     ['Kechki davomat', '/attendance', 'Davomatni ochish', ['Davomat 22:00 da ochiladi.', 'Xonani bosing. Talaba bor boʻlsa «+», yoʻq boʻlsa «−» belgilang.', '«Davomatni saqlash va yuborish» tugmasini bosing.', 'Qaytarilsa, sababini oʻqib, tuzatib qayta yuboring.']],
