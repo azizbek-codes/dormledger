@@ -1,0 +1,25 @@
+/* Saytning hamma rangi, shrifti, oʻlchami va oraligʻi shu yerda. app.css da rang kodi va shrift oʻlchami yozilmaydi — faqat var(--…). */
+:root {
+  --f: "Source Sans 3", "Source Sans Pro", "Segoe UI", Roboto, Arial, sans-serif;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  /* shrift: sahifa sarlavhasi, boʻlim, asosiy matn, yordamchi matn */
+  --t1: 24px; --t2: 18px; --t3: 15px; --t4: 13px;
+  --t-in: 15px;            /* kiritish maydoni (telefonda 16px: iPhone sahifani kattalashtirmasin) */
+  /* oraliq */
+  --s0: 4px; --s1: 8px; --s2: 12px; --s3: 16px; --s4: 24px;
+  /* yuzalar */
+  --bg: #f3f5f9; --card: #ffffff; --soft: #f5f7fb; --line: #dde2ea; --line-2: #c0c8d4;
+  /* matn */
+  --ink: #161b26; --ink-2: #384051; --mute: #586173; --on: #ffffff;
+  /* asosiy koʻk: menyu, harakat, tanlangan holat */
+  --side: #1d4596; --side-2: #163777; --side-line: #3f65b3; --side-ink: #e3ebfb;
+  --navy: #1b2b5b; --blue: #1f4fbf; --blue-d: #173e98; --blue-l: #e9effb; --blue-m: #bfceec;
+  /* holat ranglari: doim soʻz bilan birga (nomlari js/data/holat.js da) */
+  --green: #1e7a3c; --green-d: #17652f; --green-l: #e7f3eb; --green-m: #b5d9c1;
+  --red: #c42b2b; --red-d: #a32020; --red-l: #fbeaea; --red-m: #ecbcbc;
+  --amber: #a35a00; --amber-d: #854800; --amber-l: #fdf2df; --amber-m: #ecd09b;
+  --gray-d: #4b5563; --gray-l: #eceff4;
+  --scrim: rgb(21 31 56 / 42%); --pop: 0 6px 20px rgb(21 31 56 / 14%);
+  --r: 4px; --side-w: 232px; --ctl: 38px; --ease: 120ms ease-out;
+}
+@media (max-width: 760px) { :root { --t-in: 16px; --ctl: 44px; } }

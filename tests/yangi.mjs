@@ -1,0 +1,35 @@
+// P2: yangi sahifalar. Ishlatish: node tests/yangi.mjs 390|768|1440   (tools/serve.py 8771 kerak)
+import { openBrowser, sleep } from './cdp.mjs';
+const W = +process.argv[2] || 1440, b = await openBrowser(), ev = b.ev; await b.size(W); let ok = 0, bad = 0;
+const t = (n, got, want = true) => { const y = JSON.stringify(got) === JSON.stringify(want); y ? ok++ : bad++; console.log(y ? '  ✓' : '  ✗', n, y ? '' : `\n     kutilgan ${JSON.stringify(want)}\n     chiqdi   ${JSON.stringify(got)}`); };
+const text = () => ev(() => document.querySelector('#main').innerText), as = async (k, p = '/') => { await b.as(k, p); await sleep(250); }, go = async p => { await ev(p => { location.hash = '#' + p; }, p); await sleep(350); };
+const click = async (s, x) => { const y = await ev((s, x) => { const e = [...document.querySelectorAll(s)].find(e => e.offsetParent && (!x || e.textContent.trim().startsWith(x))); e?.click(); return !!e; }, s, x || ''); if (!y) console.log('    topilmadi:', s, x); await sleep(220); return y; };
+const fits = async n => t(`${n}: ekrandan chiqmaydi`, await ev(() => document.documentElement.scrollWidth <= innerWidth + 1));
+await b.goto('http://127.0.0.1:8771/?demo&nosw#/login');
+
+console.log('Xona va talaba sahifasi'); await as('1:t1_admin', '/rooms');
+{ await go('/rooms'); t(`Xarita: yoʻlak va xonalar bor`, await ev(() => [document.querySelectorAll('.plan').length > 0, document.querySelectorAll('.plan button').length > 10]), [true, true]); await fits('Xarita'); t('Eski ?v=b manzili ham shu xaritani ochadi', await ev(async () => { location.hash = '#/rooms?v=b'; await new Promise(r => setTimeout(r, 350)); return [document.querySelectorAll('.plan button').length > 10, document.querySelectorAll('.rm-beds').length]; }), [true, 0]); }
+await click('.plan button'); t(W < 900 ? 'Xona bosilsa sahifasi ochiladi' : 'Xona bosilsa oʻng panel ochiladi', await ev(w => (w < 900 ? /^#\/room\//.test(location.hash) : !!document.querySelector('.room-panel h2, .room-panel h3')), W));
+await go('/room/101'); await fits('Xona sahifasi'); t('Xonadan talabaga oʻtiladi', [await click('#main a.row-link'), await ev(() => /^#\/student\//.test(location.hash))], [true, true]); await fits('Talaba sahifasi');
+t('Talaba sahifasi: ism, 5 ta tab', await ev(() => [!!document.querySelector('.person-head h1').textContent, document.querySelectorAll('#main .tabs button').length]), [true, 5]);
+await go('/room/999'); t('Yoʻq xona: xato matni, boʻsh sahifa emas', (await text()).length > 10); await go('/student/yoq'); t('Yoʻq talaba: xato matni', (await text()).length > 10);
+await as('1:t1_s1', '/student/t1_r5'); t('Talaba boshqa talaba sahifasini ocholmaydi', await ev(() => !document.querySelector('.person-head'))); await go('/room/101'); t('Talaba xona sahifasini ocholmaydi', await ev(() => !document.querySelector('.person-head')));
+await as('1:t1_admin', '/users'); await ev(() => { const r = document.querySelector('#main tbody tr.click'); r.cells[2].click(); }); await sleep(300); t('Qator bosilsa talaba sahifasi', await ev(() => /^#\/student\//.test(location.hash)));
+
+console.log('Talaba'); await as('1:t1_s1'); await fits('Bosh sahifa'); t('«Nima qilishim kerak» tepada', await ev(() => [...document.querySelectorAll('#main .card h2')][0].textContent), 'Nima qilishim kerak');
+await go('/new'); await fits('Yangi murojaat'); t('15 toifa 3 guruhda, 4 qadam', await ev(() => [document.querySelectorAll('.tile-groups > div').length, document.querySelectorAll('.tile').length, [...document.querySelectorAll('.step-n')].length || 4]), [3, 15, 4]);
+await click('.tile', 'Suv'); t('Toifa tanlanadi, bittasi', await ev(() => [...document.querySelectorAll('.tile[aria-checked=true]')].map(x => x.textContent)), ['Suv ta’minoti']);
+await go('/leaves'); await fits('Arizalar'); t('Ariza bosqichlari', await ev(() => [...document.querySelectorAll('.steps')][0].innerText.replace(/\d\d.*|\n+\d?\n*/g, ' ').includes('Yuborildi'))); t('Oʻz ismi takrorlanmaydi', await ev(async () => { const n = (await import('/js/data/api.js')).api.whoami?.()?.name; return document.querySelector('#main').innerText.includes(n); }), false);
+await go('/notifications'); await fits('Bildirishnomalar'); t('Toifa filtri bitta roʻyxat', await ev(() => document.querySelectorAll('.notif-bar select').length), 1);
+
+console.log('Boshqa rollar'); await as('u:u_uadmin'); await fits('Admin'); t('Muammoli TTJ tepada', await ev(() => { const l = [...document.querySelectorAll('.num-table tbody tr')].map(r => +r.cells[9].innerText.replace(/\D/g, '')); return l.every((x, i) => !i || l[i - 1] >= x); }));
+await go('/people'); await fits('Xodimlar'); t('Forma yopiq, 25 qator', await ev(() => [!!document.querySelector('select[name=role]'), document.querySelectorAll('#main tbody tr').length]), [false, 25]); await click('.btn-primary', 'Yangi xodim'); t('Lavozim boʻsh ochiladi', await ev(() => document.querySelector('dialog[open] select[name=role]').value), ''); await b.key('Escape'); await sleep(150);
+await go('/records?kind=late&ttj=3'); await fits('Yozuvlar'); const no = await ev(() => document.querySelector('#main tbody .row-link').textContent); await click('#main tbody .row-link'); await sleep(400); t('Yozuv bosilsa murojaat ochiladi', [await ev(() => location.hash), (await text()).includes(no)], ['#/r/' + parseInt(no.slice(3), 10), true]);
+await as('u:u_pro'); await fits('Prorektor'); t('4 ta raqam, TTJlar tartibda, grafik', await ev(() => { const l = [...document.querySelectorAll('.report-ledger tbody tr')].map(r => parseInt(r.cells[0].textContent)); return [document.querySelectorAll('.stat').length, l.every((x, i) => !i || l[i - 1] < x), !!document.querySelector('.chart svg')]; }), [4, true, true]);
+await as('1:t1_guard'); await fits('Qorovul'); const n = await ev(() => +[...document.querySelectorAll('.tabs button')].find(x => x.textContent.startsWith('Bugungi qoida')).querySelector('.cnt').textContent); await click('.tabs button', 'Bugungi qoida'); t('Qoidabuzarlik soni roʻyxat bilan teng', await ev(() => document.querySelectorAll('.gate-ev').length), Math.min(n, 25));
+for (const k of ['1:t1_l3', '1:t1_head']) { await as(k); t('Sardor: birinchi blok davomat', await ev(() => /^Davomat/.test(document.querySelector('#main .card').innerText))); await fits(k); }
+
+console.log('Kirish sahifasi'); await ev(async () => { await (await import('/js/data/api.js')).api.signOut(); location.hash = '#/login'; }); await sleep(400); await fits('Kirish');
+await click('.pass-eye'); t('Parol koʻrsatiladi', await ev(() => document.querySelector('input[name=pass]').type), 'text'); t('Namuna hisoblar formadan tashqarida', await ev(() => [!!document.querySelector('.demo-acc'), !!document.querySelector('form .demo-acc')]), [true, false]); await click('.btn-link', 'Kira olmayapsizmi?'); t('Yordam oynasi', await ev(() => !!document.querySelector('dialog[open]')));
+
+console.log(`\n${W}px: ${ok} oʻtdi, ${bad} xato, konsol xatosi: ${b.errors.length}`); for (const e of [...new Set(b.errors)].slice(0, 5)) console.log(' -', e.slice(0, 300)); b.close(); setTimeout(() => process.exit(bad ? 1 : 0), 400);

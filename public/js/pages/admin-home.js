@@ -1,0 +1,130 @@
+// Tarbiyachi paneli: asosiy koʻrsatkichlar, diqqat talab qiladiganlar, toifa va qavatlar, takroriy muammolar, xodimlar.
+// Hisob brauzerda, oxirgi 500 ta murojaat boʻyicha (bepul tarifda server yoʻq). Toʻliq statistika 4-bosqichda.
+import { h, clear } from '../core/dom.js';
+import { attChart, reqChart } from './chart.js';
+import { icon } from '../core/icons.js';
+import { loading, failed, card, fold, reqItem, setTitle, empty, modal, pageHead, statRow } from '../core/ui.js';
+import { todayStart, OPEN, catIcon, simpleStatus, catLabel, isOverdue, floorsOf, dueOf, AREAS, placeLabel, HOUR, DAY, reqNo } from '../data/model.js';
+import { dur } from '../core/fmt.js';
+
+export default function dashboard(ctx, opt = {}) {
+  const { S, api } = ctx;
+  const B = !!opt.binobon, TITLE = S.user.superAs ? `${S.pub?.dormName || 'TTJ'} boshqaruvi` : B ? 'Binobon paneli' : 'Tarbiyachi paneli';
+  setTitle(TITLE);
+  const top = h('div', null, loading(2));
+  const attention = h('div', null, loading(3));
+  const cats = h('div', { class: 'card-b' }, loading(3));
+  const flow = h('div'), today = h('div');
+  // «Hozir nima qilishim kerak»: har qatorda aniq ish, ism yoki sabab va oʻsha joyga havola
+  const PRI = { 1: ['Darhol', 'red'], 2: ['Bugun', 'amber'], 3: ['Navbatda', 'gray'] };
+  const drawToday = l => clear(today, l.length ? h('div', { class: 'today-list' }, l.map(t => h('div', { class: 'today-i' }, h('a', { class: 'today-t', href: t.link }, h('b', null, t.text), t.sub ? h('span', { class: 'small muted' }, t.sub) : null),
+    t.tel ? h('a', { class: 'btn btn-ghost btn-sm nowrap', href: 'tel:' + t.tel.replace(/[^\d+]/g, '') }, 'Qoʻngʻiroq') : null, h('span', { class: 'pill pill-' + PRI[t.p][1] }, PRI[t.p][0])))) : h('p', { class: 'muted card-b' }, 'Hozir bajariladigan ish yoʻq'));
+  // Binobon: ish roʻyxati murojaatlarning oʻzidan chiqadi
+  const binoTasks = (list, now) => { const nm = l => l.slice(0, 2).map(r => r.title).join(', ') + (l.length > 2 ? ` va yana ${l.length - 2} ta` : ''), late = list.filter(r => isOverdue(r, now)), mat = list.filter(r => r.status === 'progress' && r.hold?.kind === 'material'), free = list.filter(r => r.status === 'new' && !r.assignees?.length), chk = list.filter(r => r.status === 'done' && simpleStatus(r) !== 'confirmed');
+    return [late.length && { p: 1, text: `${late.length} ish muddati oʻtgan`, sub: nm(late), link: '#/requests?f=overdue' }, mat.length && { p: 1, text: `${mat.length} ta material soʻrovi`, sub: mat.map(r => r.hold.text).slice(0, 2).join(', '), link: '#/requests?hold=material' }, free.length && { p: 2, text: `${free.length} murojaatga usta biriktirish`, sub: nm(free), link: '#/requests?who=none' }, chk.length && { p: 3, text: `${chk.length} bajarilgan ishni tekshirish`, sub: nm(chk), link: '#/requests?status=accepted' }].filter(Boolean); };
+  const floors = h('div', { class: 'card-b' }, loading(3));
+  const repeat = h('div', { class: 'card-b' }, loading(2));
+  const quality = h('div', { class: 'card-b' }, loading(2));
+  const staff = h('div', null, loading(2));
+  const stops = [], trend = h('div', { class: 'card-b' }), trendChart = () => { try { return attChart(api.attTrend(30)); } catch { return null; } };
+
+  stops.push(api.watchRequests({ scope: 'all', max: 500 }, list => {
+    const now = Date.now(), d30 = now - 30 * DAY;
+    const today = todayStart(), week = now - 7 * DAY;
+    const open = list.filter(r => OPEN.includes(r.status));
+    const late = open.filter(r => isOverdue(r, now));
+    const recent = list.filter(r => r.createdAt >= d30);
+    const solved = recent.filter(r => r.status === 'done' && r.doneAt);
+
+    let all = { late: late.length }; try { all = api.ttjCounts?.() || all; } catch { }
+    clear(top, statRow([
+      ['Yangi, qabul qilinmagan', list.filter(r => simpleStatus(r) === 'sent').length, { href: '#/requests?status=sent', sub: `bugun kelgan: ${list.filter(r => r.createdAt >= today).length}` }],
+      ['Qabul qilingan', open.filter(r => simpleStatus(r) === 'accepted').length, { href: '#/requests', sub: `shu hafta kelgan: ${list.filter(r => r.createdAt >= week).length}` }],
+      ['Muddati oʻtgan, butun TTJ', all.late, { href: '#/requests?f=overdue', tone: all.late ? 'red' : null, sub: `sizga biriktirilgan: ${late.length} kechikkan` }],
+      ['Hal qilingan (30 kun)', solved.length, { href: '#/requests?status=confirmed' }]]));
+
+    // Diqqat: muddati oʻtganlar va 2 soatdan beri hech kimga biriktirilmagan yangilar
+    const stale = open.filter(r => r.status === 'new' && !r.assignees?.length && now - r.createdAt > 2 * HOUR && !isOverdue(r, now));
+    const att = [...late.sort((a, b) => dueOf(a) - dueOf(b)), ...stale].slice(0, 8);
+    clear(attention, att.length ? h('div', { class: 'list' }, att.map(r => reqItem(r, { showAuthor: true, now })))
+      : empty(B ? 'Kechikkan murojaat yoʻq' : 'Sizga biriktirilgan kechikkan murojaat yoʻq'));
+
+    clear(cats, bars(count(recent, r => r.category).slice(0, 6).map(([k, n]) => [catLabel(k), n, '#/requests?status=&cat=' + k])) || emptyLine());
+    clear(floors, bars([...floorsOf(S.pub).map(f => [`${f}-qavat`, recent.filter(r => r.floor === f).length, '#/requests?status=&floor=' + f]),
+      ['Umumiy joylar', recent.filter(r => !r.floor).length, '#/requests?status=&floor=0']]) || emptyLine());
+
+    // Takroriy: 30 kunda bir joyda bir xil toifa 2+ marta
+    const rep = count(recent, r => `${r.placeType}|${r.place}|${r.floor}|${r.category}`).filter(([, n]) => n >= 2).slice(0, 6);
+    clear(repeat, rep.length ? h('div', { class: 'rep' }, rep.map(([k, n]) => {
+      const [placeType, place, floor, cat] = k.split('|');
+      return h('div', { class: 'rep-i' }, icon(catIcon(cat)),
+        h('div', null, h('div', null, `${placeLabel({ placeType, place, floor: +floor })}: ${catLabel(cat).toLowerCase()}`), h('div', { class: 'small muted' }, `30 kunda ${n} marta`)),
+        h('a', { class: 'btn btn-ghost btn-sm', href: `#/requests?status=&cat=${cat}&floor=${floor}` }, 'Koʻrish'));
+    })) : h('p', { class: 'muted small' }, 'Oxirgi 30 kunda takrorlangan muammo yoʻq.'));
+
+    const times = solved.map(r => r.doneAt - r.createdAt);
+    const rated = recent.filter(r => r.rating);
+    const ontime = solved.filter(r => r.doneAt <= dueOf(r)).length;
+    clear(quality, h('dl', { class: 'kv kv-big' },
+      h('dt', null, 'Oʻrtacha hal qilish vaqti'), h('dd', null, times.length ? dur(avg(times)) : '—'),
+      h('dt', null, 'Muddatida bajarilgan'), h('dd', null, solved.length ? `${Math.round(ontime / solved.length * 100)}%` : '—'),
+      h('dt', null, 'Talabalar bahosi'), h('dd', null, rated.length ? `${avg(rated.map(r => r.rating)).toFixed(1).replace('.', ',')} / 5 (${rated.length} ta)` : '—')));
+
+    if (B) drawToday(binoTasks(list, now)); else try { drawToday(api.todayTasks()); } catch { clear(today); }
+    clear(trend, B ? reqChart(list, now - 84 * DAY, now) : trendChart());
+    // Ishlar oqimi: holatlar boʻyicha (bosilsa roʻyxat)
+    const FL = [['Yuborilgan', r => simpleStatus(r) === 'sent', 'blue'], ['Qabul qilingan, boshlanmagan', r => r.status === 'queued' && r.accepted, 'blue'], ['Ish boshlangan', r => r.status === 'progress' && !r.hold, 'amber'],
+      ['Material kutmoqda', r => r.status === 'progress' && r.hold?.kind === 'material', 'amber'], ['Toʻxtatilgan', r => r.status === 'progress' && r.hold?.kind === 'pause', 'gray'],
+      ['Kechikkan', r => isOverdue(r, now), 'red'], ['Tekshiriladigan', r => r.status === 'done' && !r.confirmed && !r.confirmedAt, 'amber']];
+    clear(flow, h('div', { class: 'choice-list' }, FL.map(([t, f, c]) => { const l = list.filter(f);
+      return h('button', { class: 'choice' + (c === 'red' && l.length ? ' t-red' : ''), type: 'button', onclick: () => { const m = modal({ title: `${t} (${l.length})`, wide: true, body: l.length ? h('div', { class: 'list' }, l.map(r => h('a', { class: 'item', href: '#/r/' + r.id, onclick: () => m.close() },
+        h('b', null, r.title), h('div', { class: 'small muted' }, [reqNo(r), placeLabel(r), (r.assigneeNames || []).join(', ') || 'biriktirilmagan', r.hold ? `${r.hold.kind === 'material' ? 'material' : 'sabab'}: ${r.hold.text}` : null].filter(Boolean).join(', '))))) : empty('Yoʻq'),
+        actions: [h('button', { class: 'btn btn-ghost', type: 'button', onclick: () => m.close() }, 'Yopish')] }); } }, h('span', null, t), h('b', null, l.length)); })));
+    // Xodimlar samaradorligi
+    const names = S.staff?.names || {};
+    const ids = [...new Set(list.flatMap(r => r.assignees || []))];
+    const rows = ids.map(id => {
+      const mine = list.filter(r => r.assignees?.includes(id));
+      const d = mine.filter(r => r.status === 'done' && r.doneAt >= d30);
+      const rt = mine.filter(r => r.rating);
+      return { name: names[id] || (mine[0]?.assigneeNames?.[mine[0].assignees.indexOf(id)]) || 'Xodim', open: mine.filter(r => OPEN.includes(r.status)).length,
+        prog: mine.filter(r => r.status === 'progress').length, mat: mine.filter(r => r.hold?.kind === 'material').length,
+        late: mine.filter(r => isOverdue(r, now)).length, done: d.length, t: d.length ? dur(avg(d.map(r => r.doneAt - r.createdAt))) : '—',
+        rate: rt.length ? avg(rt.map(r => r.rating)).toFixed(1).replace('.', ',') : '—', id };
+    }).sort((a, b) => b.open - a.open);
+    clear(staff, rows.length ? h('div', { class: 'tbl-wrap' }, h('table', { class: 'tbl' },
+      h('thead', null, h('tr', null, ['Xodim', 'Faol', 'Ish boshlangan', 'Material kutmoqda', 'Muddati oʻtgan', 'Bajardi (30 kun)', 'Oʻrtacha vaqt', 'Baho'].map(t => h('th', null, t)))),
+      h('tbody', null, rows.map(x => h('tr', null, h('td', null, h('a', { href: '#/requests?who=' + x.id }, x.name)), h('td', null, x.open), h('td', null, x.prog), h('td', { class: x.mat ? 'urg-high' : null }, x.mat),
+        h('td', { class: x.late ? 'urg-urgent' : null }, x.late), h('td', null, x.done), h('td', null, x.t), h('td', null, x.rate))))))
+      : h('div', { class: 'card-b muted small' }, 'Hali hech kimga murojaat biriktirilmagan.'));
+  }, e => clear(attention, failed(e))));
+
+
+  const el = h('div', { class: 'stack' },
+    pageHead(TITLE, h('a', { class: 'btn btn-ghost', href: '#/requests' }, 'Barcha murojaatlar')),
+    card('Bugungi ishlar', null, today),
+    top,
+    card(B ? 'Murojaatlar, haftalar boʻyicha' : 'TTJda boʻlgan talabalar, oxirgi 30 kecha', h('a', { href: B ? '#/requests' : '#/attendance?tab=stat' }, 'Batafsil'), trend),
+    card('Kechikkan va biriktirilmagan murojaatlar', h('a', { href: '#/requests?f=overdue' }, 'Muddati oʻtganlar'), attention),
+    fold('Murojaatlarning ish bosqichlari', flow),
+    fold(B ? 'Ishchilar faoliyati' : 'Xodimlar faoliyati', h('div', { class: 'stack' }, B ? h('a', { href: '#/people' }, 'Ishchilarni boshqarish') : null, staff)),
+    fold('30 kunlik tahlil', h('div', { class: 'grid-halves' },
+      card('Murojaat toifalari', null, cats), card('Qavatlar kesimida', null, floors),
+      card('Ish sifati', null, quality), card('Takroriy muammolar', null, repeat))));
+  return { el, stop: () => stops.forEach(f => f()) };
+}
+
+const avg = a => a.reduce((s, x) => s + x, 0) / a.length;
+function count(list, key) {
+  const m = new Map();
+  for (const r of list) m.set(key(r), (m.get(key(r)) || 0) + 1);
+  return [...m].sort((a, b) => b[1] - a[1]);
+}
+function bars(rows) {
+  if (!rows.length || rows.every(r => !r[1])) return null;
+  const max = Math.max(...rows.map(r => r[1]), 1);
+  return h('div', { class: 'bars' }, rows.map(([label, n, href]) => h('a', { class: 'bar', href },
+    h('span', { class: 'bar-l' }, label), h('span', { class: 'bar-t' }, h('i', { style: { width: (n / max * 100) + '%' } })), h('b', null, n))));
+}
+const emptyLine = () => h('p', { class: 'muted small' }, 'Oxirgi 30 kunda murojaat yoʻq.');
+export { AREAS };
