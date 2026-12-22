@@ -2,12 +2,12 @@
 // Prorektor faqat koʻradi. Dekan — kelib-ketish arizalari (2-bosqichda toʻliq).
 import { h, clear } from '../core/dom.js';
 import { attChart } from './chart.js';
-import { proSection, STAGE } from './pro.js';
+import { proSection, proTtj, STAGE } from './pro.js';
 import { recHref } from './records.js';
 import { dmy, parseLocal, ymd, num, inp, fmtDT } from './kit.js';
 import { icon } from '../core/icons.js';
 import { loading, failed, fold, setTitle, empty, busy, toast, modal, pageHead, statRow } from '../core/ui.js';
-import { ago } from '../core/fmt.js';
+import { ago, attPct } from '../core/fmt.js';
 import arizalar, { isOut, isLate } from './arizalar.js';
 import { catLabel, ttjName, TTJS, dayBase, todayStart, hm } from '../data/model.js';
 import T from '../i18n/uz.js';
@@ -133,12 +133,12 @@ function overview({ S, api }) {
   const stops = [api.watchReports(l => { reports = l; drawQueue(); if (last.length) draw(last, lastEv); P?.reload(); }),
     api.watchLeaves?.(l => { leaves = l; if (P) P.drawLeaves(); else drawLeaves(); }) || (() => {})];
   if (role === 'super') drawSys();
-  if (pro) { try { clear(chart, h('div', { class: 'card-b' }, attChart(api.attTrend(30)))); } catch (e) { clear(chart, failed(e)); } } else load();
+  if (!pro) load();
   const t = pro ? null : setInterval(load, 30000);
   const head = pageHead(title, pro ? null : updated);
   const main = h('section', { class: 'card' }, h('div', { class: 'card-h sheet-heading' }, h('h2', null, 'TTJlar: joylar, davomat, murojaatlar'), tableSub), table);
   const layouts = {
-    prorector: () => [head, P.head, P.table, P.wait, cardI('TTJda boʻlgan talabalar, oxirgi 30 kecha', chart), P.review, P.leaves, fold('Tasdiqlangan hisobotlar', queue)],
+    prorector: () => [head, P.head, P.table, P.wait, P.chart, P.review, P.leaves, fold('Tasdiqlangan hisobotlar', queue)],
     curator: () => [head, cardI('Tekshiruvni kutayotgan hisobotlar', queue), cardI('TTJlar boʻyicha hisobot holati', status), fold('Soʻnggi hodisalar', events)],
     uadmin: () => [head, stats, main, cardI('Tasdiqlashni kutayotgan hisobotlar', queue), fold('Hisobot holati va mas’ullar', status), fold('Kelib-ketish arizalari', leavesBox), fold('TTJda boʻlgan talabalar, oxirgi 30 kecha', chart), fold('Soʻnggi hodisalar', events)],
     super: () => [head, stats, main, cardI('Tasdiqlashni kutayotgan hisobotlar', queue), fold('Hisobot holati va mas’ullar', status), fold('Kelib-ketish arizalari', leavesBox), fold('TTJda boʻlgan talabalar, oxirgi 30 kecha', chart),
@@ -157,13 +157,14 @@ function when(ms) {
 const cardI = (title, body) => h('section', { class: 'card' }, h('div', { class: 'card-h' }, h('h2', null, title)), body);
 
 // Bitta TTJ: admin, mas’ul shaxs va superadmin uchun batafsil (faqat koʻrish)
-export function ttjPage({ S, api, params }) {
-  const n = +params.n, pro = S.user.role === 'prorector';
+export function ttjPage(ctx) {
+  const { S, api, params } = ctx, n = +params.n;
+  if (S.user.role === 'prorector') return proTtj(ctx);
   setTitle(ttjName(n));
   const body = h('div', { class: 'stack' }, loading(6));
   const load = () => api.ttjDetail(n).then(d => {
     const s = d.stats, r = s.req, A = s.att;
-    const open = S.user.role !== 'prorector' ? k => recHref(k, n) : () => null, kv = l => h('dl', { class: 'kv card-b' }, l.map(([a, b]) => [h('dt', null, a), h('dd', null, b)]));
+    const open = k => recHref(k, n), kv = l => h('dl', { class: 'kv card-b' }, l.map(([a, b]) => [h('dt', null, a), h('dd', null, b)]));
     const link = (k, v) => (v > 0 && open(k) ? h('a', { class: 'num-link', href: open(k) }, num(v)) : num(v));
     clear(body,
       statRow([
@@ -172,12 +173,12 @@ export function ttjPage({ S, api, params }) {
         ['Murojaatlar', r.total, { sub: r.total ? `hal etilgan: ${pct(r.done, r.total)}` : null }],
         ['Muddati oʻtgan', r.late, { sub: `ochiq: ${r.open}`, href: open('late'), tone: r.late ? 'red' : null }]]),
       h('div', { class: 'grid-halves' },
-        cardI(`Davomat, ${dmy(dayBase(s.attDate))} kechasi`, kv([['TTJda bor', link('p', A.present)], ['Ruxsatli yoʻq', link('e', A.excused)], ['Sababsiz yoʻq', link('a', A.absent)], ['Belgilanmagan', link('u', A.unmarked)], ['Yuborilgan qavatlar', `${A.floorsSent} / ${s.floors}`]])),
+        cardI(`Davomat, ${dmy(dayBase(s.attDate))} kechasi`, kv([['Davomat', attPct({ p: A.present, a: A.absent, e: A.excused })], ['TTJda bor', link('p', A.present)], ['Ruxsatli yoʻq', link('e', A.excused)], ['Sababsiz yoʻq', link('a', A.absent)], ['Belgilanmagan', link('u', A.unmarked)], ['Yuborilgan qavatlar', `${A.floorsSent} / ${s.floors}`]])),
         cardI('Rahbarlar', kv([['Tarbiyachi', s.tarbiyachi || 'Biriktirilmagan'], ['Binobon', s.binobon || 'Biriktirilmagan'], ['Xodimlar soni', s.staff], ['Rad etilgan yoki bekor qilingan murojaat', r.rejected]]))),
       cardI('Murojaatlar toifalar boʻyicha', d.cats.length ? h('div', { class: 'tbl-wrap' }, h('table', { class: 'tbl num-table' },
         h('thead', null, h('tr', null, ['Toifa', 'Ochiq', 'Muddati oʻtgan', 'Hal etilgan (30 kun)'].map(t => h('th', { scope: 'col' }, t)))),
         h('tbody', null, d.cats.map(c => h('tr', null, h('td', null, catLabel(c.cat)), h('td', null, c.open), h('td', { class: c.late ? 'urg-urgent' : null }, c.late), h('td', null, c.done)))))) : empty('Hozircha murojaat yoʻq')),
-      pro ? null : cardI('Xodimlar faoliyati', h('div', { class: 'tbl-wrap', tabindex: 0 }, h('table', { class: 'tbl' },
+      cardI('Xodimlar faoliyati', h('div', { class: 'tbl-wrap', tabindex: 0 }, h('table', { class: 'tbl' },
         h('thead', null, h('tr', null, ['Xodim', 'Lavozim', 'Faol ish', 'Muddati oʻtgan', 'Bajargan (30 kun)', 'Oxirgi kirish'].map(t => h('th', { scope: 'col' }, t)))),
         h('tbody', null, d.staff.sort((a, b) => order(a) - order(b)).map(x => h('tr', null,
           h('td', null, x.name, x.status !== 'active' ? h('span', { class: 'small muted' }, ` (${T.userStatus[x.status] || x.status})`) : null),

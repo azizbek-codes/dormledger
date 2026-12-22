@@ -3,7 +3,7 @@ import { h, clear, initials } from '../core/dom.js';
 import { icon } from '../core/icons.js';
 import { empty, failed, menuBtn, setTitle, statRow } from '../core/ui.js';
 import { accountOf, dutyDate } from '../data/model.js';
-import { dateTime, dur, pct } from '../core/fmt.js';
+import { dateTime, dur, attPct } from '../core/fmt.js';
 import { fmtDate, money, pillOf, tabsBar } from './kit.js';
 import { hm, gateDays } from './gate.js';
 import { monthCal, monthNav } from './calendar.js';
@@ -33,7 +33,7 @@ export default function studentPage(ctx) {
     att() {
       const days = Object.fromEntries(c.att.map(x => [x.date, x])), all = Object.keys(days).sort(), today = dutyDate(api.now()); month ||= today.slice(0, 7);
       const inM = c.att.filter(x => x.date.startsWith(month)), n = k => inM.filter(x => x.s === k).length, tot = inM.length;
-      return [statRow([['Mavjud', n('p'), { sub: `${tot} kechadan` }], ['Sababsiz yoʻq', n('a'), { tone: n('a') ? 'red' : null }], ['Uzrli', n('e')], ['Davomat', pct(n('p') + n('e'), tot)]]),
+      return [statRow([['Mavjud', n('p'), { sub: `${tot} kechadan` }], ['Sababsiz yoʻq', n('a'), { tone: n('a') ? 'red' : null }], ['Uzrli', n('e')], ['Davomat', attPct({ p: n('p'), a: n('a'), e: n('e') })]]),
         h('section', { class: 'card card-b stack' }, monthNav(month, x => { month = x; draw(); }, { min: all[0]?.slice(0, 7), max: today.slice(0, 7) }), monthCal(month, d => days[d], { today })),
         list(inM.filter(x => x.s !== 'p' && x.note), x => [x.date.split('-').reverse().join('.'), x.note, pillOf('mark', x.s)])];
     },
@@ -58,7 +58,7 @@ export default function studentPage(ctx) {
   const list = (l, f, none) => (l.length ? h('div', { class: 'card list' }, l.map(x => { const [a, b, d] = f(x); return h('div', { class: 'item rec' }, h('span', { class: 'rec-a' }, a), h('span', { class: 'rec-b' }, b), h('span', { class: 'rec-c' }, d)); })) : none ? h('div', { class: 'card' }, empty(none)) : null);
   function draw() {
     const cnt = { req: c.reqs.length, move: c.leaves.length };
-    clear(bar, tabsBar(TABS.map(([k, l]) => [k, cnt[k] ? `${l} (${cnt[k]})` : l]), tab, k => { tab = k; history.replaceState(null, '', `#/student/${encodeURIComponent(id)}${k === 'att' ? '' : '?t=' + k}`); draw(); }));
+    clear(bar, tabsBar(TABS.map(([k, l]) => [k, cnt[k] ? `${l} (${cnt[k]})` : l]), tab, k => { tab = k; history.replaceState(history.state, '', `#/student/${encodeURIComponent(id)}${k === 'att' ? '' : '?t=' + k}`); draw(); }));
     clear(body, V[tab]());
   }
   let t = 0; const stop = api.watchResidents({ status: null }, () => { clearTimeout(t); t = setTimeout(load, 20); }, e => clear(head, failed(e)));

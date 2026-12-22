@@ -53,7 +53,7 @@ export function startReminders(api, S) {
       }
       if (u.role === 'admin') {
         const lv = await api.glist('leaves', [['status', '==', 'approved']]).catch(() => []), late = lv.filter(l => !l.returnedAt && l.to < now);
-        if (late.length) await say(`leave_late_${tkDate(now)}`, `${late.length} talaba ruxsat muddatidan keyin ham qaytmagan.`, '#/leaves', true);
+        if (late.length) await say(`leave_late_${tkDate(now)}`, `${late.length} talaba ruxsat muddatidan keyin ham qaytmagan.`, '#/leaves?f=late', true);
         if (!limitsDone && u.actAs === 'super') { limitsDone = true;
           const sz = (await collect(api, S).catch(() => [])).find(x => x.key === 'size');
           if (sz?.level) await say(`limit_${[70, 85, 95][sz.level - 1]}_${tkDate(Date.now()).slice(0, 7)}`, `Bepul xotira taxminan ${sz.pct}% band. Zaxira oling va eski ma’lumotni arxivlang.`, '#/health', true);

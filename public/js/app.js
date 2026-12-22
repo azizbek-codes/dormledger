@@ -57,6 +57,7 @@ router.on('/requests', requests, { roles: ['student', 'leader', 'admin', 'binobo
 router.on('/r/:id', requestView);
 router.on('/users', users, { roles: ['admin'] });
 router.on('/people', people, { roles: ['super', 'uadmin', 'curator', 'admin', 'binobon'] });
+// Prorektorda shu manzil faqat rasmiy davr sahifasini ochadi (pro.js proTtj)
 router.on('/ttj/:n', ttjPage, { roles: ['super', 'uadmin', 'curator', 'prorector'] });
 router.on('/settings', settings, { roles: ['admin'] });
 router.on('/notifications', notifications);
@@ -180,18 +181,18 @@ function render() {
   restoreScroll(r.path);
 }
 // Ichki sahifadan ortga qaytilganda avvalgi joy saqlanadi (masalan jadvaldagi raqam → roʻyxat → ortga)
-let lastPath = '', trail = [];
+// Har tarix yozuvining oʻz belgisi (history.state.k) bor: ortga qaytish yoki oddiy oʻtish ekani shundan bilinadi
+let lastPath = '', curK = '', scrolls = {}; try { scrolls = JSON.parse(sessionStorage.sd_scroll || '{}'); } catch { }
 function restoreScroll(path) {
-  if (path === lastPath) return;
-  const back = trail.length > 1 && trail[trail.length - 2].path === path;
-  if (back) trail.pop(); else trail.push({ path, y: 0 });
-  if (trail.length > 20) trail.shift();
-  lastPath = path;
-  const y = back ? trail[trail.length - 1].y : 0;
+  const k = window.history.state?.k, same = path === lastPath; if (k && k === curK) return;
+  curK = k || Date.now().toString(36) + Math.random().toString(36).slice(2, 6); lastPath = path;
+  if (!k) { window.history.replaceState({ k: curK }, ''); if (same) return; }
+  const y = k ? scrolls[k] || 0 : 0, me = curK;
   window.scrollTo(0, y);
-  if (y) for (const t of [60, 250]) setTimeout(() => { if (lastPath === path && Math.abs(scrollY - y) > 4) window.scrollTo(0, y); }, t);
+  if (y) for (const t of [60, 250]) setTimeout(() => { if (curK === me && Math.abs(scrollY - y) > 4) window.scrollTo(0, y); }, t);
 }
-addEventListener('scroll', () => { const t = trail[trail.length - 1]; if (t && t.path === router.current().path) t.y = scrollY; }, { passive: true });
+addEventListener('scroll', () => { if (!curK || window.history.state?.k !== curK || router.current().path !== lastPath) return; scrolls[curK] = scrollY; const l = Object.keys(scrolls); if (l.length > 40) delete scrolls[l[0]]; }, { passive: true });
+addEventListener('pagehide', () => { try { sessionStorage.sd_scroll = JSON.stringify(scrolls); } catch { } });
 
 function notFound(u) {
   setTitle('Sahifa topilmadi');

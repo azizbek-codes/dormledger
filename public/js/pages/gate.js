@@ -3,8 +3,9 @@ import { h, clear } from '../core/dom.js';
 import { dateTime } from '../core/fmt.js';
 import { HOLAT, holat } from '../data/holat.js';
 import { icon } from '../core/icons.js';
-import { loading, empty, toast, busy, field, setTitle, modal, card, pageHead, statRow, filterBar, statusPill } from '../core/ui.js';
-import { floorsOf, tkDate, todayStart, hm as clock } from '../data/model.js';
+import { loading, empty, toast, busy, field, setTitle, modal, card, pageHead, statRow, filterBar, statusPill, taskDone } from '../core/ui.js';
+import { setQuery } from '../core/router.js';
+import { floorsOf, tkDate, todayStart, hm as clock, GATE_CHECK } from '../data/model.js';
 import { inp, area, sel, paged, dataTable } from './kit.js';
 
 export const GS = HOLAT.gate;
@@ -95,32 +96,34 @@ export function gateDays(evs) {
 }
 
 // ---------------- Real vaqt holati: tarbiyachi (butun TTJ), sardor (oʻz qavati) ----------------
-export function livePage({ S, api, query }) {
+export function livePage({ S, api, query = {} }) {
   setTitle('Kirish-chiqish holati');
   const u = S.user;
   if (!api.gateEnabled()) return h('div', { class: 'stack' }, pageHead('Kirish-chiqish holati'), notOn());
-  let pres = null, residents = [], fStatus = query?.s || (u.role === 'leader' ? 'exc' : ''), floor = u.role === 'leader' && u.floor ? String(u.floor) : '', q = '';
+  let pres = null, residents = [], fStatus = query.s === 'all' ? '' : query.s || (u.role === 'leader' ? 'exc' : ''), floor = u.role === 'leader' && u.floor ? String(u.floor) : query.fl || '', q = '', task = query.v === '1';
+  const keep = () => { task = false; setQuery('/live', { s: fStatus || (u.role === 'leader' ? 'all' : ''), fl: floorSel ? floor : '' }); };
   const counts = h('div'), body = h('div', null, loading(4));
-  const floorSel = u.role === 'leader' && u.floor ? null : h('select', { class: 'select', onchange: e => { floor = e.target.value; draw(); } },
-    h('option', { value: '' }, 'Barcha qavatlar'), floorsOf(S.pub).map(f => h('option', { value: f }, `${f}-qavat`)));
-  const EXC = ['out_bad', 'late', 'unknown', 'never'];
+  const floorSel = u.role === 'leader' && u.floor ? null : h('select', { class: 'select', value: floor, onchange: e => { floor = e.target.value; keep(); draw(); } },
+    h('option', { value: '' }, 'Barcha qavatlar'), floorsOf(S.pub).map(f => h('option', { value: f, selected: String(f) === floor || null }, `${f}-qavat`)));
+  const EXC = GATE_CHECK, GN = { inn: 'TTJ ichida', outg: 'Tashqarida', exc: 'Tekshirish kerak' };
   const search = inp({ type: 'search', placeholder: 'Ism yoki xona', oninput: e => { q = e.target.value.trim().toLowerCase(); draw(); } });
-  const stSel = sel([['', 'Barcha holatlar'], ...Object.entries(GS).map(([k, v]) => [k, v[0]])], '', { onchange: e => { fStatus = e.target.value; draw(); } });
-  const bar = filterBar({ search, fields: [floorSel && ['Qavat', floorSel], ['Holat', stSel]], onClear: () => { q = fStatus = ''; search.value = ''; if (floorSel) { floor = ''; floorSel.value = ''; } draw(); } });
+  const stSel = sel([['', 'Barcha holatlar'], ...Object.entries(GS).map(([k, v]) => [k, v[0]])], '', { onchange: e => { fStatus = e.target.value; keep(); draw(); } });
+  const bar = filterBar({ search, fields: [floorSel && ['Qavat', floorSel], ['Holat', stSel]], onClear: () => clearAll() });
+  const clearAll = () => { q = fStatus = ''; search.value = ''; if (floorSel) { floor = ''; floorSel.value = ''; } keep(); draw(); };
   function draw() {
     if (!pres) return;
     const base = residents.filter(r => !floor || String(r.floor) === floor);
     // Toʻrtta asosiy guruh tepada, aniq holat — filtrda
     const G = { inn: s => s.in === true, outg: s => ['out', 'out_ok'].includes(s.status), late: s => s.status === 'late', exc: s => EXC.includes(s.status) };
     const hit = (r, k) => { const s = pres.map[r.id] || {}; return !k || (G[k] ? G[k](s) : s.status === k); }, n = k => base.filter(r => hit(r, k)).length;
-    clear(counts, statRow([['inn', 'TTJ ichida'], ['outg', 'Tashqarida'], ['late', 'Qaytmagan', 'red'], ['exc', 'Tekshirish kerak', 'amber']].map(([k, t, tone]) => [t, n(k), { tone: n(k) ? tone : null, on: fStatus === k, onclick: () => { fStatus = fStatus === k ? '' : k; draw(); } }])));
+    clear(counts, statRow([['inn', 'TTJ ichida'], ['outg', 'Tashqarida'], ['late', 'Qaytmagan', 'red'], ['exc', 'Tekshirish kerak', 'amber']].map(([k, t, tone]) => [t, n(k), { tone: n(k) ? tone : null, on: fStatus === k, onclick: () => { fStatus = fStatus === k ? '' : k; keep(); draw(); } }])));
     stSel.value = GS[fStatus] ? fStatus : '';
     const list = base.filter(r => { return hit(r, fStatus) && (!q || `${r.name} ${r.room}`.toLowerCase().includes(q)); })
       .sort((a, b) => a.room.localeCompare(b.room, 'uz', { numeric: true }));
-    bar.set(list.length, !!(q || fStatus || (floorSel && floor)));
+    bar.set(list.length, !!(q || fStatus || (floorSel && floor)), fStatus ? GN[fStatus] || GS[fStatus]?.[0] || '' : '');
     const p = r => pres.map[r.id] || {}, canCard = u.role === 'admin' || u.role === 'leader';
     clear(body, list.length ? dataTable('live', [{ h: 'F.I.Sh.', t: true, v: r => r.name }, { h: 'Xona', v: r => r.room, s: r => +r.room || r.room }, { h: 'Holat', v: r => [chip(p(r).status), p(r).blocked ? h('span', { class: 'tag tag-red' }, ' karta bloklangan') : null], s: r => GS[p(r).status]?.[0] }, { h: 'Oxirgi kirish', n: true, v: r => hm(p(r).lastIn), s: r => p(r).lastIn || 0 }, { h: 'Oxirgi chiqish', n: true, v: r => hm(p(r).lastOut), s: r => p(r).lastOut || 0 }], list, draw,
-      { href: canCard ? r => '#/student/' + encodeURIComponent(r.id) + '?t=move' : null, menu: r => [['Holatni tuzatish', () => fixDlg(r, p(r))], r.phone ? [`Qoʻngʻiroq: ${r.phone}`, 'tel:' + r.phone.replace(/[^\d+]/g, '')] : null].filter(Boolean) }) : h('div', { class: 'card' }, empty('Bu holatda talaba yoʻq')));
+      { href: canCard ? r => '#/student/' + encodeURIComponent(r.id) + '?t=move' : null, menu: r => [['Holatni tuzatish', () => fixDlg(r, p(r))], r.phone ? [`Qoʻngʻiroq: ${r.phone}`, 'tel:' + r.phone.replace(/[^\d+]/g, '')] : null].filter(Boolean) }) : h('div', { class: 'card' }, task && !q ? taskDone(clearAll) : empty('Bu holatda talaba yoʻq')));
   }
   function fixDlg(r, p) {
     const note = area({ maxlength: 200, placeholder: 'Masalan: tungi tekshiruvda xonada edi' }), dir = h('select', { class: 'select' }, h('option', { value: 'in' }, 'TTJ ichida'), h('option', { value: 'out' }, 'Tashqarida'));

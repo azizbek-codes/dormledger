@@ -20,8 +20,8 @@ export default function dashboard(ctx, opt = {}) {
   const drawToday = l => clear(today, l.length ? h('div', { class: 'today-list' }, l.map(t => h('div', { class: 'today-i' }, h('a', { class: 'today-t', href: t.link }, h('b', null, t.text), t.sub ? h('span', { class: 'small muted' }, t.sub) : null),
     t.tel ? h('a', { class: 'btn btn-ghost btn-sm nowrap', href: 'tel:' + t.tel.replace(/[^\d+]/g, '') }, 'Qoʻngʻiroq') : null, h('span', { class: 'pill pill-' + PRI[t.p][1] }, PRI[t.p][0])))) : h('p', { class: 'muted card-b' }, 'Hozir bajariladigan ish yoʻq'));
   // Binobon: ish roʻyxati murojaatlarning oʻzidan chiqadi
-  const binoTasks = (list, now) => { const nm = l => l.slice(0, 2).map(r => r.title).join(', ') + (l.length > 2 ? ` va yana ${l.length - 2} ta` : ''), late = list.filter(r => isOverdue(r, now)), mat = list.filter(r => r.status === 'progress' && r.hold?.kind === 'material'), free = list.filter(r => r.status === 'new' && !r.assignees?.length), chk = list.filter(r => r.status === 'done' && simpleStatus(r) !== 'confirmed');
-    return [late.length && { p: 1, text: `${late.length} ish muddati oʻtgan`, sub: nm(late), link: '#/requests?f=overdue' }, mat.length && { p: 1, text: `${mat.length} ta material soʻrovi`, sub: mat.map(r => r.hold.text).slice(0, 2).join(', '), link: '#/requests?hold=material' }, free.length && { p: 2, text: `${free.length} murojaatga usta biriktirish`, sub: nm(free), link: '#/requests?who=none' }, chk.length && { p: 3, text: `${chk.length} bajarilgan ishni tekshirish`, sub: nm(chk), link: '#/requests?status=accepted' }].filter(Boolean); };
+  const binoTasks = (list, now) => { const nm = l => l.slice(0, 2).map(r => r.title).join(', ') + (l.length > 2 ? ` va yana ${l.length - 2} ta` : ''), late = list.filter(r => isOverdue(r, now)), mat = list.filter(r => r.status === 'progress' && r.hold?.kind === 'material'), free = list.filter(r => simpleStatus(r) === 'sent' && !r.assignees?.length), chk = list.filter(r => simpleStatus(r) === 'check');
+    return [late.length && { p: 1, text: `${late.length} ish muddati oʻtgan`, sub: nm(late), link: '#/requests?f=overdue&v=1' }, mat.length && { p: 1, text: `${mat.length} ta material soʻrovi`, sub: mat.map(r => r.hold.text).slice(0, 2).join(', '), link: '#/requests?hold=material&v=1' }, free.length && { p: 2, text: `${free.length} murojaatga usta biriktirish`, sub: nm(free), link: '#/requests?status=sent&who=none&v=1' }, chk.length && { p: 3, text: `${chk.length} bajarilgan ishni tekshirish`, sub: nm(chk), link: '#/requests?status=check&v=1' }].filter(Boolean); };
   const floors = h('div', { class: 'card-b' }, loading(3));
   const repeat = h('div', { class: 'card-b' }, loading(2));
   const quality = h('div', { class: 'card-b' }, loading(2));
@@ -39,7 +39,7 @@ export default function dashboard(ctx, opt = {}) {
     let all = { late: late.length }; try { all = api.ttjCounts?.() || all; } catch { }
     clear(top, statRow([
       ['Yangi, qabul qilinmagan', list.filter(r => simpleStatus(r) === 'sent').length, { href: '#/requests?status=sent', sub: `bugun kelgan: ${list.filter(r => r.createdAt >= today).length}` }],
-      ['Qabul qilingan', open.filter(r => simpleStatus(r) === 'accepted').length, { href: '#/requests', sub: `shu hafta kelgan: ${list.filter(r => r.createdAt >= week).length}` }],
+      ['Qabul qilingan', open.filter(r => simpleStatus(r) === 'accepted').length, { href: '#/requests?status=accepted', sub: `shu hafta kelgan: ${list.filter(r => r.createdAt >= week).length}` }],
       ['Muddati oʻtgan, butun TTJ', all.late, { href: '#/requests?f=overdue', tone: all.late ? 'red' : null, sub: `sizga biriktirilgan: ${late.length} kechikkan` }],
       ['Hal qilingan (30 kun)', solved.length, { href: '#/requests?status=confirmed' }]]));
 
@@ -75,7 +75,7 @@ export default function dashboard(ctx, opt = {}) {
     // Ishlar oqimi: holatlar boʻyicha (bosilsa roʻyxat)
     const FL = [['Yuborilgan', r => simpleStatus(r) === 'sent', 'blue'], ['Qabul qilingan, boshlanmagan', r => r.status === 'queued' && r.accepted, 'blue'], ['Ish boshlangan', r => r.status === 'progress' && !r.hold, 'amber'],
       ['Material kutmoqda', r => r.status === 'progress' && r.hold?.kind === 'material', 'amber'], ['Toʻxtatilgan', r => r.status === 'progress' && r.hold?.kind === 'pause', 'gray'],
-      ['Kechikkan', r => isOverdue(r, now), 'red'], ['Tekshiriladigan', r => r.status === 'done' && !r.confirmed && !r.confirmedAt, 'amber']];
+      ['Kechikkan', r => isOverdue(r, now), 'red'], ['Tasdiq kutmoqda', r => simpleStatus(r) === 'check', 'amber']];
     clear(flow, h('div', { class: 'choice-list' }, FL.map(([t, f, c]) => { const l = list.filter(f);
       return h('button', { class: 'choice' + (c === 'red' && l.length ? ' t-red' : ''), type: 'button', onclick: () => { const m = modal({ title: `${t} (${l.length})`, wide: true, body: l.length ? h('div', { class: 'list' }, l.map(r => h('a', { class: 'item', href: '#/r/' + r.id, onclick: () => m.close() },
         h('b', null, r.title), h('div', { class: 'small muted' }, [reqNo(r), placeLabel(r), (r.assigneeNames || []).join(', ') || 'biriktirilmagan', r.hold ? `${r.hold.kind === 'material' ? 'material' : 'sabab'}: ${r.hold.text}` : null].filter(Boolean).join(', '))))) : empty('Yoʻq'),
@@ -104,7 +104,7 @@ export default function dashboard(ctx, opt = {}) {
     pageHead(TITLE, h('a', { class: 'btn btn-ghost', href: '#/requests' }, 'Barcha murojaatlar')),
     card('Bugungi ishlar', null, today),
     top,
-    card(B ? 'Murojaatlar, haftalar boʻyicha' : 'TTJda boʻlgan talabalar, oxirgi 30 kecha', h('a', { href: B ? '#/requests' : '#/attendance?tab=stat' }, 'Batafsil'), trend),
+    card(B ? 'Murojaatlar, haftalar boʻyicha' : 'Davomat, oxirgi 30 kecha', h('a', { href: B ? '#/requests' : '#/attendance?tab=stat' }, 'Batafsil'), trend),
     card('Kechikkan va biriktirilmagan murojaatlar', h('a', { href: '#/requests?f=overdue' }, 'Muddati oʻtganlar'), attention),
     fold('Murojaatlarning ish bosqichlari', flow),
     fold(B ? 'Ishchilar faoliyati' : 'Xodimlar faoliyati', h('div', { class: 'stack' }, B ? h('a', { href: '#/people' }, 'Ishchilarni boshqarish') : null, staff)),

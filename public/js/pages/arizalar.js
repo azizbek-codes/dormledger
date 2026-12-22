@@ -2,14 +2,14 @@
 import { h, clear } from '../core/dom.js';
 import { HOLAT } from '../data/holat.js';
 import { icon } from '../core/icons.js';
-import { loading, empty, toast, busy, field, fold, setTitle, modal, pageHead } from '../core/ui.js';
-import { ttjName, TTJS, dayBase, DAY } from '../data/model.js';
+import { loading, empty, toast, busy, field, fold, setTitle, modal, pageHead, taskDone } from '../core/ui.js';
+import { ttjName, TTJS, dayBase, DAY, leaveLate, leaveOut } from '../data/model.js';
+import { setQuery } from '../core/router.js';
 import { fmtDT, inp, area, sel, parseLocal, ymdhm, keepF, saveF, dmy, pillOf } from './kit.js';
 
 export const ST = HOLAT.leave;
 // Turniket ulangan TTJda (l.gate) holat chiqish/kirish hodisasidan, qolganlarida sana oraligʻidan olinadi
-export const isOut = (l, now = Date.now()) => l.status === 'approved' && !l.returnedAt && (l.gate ? !!l.exitAt && now <= l.to : l.from <= now && now <= l.to);
-export const isLate = (l, now = Date.now()) => l.status === 'approved' && !l.returnedAt && l.to < now && (!l.gate || !!l.exitAt);
+export const isOut = leaveOut, isLate = leaveLate;
 const notLeft = (l, now = Date.now()) => l.gate && l.status === 'approved' && !l.exitAt && l.from <= now;
 const d2 = dmy;
 
@@ -48,20 +48,21 @@ function leaveCard(l, { full, actions, quick, own = false, compact = false } = {
     : h('section', { class: 'card' }, body);
 }
 
-function tabbed(groups, names, render, compact = false) {
-  let tab = Object.keys(groups)[0], data = [];
+// o: { init — havoladan kelgan yorliq, onPick(k) — tanlov oʻzgarganda, task(k) — roʻyxat boʻsh boʻlganda koʻrsatiladigan element }
+function tabbed(groups, names, render, compact = false, o = {}) {
+  let tab = groups[o.init] ? o.init : Object.keys(groups)[0], data = [], ready = false; const pick = k => { tab = k; o.onPick?.(k); draw(); };
   const tabs = h('div', { class: 'tabs', role: 'tablist' }), body = h('div', { class: 'stack' }, loading(3));
   const draw = () => {
     const opened = new Set([...body.querySelectorAll('details[data-leave][open]')].map(el => el.dataset.leave));
     clear(tabs, Object.keys(groups).map(k => h('button', { class: tab === k ? 'on' : null, role: 'tab', 'aria-selected': String(tab === k), onclick: () => {
-      tab = k; draw(); tabs.querySelector('[aria-selected="true"]')?.focus();
+      pick(k); tabs.querySelector('[aria-selected="true"]')?.focus();
     } }, names[k], h('span', { class: 'cnt' }, data.filter(groups[k]).length))));
     const l = data.filter(groups[tab]);
     const items = l.map(render);
     if (compact) for (const el of items) el.open = opened.has(el.dataset.leave);
-    clear(body, l.length ? (compact ? h('div', { class: 'leave-inbox' }, items) : items) : h('div', { class: 'card' }, empty('Bu holatdagi arizalar yoʻq')));
+    clear(body, l.length ? (compact ? h('div', { class: 'leave-inbox' }, items) : items) : h('div', { class: 'card' }, o.task?.(tab) || empty('Bu holatdagi arizalar yoʻq')));
   };
-  return { el: h('div', { class: 'stack' }, tabs, body), set: d => { const first = !data.length; data = d; if (first && tab === 'late' && !d.some(groups.late)) tab = Object.keys(groups).find(k => d.some(groups[k])) || tab; draw(); } };
+  return { el: h('div', { class: 'stack' }, tabs, body), pick, set: d => { const first = !ready; ready = true; data = d; if (first && !groups[o.init] && tab === 'late' && !d.some(groups.late)) tab = Object.keys(groups).find(k => d.some(groups[k])) || tab; draw(); } };
 }
 
 // ---------------- Talaba ----------------
@@ -167,12 +168,15 @@ function deanView({ S, api }) {
 }
 
 // ---------------- Tarbiyachi (faqat koʻradi) va yuqori rollar ----------------
-function ttjView({ S, api }) {
-  const now = () => Date.now();
-  const t = tabbed({ late: l => isLate(l, now()), out: l => isOut(l, now()), soon: l => l.status === 'approved' && !l.returnedAt && (l.from > now() || notLeft(l, now())), back: l => !!l.returnedAt },
-    { late: 'Qaytmaganlar', out: 'Hozir tashqarida', soon: 'Ketadiganlar', back: 'Qaytganlar' },
+function ttjView({ S, api, query }) {
+  const now = () => api.now(), NM = { late: 'Qaytmaganlar', out: 'Hozir tashqarida', soon: 'Ketadiganlar', back: 'Qaytganlar', all: 'Barchasi' };
+  // Yorliq manzilda turadi (?f=late): yangilanganda ham, vazifadan kelganda ham oʻsha roʻyxat
+  let task = query?.v === '1'; const note = h('div', { class: 'applied' });
+  const mark = k => clear(note, k && k !== 'all' ? [h('span', { class: 'small' }, 'Filtr: ', h('b', null, NM[k])), h('button', { class: 'btn-link', type: 'button', onclick: () => t.pick('all') }, 'Filtrni tozalash')] : null);
+  const t = tabbed({ late: l => isLate(l, now()), out: l => isOut(l, now()), soon: l => l.status === 'approved' && !l.returnedAt && (l.from > now() || notLeft(l, now())), back: l => !!l.returnedAt, all: () => true }, NM,
     l => leaveCard(l, { full: true, compact: true, quick: isLate(l, now()) && l.phone ? h('a', { class: 'btn btn-ghost btn-sm', href: 'tel:' + l.phone.replace(/[^\d+]/g, '') }, 'Qoʻngʻiroq') : null, actions: S.user.role === 'admin' && l.status === 'approved' && !l.gate && !l.returnedAt && l.from <= now() ? [
-      h('button', { class: 'btn btn-ok btn-sm', type: 'button', onclick: e => busy(e.currentTarget, () => api.returnedLeave(l.id)).then(() => toast('Qaytgani qayd etildi')) }, 'Qaytganini belgilash')] : null }), true);
+      h('button', { class: 'btn btn-ok btn-sm', type: 'button', onclick: e => busy(e.currentTarget, () => api.returnedLeave(l.id)).then(() => toast('Qaytgani qayd etildi')) }, 'Qaytganini belgilash')] : null }), true, { init: query?.f, onPick: k => { task = false; setQuery('/leaves', { f: k }); mark(k); }, task: k => (task && k === query.f ? taskDone(() => t.pick('all')) : null) });
+  mark(NM[query?.f] ? query.f : '');
   const stop = api.watchLeaves(t.set);
-  return { el: h('div', { class: 'stack' }, pageHead('Kelib-ketish arizalari'), t.el), stop };
+  return { el: h('div', { class: 'stack' }, pageHead('Kelib-ketish arizalari'), note, t.el), stop };
 }

@@ -35,6 +35,8 @@ export async function openBrowser(extra = []) {
     async as(k, path = '/') { await b.ev(async (k, p) => { const m = await import('/js/data/api.js'); m.api.demoAs(k); location.hash = '#' + p; }, k, path); await sleep(350); },
     async ev(fn, ...args) { const r = await send('Runtime.evaluate', { expression: `(${fn})(...${JSON.stringify(args)})`, awaitPromise: true, returnByValue: true });
       if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description || r.exceptionDetails.text); return r.result.value; },
+    // Haqiqiy sichqoncha bosishi: brauzer tarixida yangi yozuv faqat shunda aniq paydo boʻladi. js — elementni beradigan ifoda
+    async tap(js) { const [x, y] = await b.ev(js => { const e = (0, eval)(js); e.scrollIntoView({ block: 'nearest' }); const q = e.getBoundingClientRect(); return [q.x + Math.min(8, q.width / 2), q.y + Math.min(8, q.height / 2)]; }, js); for (const type of ['mousePressed', 'mouseReleased']) await send('Input.dispatchMouseEvent', { type, x, y, button: 'left', clickCount: 1 }); await sleep(500); },
     async shot(file, full) { const o = { format: 'png' };
       if (full) { const { cssContentSize: c } = await send('Page.getLayoutMetrics'); o.captureBeyondViewport = true; o.clip = { x: 0, y: 0, width: c.width, height: Math.min(c.height, 4000), scale: 1 }; }
       const { data } = await send('Page.captureScreenshot', o); writeFileSync(file, Buffer.from(data, 'base64')); },

@@ -4,7 +4,8 @@ import { h, clear } from '../core/dom.js';
 import { payChart } from './chart.js';
 import { names, holat } from '../data/holat.js';
 import { icon } from '../core/icons.js';
-import { loading, empty, toast, busy, field, note, setTitle, modal, errMsg, pageHead, statRow, filterBar } from '../core/ui.js';
+import { loading, empty, toast, busy, field, note, setTitle, modal, errMsg, pageHead, statRow, filterBar, taskDone } from '../core/ui.js';
+import { setQuery } from '../core/router.js';
 import { compress } from '../core/image.js';
 import { floorsOf, calcAccount, FEE_DEFAULT, accountOf } from '../data/model.js';
 import { tabsBar, inp, sel, area, pill, fmtDate, money, ymd, pickFile, readDataURL, exportCSV, exportXLS, table, track, keepF, saveF, parseLocal, pillOf, dataTable, num } from './kit.js';
@@ -59,8 +60,12 @@ function studentView({ S, api }) {
 }
 
 // ---------------- Tarbiyachi ----------------
-function adminView({ S, api, query }) {
-  let tab = ['sum', 'rec', 'cfg', 'exp'].includes(query?.tab) ? query.tab : 'sum', fees = null, accs = {}, pays = [], residents = [], F = query?.st ? { q: '', st: query.st, floor: '' } : keepF('pay', { q: '', st: '', floor: '' });
+function adminView({ S, api, query = {} }) {
+  let task = query.v === '1';
+  let tab = ['sum', 'rec', 'cfg', 'exp'].includes(query?.tab) ? query.tab : 'sum', fees = null, accs = {}, pays = [], residents = [], F = query.st || query.floor ? { q: '', st: query.st || '', floor: query.floor || '' } : keepF('pay', { q: '', st: '', floor: '' });
+  // Tanlov manzilda va xotirada: yangilanganda ham saqlanadi
+  const keep = () => { task = false; saveF('pay', F); setQuery('/payments', { tab: tab === 'sum' ? '' : tab, st: tab === 'sum' && F.st, floor: tab === 'sum' && F.floor }); };
+  const clearAll = () => { Object.assign(F, { q: '', floor: '', st: '' }); keep(); draw(); };
   const accOf = r => accountOf(fees, accs[r.id] ? [accs[r.id]] : [], pays, { rid: r.id, uid: r.uid });
   const box = h('div', null, loading(3)), bar = h('div');
   const stops = [
@@ -80,19 +85,18 @@ function adminView({ S, api, query }) {
       .filter(({ r, c }) => (!F.floor || r.floor === +F.floor) && (!F.st || c.color === F.st) && (!F.q || `${r.name} ${r.room}`.toLowerCase().includes(F.q.toLowerCase()))).sort((a, b) => (b.c.overdue || 0) - (a.c.overdue || 0) || b.c.remaining - a.c.remaining);
   };
   function drawBar() {
-    clear(bar, tabsBar([['sum', 'Talabalar'], ['rec', `Kvitansiyalar (${pays.filter(p => p.status === 'pending').length})`], ['cfg', 'Sozlama'], ['exp', 'Hisobot']], tab, k => { tab = k; draw(); }));
+    clear(bar, tabsBar([['sum', 'Talabalar'], ['rec', `Kvitansiyalar (${pays.filter(p => p.status === 'pending').length})`], ['cfg', 'Sozlama'], ['exp', 'Hisobot']], tab, k => { tab = k; keep(); draw(); }));
   }
   function draw() {
-    saveF('pay', F);
     drawBar();
     if (!fees || !fees.total) return clear(box, null, tab === 'cfg' ? cfgView() : h('div', null, h('button', { class: 'btn btn-primary', type: 'button', onclick: () => { tab = 'cfg'; draw(); } }, 'Sozlamaga oʻtish')));
     clear(box, tab === 'sum' ? sumView() : tab === 'rec' ? recView() : tab === 'cfg' ? cfgView() : expView());
   }
   function sumView() {
     const R = rows(), all = residents.map(accOf);
-    const bar = filterBar({ search: inp({ type: 'search', placeholder: 'Ism yoki xona', value: F.q, oninput: e => { F.q = e.target.value; const l = rows(); bar.set(l.length, !!(F.q || F.floor || F.st)); clear(listBox, list(l)); } }), onClear: () => { Object.assign(F, { q: '', floor: '', st: '' }); draw(); },
-      fields: [['Qavat', sel([['', 'Barcha qavatlar'], ...floorsOf(S.pub).map(f => [f, `${f}-qavat`])], F.floor, { onchange: e => { F.floor = e.target.value; draw(); } })], ['Toʻlov holati', sel([['', 'Barcha holatlar'], ...Object.entries(PAY_ST)], F.st, { onchange: e => { F.st = e.target.value; draw(); } })]] });
-    bar.set(R.length, !!(F.q || F.floor || F.st));
+    const bar = filterBar({ search: inp({ type: 'search', placeholder: 'Ism yoki xona', value: F.q, oninput: e => { F.q = e.target.value; keep(); const l = rows(); bar.set(l.length, !!(F.q || F.floor || F.st), PAY_ST[F.st]); clear(listBox, list(l)); } }), onClear: clearAll,
+      fields: [['Qavat', sel([['', 'Barcha qavatlar'], ...floorsOf(S.pub).map(f => [f, `${f}-qavat`])], F.floor, { onchange: e => { F.floor = e.target.value; keep(); draw(); } })], ['Toʻlov holati', sel([['', 'Barcha holatlar'], ...Object.entries(PAY_ST)], F.st, { onchange: e => { F.st = e.target.value; keep(); draw(); } })]] });
+    bar.set(R.length, !!(F.q || F.floor || F.st), PAY_ST[F.st]);
     const T = all.reduce((s, c) => ({ due: s.due + c.due, paid: s.paid + c.paid }), { due: 0, paid: 0 });
     return h('div', { class: 'stack' }, statRow([['Jami toʻlanishi kerak', money(T.due)], ['Toʻlangan', money(T.paid)], ['Qoldiq', money(Math.max(0, T.due - T.paid))], ['Muddati oʻtgan talaba', all.filter(c => c.color === 'red').length, { tone: 'red' }]]),
       h('section', { class: 'card' }, h('div', { class: 'card-h' }, h('h2', null, 'Toʻlov tushumi, oylar boʻyicha')), h('div', { class: 'card-b' }, payChart(pays, { H: 150 }))),
@@ -101,7 +105,7 @@ function adminView({ S, api, query }) {
   }
   let listBox = h('div');
   function list(R) {
-    if (!R.length) return h('div', { class: 'card' }, empty('Talaba topilmadi'));
+    if (!R.length) return h('div', { class: 'card' }, task && residents.length ? taskDone(clearAll) : empty('Talaba topilmadi'));
     const so = n => num(Math.round(n));
     return dataTable('pay', [{ h: 'F.I.Sh.', t: true, v: o => o.r.name }, { h: 'Xona', v: o => o.r.room, s: o => +o.r.room || o.r.room }, { h: 'Toʻlangan, soʻm', n: true, v: o => so(o.c.paid), s: o => o.c.paid }, { h: 'Qoldiq, soʻm', n: true, v: o => so(o.c.remaining), s: o => o.c.remaining }, { h: 'Muddati oʻtgan, soʻm', n: true, v: o => (o.c.overdue ? h('span', { class: 'danger-t' }, so(o.c.overdue)) : '—'), s: o => o.c.overdue || 0 }, { h: 'Holat', v: o => pillOf('pay', o.c.color), s: o => PAY_ST[o.c.color] }],
       R, () => clear(listBox, list(rows())), { onRow: o => studentDlg(o.r), menu: o => [['Toʻlov qoʻshish', () => addPay(o.r)], ['Imtiyoz yoki chegirma', () => discDlg(o.r)], ['Talaba sahifasi', '#/student/' + encodeURIComponent(o.r.id) + '?t=pay']] });
@@ -147,7 +151,7 @@ function adminView({ S, api, query }) {
     return pend.length ? h('div', { class: 'stack' }, pend.map(p => h('section', { class: 'card card-b stack' },
       h('div', { class: 'row between' }, h('b', null, `${p.name}, ${p.room}-xona`), h('b', null, money(p.amount))), h('div', { class: 'small muted' }, `${fmtDate(p.date)}${p.note ? ', ' + p.note : ''}`),
       p.receipt?.startsWith('data:image') ? h('img', { class: 'doc-img', src: p.receipt, alt: 'Kvitansiya', onclick: () => showReceipt(p) }) : p.receipt ? h('button', { class: 'btn btn-ghost btn-sm', type: 'button', onclick: () => showReceipt(p) }, icon('file'), 'PDF kvitansiya') : null,
-      h('div', { class: 'row' }, h('button', { class: 'btn btn-ok btn-sm', type: 'button', onclick: e => busy(e.currentTarget, () => decide(p, true)).then(() => toast('Tasdiqlandi')) }, icon('check'), 'Tasdiqlash'), h('button', { class: 'btn btn-danger btn-sm', type: 'button', onclick: () => reject(p) }, 'Rad etish'))))) : empty('Tekshiriladigan kvitansiya yoʻq');
+      h('div', { class: 'row' }, h('button', { class: 'btn btn-ok btn-sm', type: 'button', onclick: e => busy(e.currentTarget, () => decide(p, true)).then(() => toast('Tasdiqlandi')) }, icon('check'), 'Tasdiqlash'), h('button', { class: 'btn btn-danger btn-sm', type: 'button', onclick: () => reject(p) }, 'Rad etish'))))) : h('div', { class: 'card' }, task ? taskDone(() => { tab = 'sum'; clearAll(); }) : empty('Tekshiriladigan kvitansiya yoʻq'));
   }
   async function decide(p, ok, why = '') {
     await api.gupdate('payments', p.id, ok ? { status: 'confirmed', confirmedAt: api.NOW, by: S.user.uid } : { status: 'rejected', rejectReason: why, by: S.user.uid });

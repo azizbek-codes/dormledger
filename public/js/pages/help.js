@@ -12,7 +12,7 @@ const G = {
     ['Davr boʻyicha xulosa yozish', '/', 'Bosh sahifani ochish', ['Pastdagi «Davr boʻyicha xulosa» qatorini oching.', 'Xulosani yozib, «Xulosani saqlash» tugmasini bosing.']],
   ],
   uadmin: [
-    ['Hisobotni tasdiqlash', '/chain', 'Hisobotlarni ochish', ['«Tekshiruvni kutmoqda» boʻlimidagi hisobotni oching.', 'Raqam xato boʻlsa, «Raqamni tuzatish» orqali toʻgʻri son va asosni yozing.', '«Oldindan koʻrish va tasdiqlash» tugmasini bosing. Shundan keyin prorektor koʻradi.']],
+    ['Hisobotni tasdiqlash', '/chain', 'Hisobotlarni ochish', ['«Tekshiruvni kutmoqda» boʻlimidagi hisobotni oching.', 'Raqam xato boʻlsa, «Hisobotni tahrirlash»ni bosing: bir nechta raqamni birga oʻzgartirib, asosini yozing.', '«Oldindan koʻrish va tasdiqlash» tugmasini bosing. Shundan keyin prorektor koʻradi.']],
     ['Raqam ortidagi roʻyxatni koʻrish', '/', 'Bosh sahifani ochish', ['Jadvaldagi istalgan sonni bosing.', 'Aynan shu songa kirgan talabalar, xonalar yoki murojaatlar ochiladi.', 'Roʻyxatni CSV faylga yuklab olish mumkin.']],
     ['Yangi xodim yoki dekanga kirish ochish', '/people', 'Xodimlarni ochish', ['«Yangi xodim» tugmasini bosing.', 'Lavozim, ism va emailni kiriting. Dekan uchun fakultetni ham tanlang.', '«Kirish berish» tugmasini bosing.', 'Chiqqan matnni nusxalab, xodimga yuboring. Parolni xodim oʻzi qoʻyadi.']],
     ['Yangi TTJ qoʻshish', '/ttjs', 'TTJlarni ochish', ['«Yangi TTJ» tugmasini bosing.', 'Qavatlar, xonalar va oʻrinlar sonini kiriting.', 'Keyin shu TTJga tarbiyachi biriktiring.']],

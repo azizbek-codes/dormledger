@@ -71,16 +71,17 @@ as('u:u_cur'); t('Sababsiz qaytarib boʻlmaydi', !!(await fails(() => api.review
 t('Bosqich: tarbiyachiga qaytarilgan', P().stage, 'returned_t');
 as(uidOf(6, 'admin')); t('Tarbiyachi sababni koʻradi', (await rep()).curatorNote, 'Raqam xato'); await api.sendReport({ id, issues: 'Sinov muammo', help: 'Sinov qaror' });
 as('u:u_cur'); await api.reviewReport(id, 'approve', ''); t('Bosqich: adminda, hali rasmiy emas', [P().stage, P().total], ['admin', null]);
-as('u:u_uadmin'); await api.correctReport(id, 'reqTotal', 20, 'Sinov uchun'); await api.correctReport(id, 'reqDone', 17, 'Sinov uchun'); await api.correctReport(id, 'reqLate', 0, 'Kechikkan yoʻq'); await api.correctReport(id, 'cap', 200, 'Yangi xona'); await api.correctReport(id, 'reqOpen', 3, 'Sinov uchun');
+as('u:u_uadmin'); const edit = async (set, reason, restore = []) => { const r = await rep(); return api.editReport(id, { set, restore, reason, base: r.rev || 0 }); }, s0 = (await rep()).snap;
+await edit({ reqTotal: 20, reqDone: 17, reqLate: 0, cap: 200, free: 200 - s0.residents, reqOpen: 3 }, 'Kechikkan yoʻq, yangi xona');
 const pre = await rep(); t('Tuzatish: manba, qiymat, asos, muallif, vaqt saqlanadi', ['src', 'val', 'reason', 'by', 'at'].every(k => pre.corr.reqLate[k] !== undefined));
 await api.reviewReport(id, 'approve', 'Koʻrildi'); const o1 = P();
 t('Tasdiqdan keyin prorektor koʻradi (0 — nol boʻlib)', [o1.total, o1.done, o1.open, o1.late, o1.cap, o1.ijro, o1.state], [20, 17, 3, 0, 200, 85, 'ok']);
 t('Tafsilot: muammo va kerakli qaror', [o1.report.issues, o1.report.help], ['Sinov muammo', 'Sinov qaror']);
-as('u:u_uadmin'); await api.correctReport(id, 'reqDone', 0, 'Qayta tekshirildi'); const o2 = P();
+as('u:u_uadmin'); await edit({ reqDone: 0 }, 'Qayta tekshirildi'); const o2 = P();
 t('Qayta tasdiqlanmaguncha eski rasmiy son qoladi', [o2.done, o2.stage], [17, 'revising']);
 as('u:u_pro'); const seen = (await reps()).find(r => r.id === id); t('Prorektor roʻyxatida ham eski nusxa', seen.corr.reqDone.val, 17);
 as('u:u_uadmin'); await api.reviewReport(id, 'approve', ''); const o3 = P(); t('Qayta tasdiq: 0 rasmiy boʻladi', [o3.done, o3.ijro, o3.state, o3.stage], [0, 0, 'bad', 'approved']);
-as('u:u_uadmin'); await api.correctReport(id, 'reqDone', 25, 'Xato son'); t('Hal etilgan > jami boʻlsa tasdiqlanmaydi', /koʻp/.test(await fails(() => api.reviewReport(id, 'approve', '')))); await api.undoCorrection(id, 'reqDone'); await api.correctReport(id, 'reqDone', 17, 'Tuzatildi'); await api.reviewReport(id, 'approve', '');
+as('u:u_uadmin'); t('Hal etilgan > jami boʻlsa saqlanmaydi', /koʻp/.test(await fails(() => edit({ reqDone: 25 }, 'Xato son')))); await edit({ reqDone: 17 }, 'Tuzatildi'); await api.reviewReport(id, 'approve', '');
 
 part('5. Davr qoidasi: bir necha hisobot, takror, eski nusxalar');
 const mk = (n, a, b, at, snap, x = {}) => ({ ttj: n, from: dayBase(a), to: K.dayEnd(b), status: 'approved', byName: 'S', snap, corr: {}, versions: [], history: [], issues: '', help: '', createdAt: at, updatedAt: at, approvedAt: at, ...x });

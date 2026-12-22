@@ -7,8 +7,8 @@ import { attChart } from './chart.js';
 import { dateInput } from '../core/date.js';
 import { icon } from '../core/icons.js';
 import { loading, empty, failed, toast, busy, field, note, modal, setTitle, errMsg, pageHead, statRow, statusPill, filterBar } from '../core/ui.js';
-import { roomsOf, floorsOf, attCan, attState, attWindows, dutyDate, tkDate, dayBase, hm, HOUR, DAY, capOf, roomInfo as regRoom } from '../data/model.js';
-import { dur, pct as fpct } from '../core/fmt.js';
+import { roomsOf, floorsOf, attCan, attState, attWindows, dutyDate, tkDate, dayBase, hm, HOUR, DAY, capOf, roomInfo as regRoom, attMarks, attCover } from '../data/model.js';
+import { dur, attPct } from '../core/fmt.js';
 import T from '../i18n/uz.js';
 import { isOfflineErr, queueAtt } from '../data/offline.js';
 
@@ -27,8 +27,8 @@ const M = T.months;
 const dLabel = date => date.split('-').reverse().join('.');
 const stateBadge = (st, extra) => { const p = statusPill('att', st); if (extra) p.append(`, ${extra}`); return p; };
 const shiftDate = (date, days) => tkDate(dayBase(date) + 12 * HOUR + days * DAY);
-const sum = d => { const v = Object.values(d?.marks || {}); return { p: v.filter(x => x === 'p').length, a: v.filter(x => x === 'a').length, e: v.filter(x => x === 'e').length }; };
-const pct = (a, b) => b ? Math.round(a * 100 / b) : 0;
+const sum = attMarks;
+const wid = (a, b) => (b ? a * 100 / b : 0) + '%'; // faqat chiziq uzunligi; foiz soni — fmt.js attPct
 
 // Vaqt oynasi haqida bir qator matn
 function windowLine(u, doc, date, now, cfg) {
@@ -288,7 +288,7 @@ function floorCards(ctx, date, docs, counts, onOpen) {
     const d = docs.find(x => x.floor === f), st = attState(d, date, now, ctx.S.attCfg), s = sum(d), n = counts[f] || d?.total || 0;
     return h('button', { type: 'button', class: 'att-floor', onclick: () => onOpen(f) },
       h('div', { class: 'row' }, h('b', null, `${f}-qavat`), h('span', { class: 'spacer' }), stateBadge(st)),
-      h('div', { class: 'att-meter' }, h('i', { class: 'p', style: { width: pct(s.p, n) + '%' } }), h('i', { class: 'a', style: { width: pct(s.a + s.e, n) + '%' } })),
+      h('div', { class: 'att-meter' }, h('i', { class: 'p', style: { width: wid(s.p, n) } }), h('i', { class: 'a', style: { width: wid(s.a + s.e, n) } })),
       h('div', { class: 'small muted' }, `Mavjud ${s.p}, yoʻq ${s.a}${s.e ? `, uzrli ${s.e}` : ''}, belgilanmagan ${Math.max(0, n - s.p - s.a - s.e)} / ${n}`),
       (() => { let n = 0; try { const g = ctx.api.gateAtNight?.(date, f) || {}; n = Object.keys(g).filter(id => d?.marks?.[id] && (d.marks[id] === 'p') !== g[id].in).length; } catch { } return n ? h('div', { class: 'small urg-high' }, `Turniket bilan farq bor, tekshiring: ${n} ta`) : null; })(),
       h('div', { class: 'small muted' }, d?.submittedAt ? `Yubordi: ${d.submittedByName}, ${hm(d.submittedAt)}` : 'Hali yuborilmagan',
@@ -344,7 +344,7 @@ function adminView(ctx) {
     const now = api.now(), st = floorsOf(S.pub).map(f => attState(docs.find(d => d.floor === f), date, now, S.attCfg));
     const absent = docs.flatMap(d => Object.entries(d.marks || {}).filter(([, v]) => v !== 'p').map(([id, v]) => ({ id, v, f: d.floor, ...(d.roster?.[id] || { n: '?', r: '?' }), note: d.notes?.[id] })));
     clear(top,
-      statRow([['Mavjud', s.p, { sub: `${total} talabadan` }], ['Sababsiz yoʻq', s.a, { tone: s.a ? 'red' : null, sub: s.e ? `uzrli: ${s.e}` : null }], ['Belgilanmagan', un],
+      statRow([['Mavjud', s.p, { sub: `${total} talabadan, davomat ${attPct(s)}` }], ['Sababsiz yoʻq', s.a, { tone: s.a ? 'red' : null, sub: s.e ? `uzrli: ${s.e}` : null }], ['Belgilanmagan', un],
         ['Yuborgan qavatlar', `${st.filter(x => x === 'submitted' || x === 'approved').length} / ${st.length}`, { sub: `tasdiqlangan: ${st.filter(x => x === 'approved').length}`, tone: st.includes('late') ? 'red' : null }]]),
       floorCards(ctx, date, docs, counts, f => { open = f; openFloor(); }),
       h('section', { class: 'card' }, h('div', { class: 'card-h' }, h('h2', null, `Mavjud boʻlmaganlar (${absent.length})`), null),
@@ -382,11 +382,12 @@ function adminView(ctx) {
     if (!stats.childElementCount) clear(stats, loading(4));
     let r; try { r = await range(); } catch (e) { return clear(stats, failed(e, run)); }
     const day = {}, fl = {}, st = {};
-    for (const d of r.list) { const x = day[d.date] ||= { date: d.date, p: 0, n: 0 }, y = fl[d.floor] ||= { p: 0, a: 0, e: 0, n: 0 }, s = sum(d), n = Object.keys(d.roster || {}).length; x.p += s.p; x.n += n; y.p += s.p; y.a += s.a; y.e += s.e; y.n += n; for (const [id, v] of Object.entries(d.marks || {})) if (v === 'a') (st[id] ||= { id, n: 0, name: d.roster?.[id]?.n || '—', room: d.roster?.[id]?.r || '' }).n++; }
+    for (const d of r.list) { const x = day[d.date] ||= { date: d.date, p: 0, a: 0, e: 0 }, y = fl[d.floor] ||= { p: 0, a: 0, e: 0, n: 0 }, s = sum(d), n = Object.keys(d.roster || {}).length; x.p += s.p; x.a += s.a; x.e += s.e; y.p += s.p; y.a += s.a; y.e += s.e; y.n += n; for (const [id, v] of Object.entries(d.marks || {})) if (v === 'a') (st[id] ||= { id, n: 0, name: d.roster?.[id]?.n || '—', room: d.roster?.[id]?.r || '' }).n++; }
     const days = Object.values(day).sort((x, y) => x.date.localeCompare(y.date)), T = Object.values(fl).reduce((t, x) => ({ p: t.p + x.p, a: t.a + x.a, e: t.e + x.e, n: t.n + x.n }), { p: 0, a: 0, e: 0, n: 0 }), often = Object.values(st).sort((x, y) => y.n - x.n).slice(0, 10);
+    const cover = attCover(r.from, r.to, r.list, floorSel.value ? 1 : floorsOf(S.pub).length, api.now());
     if (!days.length) return clear(stats, h('div', { class: 'card' }, empty('Bu davrda davomat yoʻq')));
-    clear(stats, h('section', { class: 'card' }, h('div', { class: 'card-h' }, h('h2', null, 'TTJda boʻlgan talabalar'), h('span', { class: 'updated' }, `${days.length} kecha, oʻrtacha ${fpct(T.p, T.n, 1)}`)), h('div', { class: 'card-b' }, attChart(days))),
-      h('div', { class: 'grid-halves' }, h('section', { class: 'card' }, h('div', { class: 'card-h' }, h('h2', null, 'Qavatlar')), h('div', { class: 'tbl-wrap' }, h('table', { class: 'tbl num-table' }, h('thead', null, h('tr', null, ['Qavat', 'TTJda boʻlgan', 'Uzrli', 'Sababsiz yoʻq'].map(t => h('th', { scope: 'col' }, t)))), h('tbody', null, Object.keys(fl).sort((x, y) => x - y).map(f => h('tr', null, h('td', null, `${f}-qavat`), h('td', null, fpct(fl[f].p, fl[f].n, 1)), h('td', null, fl[f].e), h('td', null, fl[f].a))))))),
+    clear(stats, h('section', { class: 'card' }, h('div', { class: 'card-h' }, h('h2', null, 'Davomat'), h('span', { class: 'updated' }, `davomat ${attPct(T)}, ${cover.text}`)), h('div', { class: 'card-b' }, attChart(days))),
+      h('div', { class: 'grid-halves' }, h('section', { class: 'card' }, h('div', { class: 'card-h' }, h('h2', null, 'Qavatlar')), h('div', { class: 'tbl-wrap' }, h('table', { class: 'tbl num-table' }, h('thead', null, h('tr', null, ['Qavat', 'Davomat', 'Uzrli', 'Sababsiz yoʻq'].map(t => h('th', { scope: 'col' }, t)))), h('tbody', null, Object.keys(fl).sort((x, y) => x - y).map(f => h('tr', null, h('td', null, `${f}-qavat`), h('td', null, attPct(fl[f])), h('td', null, fl[f].e), h('td', null, fl[f].a))))))),
         h('section', { class: 'card' }, h('div', { class: 'card-h' }, h('h2', null, 'Sababsiz eng koʻp qoldirganlar')), often.length ? h('div', { class: 'list' }, often.map(x => h('a', { class: 'item row between', href: '#/student/' + encodeURIComponent(x.id) }, h('span', null, x.name, h('span', { class: 'muted small' }, `, ${x.room}-xona`)), h('b', null, `${x.n} kecha`)))) : h('p', { class: 'card-b muted' }, 'Yoʻq'))));
   }
   csvBtn.onclick = async () => {
@@ -430,7 +431,7 @@ function studentView(ctx) {
       const c = { p: 0, a: 0, e: 0 }; Object.values(days).forEach(d => { if (c[d.s] != null) c[d.s]++; });
       const marked = c.p + c.a + c.e;
       clear(body, h('div', { class: 'stack' },
-        statRow([['Mavjud', c.p, { sub: `${marked} kechadan` }], ['Sababsiz yoʻq', c.a, { tone: c.a ? 'red' : null }], ['Uzrli', c.e], ['Davomat', marked ? pct(c.p + c.e, marked) + '%' : '—']]),
+        statRow([['Mavjud', c.p, { sub: `${marked} kechadan` }], ['Sababsiz yoʻq', c.a, { tone: c.a ? 'red' : null }], ['Uzrli', c.e], ['Davomat', attPct(c)]]),
         h('section', { class: 'card card-b' }, monthCal(month, d => days[d.slice(8)], { today, onPick: dayDlg }))));
     } catch (e) { clear(body, failed(e, load)); }
   }

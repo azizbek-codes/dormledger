@@ -25,6 +25,12 @@ export const go = (path, replace) => {
   if (replace) history.replaceState(null, '', url); else location.hash = path;
   if (replace) handler?.();
 };
+// Tanlangan filtr manzilda turadi: sahifa yangilansa ham, havola yuborilsa ham saqlanadi. Boshqa sahifaga oʻtib ketilgan boʻlsa tegilmaydi.
+export function setQuery(path, q) {
+  if (current().path !== path) return;
+  const s = new URLSearchParams(Object.entries(q).filter(([, v]) => v !== '' && v != null && v !== false)).toString();
+  history.replaceState(history.state, '', '#' + path + (s ? '?' + s : ''));
+}
 export function start(fn) { handler = fn; addEventListener('hashchange', fn); fn(); }
 
 // Menyu ham marshrut bilan bir xil rol va modul shartlaridan foydalanadi.

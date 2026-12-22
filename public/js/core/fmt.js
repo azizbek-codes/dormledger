@@ -1,5 +1,5 @@
 // Sana, vaqt va davomiylik formatlari (oʻzbekcha).
-import { tkDate, dayBase, hm } from '../data/model.js';
+import { tkDate, dayBase, hm, attRate } from '../data/model.js';
 
 // Hamma vaqt Toshkent boʻyicha (UTC+5)
 export const time = hm;
@@ -10,6 +10,9 @@ export const dateTime = ms => (ms ? `${date(ms)} ${time(ms)}` : '—');
 // Son: minglik boʻshliq bilan (4 277), kasr vergul bilan (87,5)
 export const num = (n, digits) => { if (n == null || n === '' || Number.isNaN(+n)) return '—'; const [a, b] = (digits == null ? String(Math.round(+n * 100) / 100) : (+n).toFixed(digits)).split('.'); return a.replace(/\B(?=(\d{3})+$)/g, '\u00a0').replace('-', '−') + (b ? ',' + b : ''); };
 export const pct = (a, b, digits = 0) => (b ? num(a * 100 / b, digits) + '%' : '—');
+
+// Davomat foizi hamma joyda bir xil yoziladi: 93,14%
+export const attPct = m => { const v = attRate(m); return v == null ? '—' : num(v, 2) + '%'; };
 
 export function ago(ms, now = Date.now()) {
   if (!ms) return '';

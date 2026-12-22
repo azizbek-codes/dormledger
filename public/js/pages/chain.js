@@ -4,8 +4,9 @@
 import { h, clear } from '../core/dom.js';
 import { HOLAT } from '../data/holat.js';
 import { icon } from '../core/icons.js';
-import { loading, empty, toast, busy, field, setTitle, modal, pageHead } from '../core/ui.js';
-import { ttjName, TTJS, ttjActive, tkDate, dayBase, DAY, REP_KEYS } from '../data/model.js';
+import { loading, empty, toast, busy, field, setTitle, modal, pageHead, errMsg } from '../core/ui.js';
+import { ttjName, TTJS, ttjActive, tkDate, dayBase, DAY, REP_KEYS, checkReport } from '../data/model.js';
+import { DEMO } from '../config.js';
 import { fmtDT, pill, inp, area, sel, dmy, num } from './kit.js';
 
 export const RST = HOLAT.report;
@@ -13,15 +14,16 @@ export { REP_KEYS };
 const d2 = dmy;
 const fin = (r, k) => r.corr?.[k] ? r.corr[k].val : r.snap?.[k];
 const show = (k, v) => (k === 'attPct' && v != null ? `${num(v)}%` : num(v));
+export { show as showRep };
 
 // Qaysi bosqich kimda: shu rol uchun «navbatdagi» hisobotlar
 const MINE = { curator: ['curator', 'returned_c'], uadmin: ['admin'], super: ['admin'], admin: ['returned_t', 'draft'] };
 
-// Raqamlar bloki: tuzatilgan qiymat belgilanadi, manba va asos sarlavhada
-export function repNums(r) {
-  return h('div', { class: 'rep-nums' }, Object.entries(REP_KEYS).map(([k, l]) => { const c = r.corr?.[k];
-    return h('div', { class: c ? 'fixed' : null, title: c ? `Manba: ${show(k, c.src)}, tuzatildi: ${show(k, c.val)}, asos: ${c.reason}, ${c.by}, ${fmtDT(c.at)}` : null },
-      h('b', null, show(k, fin(r, k))), h('span', null, l), c ? h('small', null, `manba ${show(k, c.src)}`) : null); }));
+// Raqamlar bloki. o.edit(k) — katak bosilsa shu raqam tahrirga ochiladi; o.fixed — prorektorga: faqat «Tuzatilgan» belgisi va yakuniy qiymat
+export function repNums(r, o = {}) {
+  return h('div', { class: 'rep-nums' }, Object.entries(REP_KEYS).map(([k, l]) => { const c = r.corr?.[k], fx = o.fixed ? o.fixed[k] : !!c;
+    return h(o.edit ? 'button' : 'div', { class: fx ? 'fixed' : null, type: o.edit ? 'button' : null, 'aria-label': o.edit ? `${l}: ${show(k, fin(r, k))}, tahrirlash` : null, onclick: o.edit ? () => o.edit(k) : null, title: c && !o.fixed ? `Manba: ${show(k, c.src)}, tuzatildi: ${show(k, c.val)}, asos: ${c.reason}, ${c.by}, ${fmtDT(c.at)}` : null },
+      h('b', null, show(k, fin(r, k))), h('span', null, l), fx ? h('small', null, o.fixed || !c ? 'Tuzatilgan' : `Tuzatilgan, manba ${show(k, c.src)}`) : null); }));
 }
 
 export default function chain(ctx) {
@@ -43,7 +45,8 @@ export default function chain(ctx) {
     if (['curator', 'uadmin', 'super'].includes(role)) {
       const last = n => data.filter(r => r.ttj === n).sort((a, b) => b.updatedAt - a.updatedAt)[0];
       clear(cover, h('section', { class: 'card' }, h('div', { class: 'card-h' }, h('h2', null, 'TTJlar boʻyicha oxirgi hisobot'),
-          role === 'curator' || role === 'super' ? h('button', { class: 'btn btn-primary btn-sm', type: 'button', onclick: digestDlg }, icon('send'), 'Yigʻma hisobot tayyorlash') : null),
+          h('div', { class: 'row' }, power && DEMO && api.demoReport ? h('button', { class: 'btn btn-ghost btn-sm', type: 'button', onclick: sampleDlg }, 'Namuna hisobot yaratish') : null,
+            role === 'curator' || role === 'super' ? h('button', { class: 'btn btn-primary btn-sm', type: 'button', onclick: digestDlg }, icon('send'), 'Yigʻma hisobot tayyorlash') : null)),
         h('div', { class: 'tbl-wrap', tabindex: 0 }, h('table', { class: 'tbl' }, h('thead', null, h('tr', null, ['TTJ', 'Bosqich', 'Davr', 'Oʻzgargan vaqti', 'Toʻldirilishi'].map(x => h('th', { scope: 'col' }, x)))), h('tbody', null, TTJS.filter(ttjActive).map(n => { const r = last(n), [t, c] = r ? RST[r.status] : RST.none;
           const miss = !r ? '—' : [!r.issues && 'muammolar', !r.help && 'yordam soʻrovi'].filter(Boolean).join(', ');
           return h('tr', null, h('td', null, r ? h('button', { class: 'record-link', type: 'button', onclick: () => show1(r) }, ttjName(n)) : h('b', null, ttjName(n))), h('td', null, h('span', { class: 'pill pill-' + c }, t)), h('td', null, r ? `${d2(r.from)}–${d2(r.to)}` : '—'), h('td', null, r ? fmtDT(r.updatedAt) : '—'), h('td', null, !r ? '—' : miss ? `Boʻsh: ${miss}` : 'Toʻliq')); }))))));
@@ -78,22 +81,22 @@ export default function chain(ctx) {
     const acts = [];
     if (role === 'admin' && ['returned_t', 'draft'].includes(r.status)) acts.push(
       h('button', { class: 'btn btn-primary btn-sm', type: 'button', onclick: () => newDlg(r) }, r.status === 'draft' ? 'Tahrirlash va yuborish' : 'Tuzatib qayta yuborish'),
-      h('button', { class: 'btn btn-ghost btn-sm', type: 'button', onclick: () => corrDlg(r) }, icon('edit'), 'Raqamni tuzatish'));
+      h('button', { class: 'btn btn-ghost btn-sm', type: 'button', onclick: () => editDlg(r) }, 'Hisobotni tahrirlash'));
     if (role === 'curator' && MINE.curator.includes(r.status)) acts.push(
       h('button', { class: 'btn btn-ok btn-sm', type: 'button', onclick: () => reviewDlg(r, 'approve') }, 'Adminga yuborish'),
       h('button', { class: 'btn btn-ghost btn-sm', type: 'button', onclick: () => reviewDlg(r, 'return') }, role === 'curator' ? 'Tarbiyachiga qaytarish' : 'Mas’ul shaxsga qaytarish'));
     if (power && r.status === 'admin') acts.push(
       h('button', { class: 'btn btn-primary btn-sm', type: 'button', onclick: () => preview(r) }, icon('file'), 'Oldindan koʻrish va tasdiqlash'),
-      h('button', { class: 'btn btn-ghost btn-sm', type: 'button', onclick: () => corrDlg(r) }, icon('edit'), 'Raqamni tuzatish'),
+      h('button', { class: 'btn btn-ghost btn-sm', type: 'button', onclick: () => editDlg(r) }, 'Hisobotni tahrirlash'),
       h('button', { class: 'btn btn-ghost btn-sm', type: 'button', onclick: () => reviewDlg(r, 'return') }, role === 'curator' ? 'Tarbiyachiga qaytarish' : 'Mas’ul shaxsga qaytarish'));
-    if (power && r.status === 'approved') acts.push(h('button', { class: 'btn btn-ghost btn-sm', type: 'button', onclick: () => corrDlg(r) }, icon('edit'), 'Tuzatish kiritish'));
+    if (power && !['admin', 'draft'].includes(r.status)) acts.push(h('button', { class: 'btn btn-ghost btn-sm', type: 'button', onclick: () => editDlg(r) }, 'Hisobotni tahrirlash'));
     if (role !== 'admin' && role !== 'prorector' && r.status !== 'admin') acts.push(h('button', { class: 'btn btn-ghost btn-sm', type: 'button', onclick: () => preview(r) }, 'Koʻrish'));
     const el = h('details', { class: 'rep-row', 'data-rep': r.id, open: opened.has(r.id), ontoggle: () => { if (el.isConnected) el.open ? opened.add(r.id) : opened.delete(r.id); } },
       h('summary', null, h('b', null, ttjName(r.ttj)), h('span', null, `${dmy(r.from)} – ${dmy(r.to)}`), h('span', { class: 'small muted' }, fmtDT(r.approvedAt && r.status === 'approved' ? r.approvedAt : r.updatedAt)),
-        h('span', { class: 'row', style: { gap: '6px' } }, r.revision && role !== 'prorector' ? pill(`${r.revision}-tahrir`, 'gray') : null, r.revising ? pill(...RST.revising) : null, pill(st, col)), icon('right')),
+        h('span', { class: 'row', style: { gap: '6px' } }, r.sample ? pill('Namuna', 'gray') : null, r.revision && role !== 'prorector' ? pill(`${r.revision}-tahrir`, 'gray') : null, r.revising ? pill(...RST.revising) : null, pill(st, col)), icon('right')),
       h('div', { class: 'card-b stack' },
         r.official && role !== 'prorector' ? h('div', { class: 'small note-line' }, icon('info'), 'Tuzatish tasdiqlanmaguncha prorektorda avvalgi rasmiy nusxa amalda.') : null,
-        repNums(r),
+        repNums(r, role === 'prorector' ? { fixed: r.corr || {} } : { edit: canEdit(r) ? k => editDlg(r, k) : null }),
         r.issues ? h('div', { class: 'small' }, h('b', null, 'Muammolar: '), r.issues) : null,
         r.help ? h('div', { class: 'small' }, h('b', null, 'Rahbariyat yordami: '), r.help) : null,
         r.curatorNote ? h('div', { class: 'small' }, h('b', null, 'Mas’ul shaxs: '), r.curatorNote) : null,
@@ -113,29 +116,44 @@ export default function chain(ctx) {
     const can = power && r.status === 'admin';
     const m = modal({ title: `Prorektorga boradigan nusxa: ${ttjName(r.ttj)}, ${d2(r.from)}–${d2(r.to)}`, wide: true, body: h('div', { class: 'stack preview-rep' },
       repNums(r),
-      cs.length ? h('div', { class: 'small' }, h('b', null, 'Tuzatishlar: '), h('ul', { class: 'plain' }, cs.map(([k, c]) => h('li', null, `${REP_KEYS[k]}: manba ${show(k, c.src)} → ${show(k, c.val)}. Asos: ${c.reason} (${c.by}, ${fmtDT(c.at)})`)))) : h('div', { class: 'small muted' }, 'Tuzatish yoʻq: raqamlar avtomatik hisoblangan.'),
+      cs.length ? h('div', { class: 'small' }, h('b', null, 'Tuzatishlar: '), h('ul', { class: 'plain' }, cs.map(([k, c]) => h('li', null, `${REP_KEYS[k]}: manba ${show(k, c.src)} → ${show(k, c.val)}. Asos: ${c.reason} (${c.by}, ${fmtDT(c.at)})`)))) : h('div', { class: 'small muted' }, 'Tuzatish yoʻq'),
       h('div', { class: 'small' }, h('b', null, 'Muhim muammolar: '), r.issues || '—'), h('div', { class: 'small' }, h('b', null, 'Kerakli qaror / yordam: '), r.help || '—'),
       r.curatorNote ? h('div', { class: 'small' }, h('b', null, 'Mas’ul shaxs izohi: '), r.curatorNote) : null),
       actions: [h('button', { class: 'btn btn-ghost', type: 'button', onclick: () => m.close() }, 'Yopish'),
         can ? h('button', { class: 'btn btn-ok', type: 'button', onclick: () => { m.close(); reviewDlg(r, 'approve'); } }, icon('check'), 'Tasdiqlash va prorektorga yuborish') : null] });
   }
-  function corrDlg(r) {
-    const key = sel(Object.entries(REP_KEYS), 'absent'), val = inp({ type: 'number', min: 0, step: 'any' }), reason = area({ rows: 2, maxlength: 300, placeholder: 'Masalan: 3 talaba ruxsat bilan ketgan, davomatda xato belgilangan' });
-    const info = h('div', { class: 'small corr-info' }), list = h('div');
-    const drawI = () => { const k = key.value, c = r.corr?.[k], src = r.snap?.[k], cur = fin(r, k);
-      val.placeholder = String(cur ?? '');
-      const nv = val.value === '' ? null : +val.value;
-      clear(info, `Manba (avtomatik): ${show(k, src)}, hozirgi: ${show(k, cur)}`, nv != null ? h('b', null, ` → yangi: ${show(k, nv)} (${nv - (cur || 0) >= 0 ? '+' : ''}${Math.round((nv - (cur || 0)) * 10) / 10})`) : null, c ? h('div', null, `Avvalgi asos: ${c.reason}`) : null); };
-    key.onchange = () => { val.value = ''; drawI(); }; val.oninput = drawI; drawI();
-    const cs = Object.entries(r.corr || {});
-    if (cs.length) clear(list, h('div', { class: 'small' }, h('b', null, 'Kiritilgan tuzatishlar'), h('ul', { class: 'plain' }, cs.map(([k, c]) => h('li', { class: 'row between' },
-      h('span', null, `${REP_KEYS[k]}: ${show(k, c.src)} → ${show(k, c.val)}`), r.status !== 'approved' ? h('button', { class: 'btn btn-ghost btn-sm', type: 'button', onclick: e => busy(e.currentTarget, () => api.undoCorrection(r.id, k)).then(() => { m.close(); toast('Bekor qilindi'); }).catch(() => {}) }, 'Bekor qilish') : null)))));
+  const canEdit = r => (role === 'admin' ? ['draft', 'returned_t'].includes(r.status) : power && r.status !== 'draft');
+  // Hisobotni tahrirlash: manba, hozirgi va yangi qiymat yonma-yon. Bir nechta raqam bitta saqlashda, xato aynan oʻsha maydon ostida.
+  function editDlg(r, focus) {
+    const K = Object.keys(REP_KEYS), F = {}, back = new Set(), src = k => r.snap?.[k] ?? null, cur = k => fin(r, k) ?? null, base = r.rev || 0;
+    const parse = v => { const s = v.trim().replace(/[\s\u00a0%]/g, '').replace(',', '.'); return s === '' ? null : Number(s); };
+    const reason = area({ rows: 2, maxlength: 300, placeholder: 'Masalan: 2 talaba kecha joylashtirilgan, roʻyxatga kiritilmagan' }), rErr = h('div', { class: 'err', role: 'alert' }), warn = h('div', { class: 'err', role: 'alert' });
+    const state = () => { const v = {}, ch = []; for (const k of K) { const n = back.has(k) ? src(k) : parse(F[k].inp.value); v[k] = n == null && !back.has(k) ? cur(k) : n; if (n != null && n !== cur(k) || back.has(k)) ch.push(k); } return { v, ch, err: checkReport(v, ch.filter(k => !(back.has(k) && v[k] == null)), r.snap || {}) }; };
+    const draw = () => { const { err } = state(); for (const k of K) { const f = F[k]; f.err.textContent = err[k] || ''; f.inp.setAttribute('aria-invalid', String(!!err[k])); f.inp.classList.toggle('bad', !!err[k]); f.inp.disabled = back.has(k); if (f.back) f.back.textContent = back.has(k) ? 'Bekor qilish' : 'Manbaga qaytarish'; } warn.textContent = ''; return err; };
+    const row = k => { const c = r.corr?.[k], e = h('div', { class: 'err', id: 'ed-' + k, role: 'alert' });
+      const i = h('input', { class: 'input', type: 'text', inputmode: k === 'attPct' ? 'decimal' : 'numeric', autocomplete: 'off', 'data-k': k, 'aria-label': `${REP_KEYS[k]}, yangi qiymat`, 'aria-describedby': 'ed-' + k, oninput: draw });
+      const bk = c ? h('button', { class: 'btn-link', type: 'button', onclick: () => { if (back.has(k)) { back.delete(k); i.value = ''; } else { back.add(k); i.value = src(k) == null ? '' : String(src(k)).replace('.', ','); } draw(); } }, 'Manbaga qaytarish') : null;
+      F[k] = { inp: i, err: e, back: bk };
+      return h('tr', null, h('td', { class: 'td-t' }, REP_KEYS[k]), h('td', { 'data-l': 'Manba', class: 'n' }, show(k, src(k))), h('td', { 'data-l': 'Hozirgi', class: 'n' }, show(k, cur(k)), c ? h('small', { title: `${c.reason} (${c.by}, ${fmtDT(c.at)})` }, 'Tuzatilgan') : null), h('td', { 'data-l': 'Yangi qiymat', class: 'td-in' }, i, e, bk)); };
     const b = h('button', { class: 'btn btn-primary', type: 'button' }, 'Saqlash');
-    const m = modal({ title: r.status === 'approved' ? 'Tasdiqlangan hisobotga tuzatish' : 'Raqamni tuzatish', body: h('div', { class: 'form' },
-      r.status === 'approved' ? h('div', { class: 'note note-warn' }, icon('alert'), h('div', null, 'Avvalgi rasmiy nusxa arxivda va prorektorda qoladi. Tuzatilgan tahrir qayta tasdiqlanmaguncha amalga kirmaydi.')) : null,
-      field('Koʻrsatkich', key), field('Toʻgʻri qiymat', val), info, field('Asos (majburiy)', reason), list),
+    const m = modal({ title: `Hisobotni tahrirlash: ${ttjName(r.ttj)}, ${d2(r.from)}–${d2(r.to)}`, wide: true, body: h('div', { class: 'form' },
+      r.status === 'approved' ? h('p', { class: 'small' }, 'Yangi tahrir qayta tasdiqlanguncha prorektorda hozirgi rasmiy nusxa qoladi.') : null,
+      h('div', { class: 'tbl-wrap stackable edit-rep' }, h('table', { class: 'tbl' }, h('thead', null, h('tr', null, h('th', { scope: 'col' }, 'Koʻrsatkich'), h('th', { scope: 'col', class: 'n' }, 'Manba'), h('th', { scope: 'col', class: 'n' }, 'Hozirgi'), h('th', { scope: 'col' }, 'Yangi qiymat'))), h('tbody', null, K.map(row)))),
+      field('Asos (majburiy)', reason), rErr, warn),
       actions: [h('button', { class: 'btn btn-ghost', type: 'button', onclick: () => m.close() }, 'Bekor'), b] });
-    b.onclick = () => busy(b, async () => { if (val.value === '') throw new Error('Qiymatni kiriting.'); await api.correctReport(r.id, key.value, val.value, reason.value); m.close(); toast('Tuzatildi, tarixga yozildi'); }).catch(() => {});
+    if (focus) setTimeout(() => { F[focus].inp.focus(); F[focus].inp.scrollIntoView({ block: 'center' }); }, 30);
+    b.onclick = () => { const { v, ch } = state(), err = draw(), bad = K.find(k => err[k]); rErr.textContent = '';
+      if (bad) return F[bad].inp.focus();
+      if (!ch.length) { warn.textContent = 'Yangi qiymat kiritilmagan.'; return; }
+      if (reason.value.trim().length < 5) { rErr.textContent = 'Oʻzgartirish asosini yozing (kamida 5 belgi)'; return reason.focus(); }
+      busy(b, async () => { try { await api.editReport(r.id, { set: Object.fromEntries(ch.filter(k => !back.has(k)).map(k => [k, v[k]])), restore: [...back], reason: reason.value, base }); m.close(); toast('Saqlandi, tarixga yozildi'); }
+        catch (e) { warn.textContent = errMsg(e); } }); };
+  }
+  // Faqat namunada: istalgan TTJ va davr uchun sinov hisoboti
+  function sampleDlg() {
+    const now = Date.now(), tt = sel([['', 'Tanlang'], ...TTJS.filter(ttjActive).map(n => [n, ttjName(n)])], ''), from = inp({ type: 'date', value: tkDate(now - 6 * DAY) }), to = inp({ type: 'date', value: tkDate(now) }), b = h('button', { class: 'btn btn-primary', type: 'button' }, 'Yaratish');
+    const m = modal({ title: 'Namuna hisobot yaratish', body: h('div', { class: 'form' }, field('TTJ', tt), h('div', { class: 'form-2' }, field('Davr boshi', from), field('Davr oxiri', to))), actions: [h('button', { class: 'btn btn-ghost', type: 'button', onclick: () => m.close() }, 'Bekor'), b] });
+    b.onclick = () => busy(b, async () => { if (!tt.value) throw new Error('TTJni tanlang.'); const id = await api.demoReport({ ttj: +tt.value, from: dayBase(from.value), to: dayBase(to.value) + DAY - 1 }); m.close(); toast('Yaratildi'); setTimeout(() => { const r = data.find(x => x.id === id); if (r) { show1(r); editDlg(r); } }, 60); }).catch(() => {});
   }
   function reviewDlg(r, action) {
     const isAdmin = power;
@@ -147,7 +165,7 @@ export default function chain(ctx) {
       field(action === 'approve' ? 'Xulosa' : 'Sabab', nt)),
       actions: [h('button', { class: 'btn btn-ghost', type: 'button', onclick: () => m.close() }, 'Bekor'), b] });
     b.onclick = () => busy(b, async () => {
-      await api.reviewReport(r.id, action, nt.value.trim(), isAdmin ? { issues: iss.value.trim(), help: hlp.value.trim() } : null);
+      await api.reviewReport(r.id, action, nt.value.trim(), isAdmin ? { issues: iss.value.trim(), help: hlp.value.trim() } : null, r.rev || 0);
       m.close(); toast(action === 'approve' ? 'Tasdiqlandi' : 'Qaytarildi');
     }).catch(() => {});
   }

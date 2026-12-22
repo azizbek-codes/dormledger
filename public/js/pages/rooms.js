@@ -6,6 +6,7 @@ import { icon } from '../core/icons.js';
 import { loading, empty, toast, busy, field, note, setTitle, modal, errMsg, pageHead, confirmDlg, menuBtn, dueTag, statusBadge } from '../core/ui.js';
 import { floorsOf, roomsOf, roomInfo, capOf, roomReg, defaultRooms, setRooms, floorOfRoom, roomsFromPlan, tkDate, ROOM_TYPES, isLiving, OPEN } from '../data/model.js';
 import { planEditor } from './ttjs.js';
+import { attPct } from '../core/fmt.js';
 import { inp, sel, area, fmtDate, pill, track, keepF, saveF, num, pillOf, dataTable } from './kit.js';
 import { hm } from './gate.js';
 
@@ -129,7 +130,7 @@ export default function rooms(ctx, { single = '' } = {}) {
     const items = inv.filter(x => !x.deleted), last = checks.sort((a, b) => b.at - a.at)[0], cnt = { p: 0, a: 0, e: 0 };
     for (const d of docs) for (const x of here) { const m = d.marks?.[x.id]; if (m in cnt) cnt[m]++; }
     const tot = cnt.p + cnt.a + cnt.e;
-    sec(boxes.att, 'Davomat, 30 kun', tot ? h('dl', { class: 'kv' }, [['TTJda boʻlgan', `${num(cnt.p)} / ${num(tot)} (${num(cnt.p * 100 / tot, 0)}%)`], ['Sababsiz yoʻq', num(cnt.a)], ['Uzrli', num(cnt.e)]].map(([k, x]) => [h('dt', null, k), h('dd', null, x)])) : h('p', { class: 'muted' }, 'Yozuv yoʻq'));
+    sec(boxes.att, 'Davomat, 30 kun', tot ? h('dl', { class: 'kv' }, [['Davomat', attPct(cnt)], ['Bor', num(cnt.p)], ['Sababsiz yoʻq', num(cnt.a)], ['Uzrli', num(cnt.e)]].map(([k, x]) => [h('dt', null, k), h('dd', null, x)])) : h('p', { class: 'muted' }, 'Yozuv yoʻq'));
     sec(boxes.inv, 'Jihozlar va tozalik', items.length ? h('ul', { class: 'plain' }, items.map(x => h('li', { class: 'row between' }, h('a', { href: '#/inventory?q=' + encodeURIComponent(x.code) }, `${x.name}${x.qty > 1 ? ` × ${x.qty}` : ''}`), pillOf('inv', x.state)))) : h('p', { class: 'muted' }, 'Jihoz yozilmagan'),
       h('p', { class: 'small muted', style: { marginTop: '12px' } }, last ? `Tozalik: ${CLEAN[last.level].toLowerCase()}, ${fmtDate(last.at)}${last.note ? `. ${last.note}` : ''}` : 'Tozalik hali tekshirilmagan'));
     const L = [...items.flatMap(x => (x.repairs || []).map(r => [r.at, `${x.name}: ${r.text}`])), ...reqList.filter(r => r.placeType === 'room' && r.place === id && r.status === 'done').map(r => [r.doneAt || r.updatedAt, r.title])].sort((a, b) => b[0] - a[0]);

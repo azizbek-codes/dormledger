@@ -1,7 +1,7 @@
 // Vaqt boʻyicha grafiklar (kutubxonasiz SVG): chiziq va ustun. Bitta qator — bitta rang; aniq son kursor yoki barmoq tekkanda chiqadi, ekran oʻquvchi uchun hamma son yozilgan.
 import { h } from '../core/dom.js';
 import { num, date } from '../core/fmt.js';
-import { dayBase, tkDate, DAY } from '../data/model.js';
+import { dayBase, tkDate, DAY, attRate } from '../data/model.js';
 import T from '../i18n/uz.js';
 
 const NS = 'http://www.w3.org/2000/svg';
@@ -39,8 +39,8 @@ export function chart(data, { kind = 'line', fmt = num, title = '', H = 190, zer
 }
 
 const dm = d => `${d.slice(8)}.${d.slice(5, 7)}`;
-// Davomat: har kecha TTJda boʻlgan talabalar ulushi. list: [{date, p, n}]
-export const attChart = (list, o = {}) => chart(list.map(d => ({ x: dm(d.date), v: d.n ? d.p / d.n * 100 : null, tip: [date(dayBase(d.date)), `${num(d.p)} / ${num(d.n)} talaba`] })), { title: 'TTJda boʻlgan talabalar ulushi', fmt: v => num(v, v % 1 ? 1 : 0) + '%', max: 100, ...o });
+// Davomat, har kecha: bor ÷ (bor + sababsiz yoʻq + uzrli). list: [{date, p, a, e}]
+export const attChart = (list, o = {}) => chart(list.map(d => ({ x: dm(d.date), v: attRate(d), tip: [date(dayBase(d.date)), `bor: ${num(d.p)}, sababsiz yoʻq: ${num(d.a)}, uzrli: ${num(d.e)}`] })), { title: 'Davomat', fmt: v => num(v) + '%', max: 100, ...o });
 // Toʻlov tushumi: oylar boʻyicha tasdiqlangan toʻlovlar yigʻindisi
 export function payChart(pays, o = {}) {
   const by = {}; for (const p of pays) if (p.status === 'confirmed') { const k = tkDate(p.date).slice(0, 7); (by[k] ||= [0, 0])[0] += p.amount; by[k][1]++; }

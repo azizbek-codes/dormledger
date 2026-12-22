@@ -18,7 +18,7 @@ export default function records({ S, api, query }) {
   const open = ['super', 'uadmin'].includes(S.user.role) ? async x => { try { await api.enterTtj(x.ttj); location.hash = '#/r/' + parseInt(x.id.slice(3), 10); } catch (e) { toast(errMsg(e), 'bad'); } } : null;
   const F = { kind: KINDS[query.kind] ? query.kind : 'residents', ttj: +query.ttj || 0, date: query.date || '', floor: +query.floor || 0, q: query.q || '' };
   const head = h('div'), count = h('p', { class: 'counter-note', 'aria-live': 'polite' }), body = h('div'), bar = h('div', { class: 'filter-row' });
-  const keep = () => { const p = new URLSearchParams(Object.entries(F).filter(([, v]) => v)); history.replaceState(null, '', '#/records?' + p); };
+  const keep = () => { const p = new URLSearchParams(Object.entries(F).filter(([, v]) => v)); history.replaceState(history.state, '', '#/records?' + p); };
   let list = [];
   const cols = () => isReq(F.kind) ? [['Raqam', x => x.id], ['TTJ', x => x.ttjName], ['Joy', x => x.place], ['Toifa', x => x.cat], ['Holat', x => T.simple[x.status]], ['Yuborilgan', x => fmtDT(x.created)], ['Muddat', x => fmtDT(x.due)], ['Kechikish', x => (x.lateMs ? dur(x.lateMs) : '—')], ['Ijrochi', x => x.who || 'Biriktirilmagan']]
     : isRoom(F.kind) ? [['Xona', x => `${x.room}-xona`], ['TTJ', x => x.ttjName], ['Qavat', x => x.floor], ['Sigʻim', x => x.cap], ['Band', x => x.used], ['Boʻsh oʻrin', x => x.free]]

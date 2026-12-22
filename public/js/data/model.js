@@ -191,7 +191,7 @@ export function roleLabel(u) {
 }
 export function placeLabel(r) {
   if (r.placeType === 'room') return `${r.place}-xona`;
-  const a = T.areas[r.place] || r.place;
+  const a = T.areas[r.place] || (/^[a-z][a-z_-]*$/.test(r.place || '') ? T.areas.other : r.place) || T.areas.other; // ichki kalit hech qachon ekranga chiqmaydi
   return r.floor ? `${r.floor}-qavat, ${a.toLowerCase()}` : a;
 }
 export const reqNo = r => 'SD-' + String(r.no ?? r.id).padStart(6, '0');
@@ -247,11 +247,11 @@ export function can(u, action, r, now = Date.now()) {
 // rejected / cancelled — kulrang, sababi bilan.
 export function simpleStatus(r) {
   if (r.status === 'rejected' || r.status === 'cancelled') return r.status;
-  if (r.status === 'done' && closedOk(r)) return 'confirmed';
+  if (r.status === 'done') return closedOk(r) ? 'confirmed' : 'check';
   if (r.status === 'new' || (r.status === 'queued' && !r.accepted)) return 'sent';
   return 'accepted';
 }
-export const SIMPLE = ['sent', 'accepted', 'confirmed', 'rejected', 'cancelled'];
+export const SIMPLE = ['sent', 'accepted', 'check', 'confirmed', 'rejected', 'cancelled'];
 
 // ---- Davomat vaqti: Toshkent (UTC+5, yozgi vaqt yoʻq) ----
 export const TZ_MS = 5 * HOUR, MIN = 6e4;
@@ -321,4 +321,39 @@ export function accountOf(fees, accs, pays, who, now = Date.now()) {
 
 // ---- Murojaat: yagona status nomi va «faol» tushunchasi (hamma rol va hisobotda bir xil) ----
 export const reqStatus = r => T.simple[simpleStatus(r)];
-export const isActiveReq = r => ['sent', 'accepted'].includes(simpleStatus(r));
+export const isActiveReq = r => ['sent', 'accepted', 'check'].includes(simpleStatus(r));
+// Bajarilgan ishni tekshirib yopish muddati (oʻtsa murojaat oʻzi yopiladi)
+export const checkBy = r => (r.doneAt || 0) + REOPEN_DAYS * DAY;
+
+// ---- Vazifa va roʻyxat uchun bitta filtr qoidasi: «Bugungi ishlar» soni ham, ochilgan sahifa ham shundan sanaydi ----
+export const leaveLate = (l, now = Date.now()) => l.status === 'approved' && !l.returnedAt && l.to < now && (!l.gate || !!l.exitAt);
+export const leaveOut = (l, now = Date.now()) => l.status === 'approved' && !l.returnedAt && (l.gate ? !!l.exitAt && now <= l.to : l.from <= now && now <= l.to);
+export const GATE_CHECK = ['out_bad', 'late', 'unknown', 'never'];
+
+// ---- Davomat foizi: sahifa, hisobot, grafik va fayllarda yagona hisob ----
+// bor ÷ (bor + sababsiz yoʻq + uzrli) × 100. Belgilanmaganlar kirmaydi; belgi boʻlmasa null («—»).
+export const attRate = ({ p = 0, a = 0, e = 0 }) => (p + a + e ? p / (p + a + e) * 100 : null);
+export const attSum = l => l.reduce((s, x) => ({ p: s.p + (x.p || 0), a: s.a + (x.a || 0), e: s.e + (x.e || 0), u: s.u + (x.u || 0) }), { p: 0, a: 0, e: 0, u: 0 });
+export const attMarks = d => { const v = Object.values(d?.marks || {}), n = k => v.filter(x => x === k).length, tot = new Set([...Object.keys(d?.roster || {}), ...Object.keys(d?.marks || {})]).size, r = { p: n('p'), a: n('a'), e: n('e') }; return { ...r, u: Math.max(0, tot - r.p - r.a - r.e) }; };
+// Qamrov: davrda nechta kecha bor, nechtasida davomat hujjati bor
+export function attCover(from, to, docs, floors, now = Date.now()) {
+  const last = [to, dutyDate(now)].sort()[0], nights = last < from ? 0 : Math.round((dayBase(last) - dayBase(from)) / DAY) + 1, have = new Set(docs.map(d => d.date)).size;
+  return { nights, have, docs: docs.length, need: nights * floors, text: `${nights} kechadan ${have} tasida davomat bor, ${docs.length} / ${nights * floors} qavat hujjati` };
+}
+
+// ---- Hisobot raqamlarini tekshirish (oyna ham, saqlash qatlami ham shuni ishlatadi) ----
+// v — yakuniy qiymatlar, touched — oʻzgartirilgan kalitlar. Javob: { kalit: xato matni }
+// src — manba qiymatlari: guruhdagi hamma son manbaning oʻzi boʻlsa, tenglik tekshirilmaydi (manbaga qaytarish har doim mumkin)
+export function checkReport(v, touched, src = null) {
+  const err = {}, T_ = k => touched.includes(k), has = (...k) => k.every(x => v[x] != null) && (!src || k.some(x => v[x] !== (src[x] ?? null))), put = (keys, text) => { const k = [...keys].reverse().find(T_); if (k && !err[k]) err[k] = text; };
+  for (const k of touched) { const x = v[k];
+    if (typeof x !== 'number' || !Number.isFinite(x)) err[k] = 'Son kiriting';
+    else if (k === 'attPct') { if (x < 0 || x > 100) err[k] = '0 dan 100 gacha boʻlsin'; }
+    else if (x < 0 || !Number.isInteger(x)) err[k] = 'Manfiy yoki kasr son boʻlmaydi'; }
+  if (Object.keys(err).length) return err;
+  if (has('cap', 'residents', 'free') && v.cap !== v.residents + v.free) put(['cap', 'residents', 'free'], `Band va boʻsh oʻrin yigʻindisi sigʻimga teng emas: ${v.residents} + ${v.free} = ${v.residents + v.free}, sigʻim ${v.cap}`);
+  if (has('reqTotal', 'reqDone') && v.reqDone > v.reqTotal) put(['reqTotal', 'reqDone'], `Hal etilgan jami murojaatdan koʻp (${v.reqTotal})`);
+  if (has('reqTotal', 'reqDone', 'reqOpen') && v.reqDone <= v.reqTotal && v.reqDone + v.reqOpen > v.reqTotal) put(['reqTotal', 'reqDone', 'reqOpen'], `Hal etilgan va ochiq birga jami murojaatdan koʻp (${v.reqTotal})`);
+  if (has('reqOpen', 'reqLate') && v.reqLate > v.reqOpen) put(['reqOpen', 'reqLate'], `Muddati oʻtgan ochiq murojaatdan koʻp (${v.reqOpen})`);
+  return err;
+}

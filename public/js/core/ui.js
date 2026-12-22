@@ -112,12 +112,14 @@ export const statRow = items => h('div', { class: 'stats' }, items.filter(Boolea
   h('span', null, label), h('b', { class: String(value).length > 11 ? 'long' : null }, typeof value === 'number' ? num(value) : value), o.sub ? h('small', null, o.sub) : null)));
 // ---- Filtr paneli: qidiruv, 2–3 filtr, «Tozalash», natija soni ----
 export function filterBar({ search, fields = [], onClear, count } = {}) {
-  const counter = h('output', { class: 'filter-n' }), reset = onClear ? h('button', { class: 'btn-link', type: 'button', onclick: onClear }, 'Tozalash') : null;
+  const counter = h('output', { class: 'filter-n' }), reset = onClear ? h('button', { class: 'btn-link', type: 'button', onclick: onClear }, 'Filtrni tozalash') : null;
   const el = h('div', { class: 'filterbar' }, search ? h('label', { class: 'field grow' }, h('span', null, 'Qidiruv'), h('span', { class: 'search' }, icon('search'), search)) : null,
     fields.filter(Boolean).map(([label, input]) => h('label', { class: 'field' }, h('span', null, label), input)), h('div', { class: 'filter-end' }, counter, reset));
-  const set = (n, dirty = false) => { counter.textContent = n == null ? '' : `${num(n)} ta`; if (reset) reset.hidden = !dirty; };
+  const set = (n, dirty = false, name = '') => { counter.replaceChildren(...(name ? ['Filtr: ', h('b', null, name), ', '] : []), n == null ? '' : `${num(n)} ta`); if (reset) reset.hidden = !dirty; };
   set(count); return { el, set };
 }
+// Vazifa havolasidan ochilgan roʻyxat boʻshab qolsa
+export const taskDone = onAll => empty('Bu vazifa bajarilgan', null, h('button', { class: 'btn btn-ghost', type: 'button', onclick: onAll }, 'Toʻliq roʻyxatni ochish'));
 export const statusPill = (g, k) => { const [t, c] = holat(g, k); return h('span', { class: 'pill pill-' + c }, t); };
 
 // Tugma bosilganda: yuklanish, xato boʻlsa toast.
@@ -141,8 +143,7 @@ export const note = (kind, ic, ...kids) => h('div', { class: 'note note-' + kind
 // Talaba va xodim bir xil koʻradigan holat (nomi va rangi: data/holat.js)
 export function statusBadge(r) {
   const s = simpleStatus(r);
-  const hint = s === 'accepted' && r.status === 'done' ? 'Xodim bajarildi deb belgiladi. Talaba yoki tarbiyachi tasdiqlashi kerak.' : T.simpleHint[s];
-  const [t, c] = holat('req', s); return h('span', { class: 'pill pill-' + c, title: hint }, t);
+  const [t, c] = holat('req', s); return h('span', { class: 'pill pill-' + c, title: T.simpleHint[s] }, t);
 }
 export function dueTag(r, now = Date.now()) {
   if (isOverdue(r, now)) return h('span', { class: 'tag tag-red' }, icon('alert'), `Muddati oʻtgan: ${dur(now - dueOf(r))}`);

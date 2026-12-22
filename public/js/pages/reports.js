@@ -3,7 +3,8 @@
 import { h, clear } from '../core/dom.js';
 import { attChart, reqChart, payChart } from './chart.js';
 import { loading, empty, toast, busy, setTitle, field, pageHead } from '../core/ui.js';
-import { floorsOf, dayBase, tkDate, roomReg, defaultRooms, availableCapacity, housingTotals, isOverdue, allCats, OPEN, DAY, ROOM_TYPES, reqStatus, placeLabel, accountOf } from '../data/model.js';
+import { floorsOf, dayBase, tkDate, roomReg, defaultRooms, availableCapacity, housingTotals, isOverdue, allCats, OPEN, DAY, ROOM_TYPES, reqStatus, placeLabel, accountOf, attMarks, attSum, attCover } from '../data/model.js';
+import { attPct } from '../core/fmt.js';
 import { inp, sel, exportCSV, exportXLS, table, ymd, dmy, dayEnd, fmtDate, fmtDT, money, xc, cv, download, keepF, saveF } from './kit.js';
 import { PAY_ST } from './payments.js';
 import { INV_STATE, CLEAN, STATES } from './rooms.js';
@@ -72,7 +73,7 @@ export default function reports({ S, api }) {
 const periodOf = (s, b) => NOW_ONLY.includes(s.id) ? `Hozirgi holat, ${fmtDT(b.at)}` : `Davr: ${dmy(dayBase(b.from))} – ${dmy(dayBase(b.to))}`;
 const fileName = (S, b) => `hisobot_${(S.pub?.dormName || 'TTJ').replace(/[^\p{L}\d]+/gu, '-')}_${b.from}_${b.to}`;
 // Fayl boshidagi qatorlar: TTJ, davr, tayyorlangan vaqt
-const metaRows = (S, b, s) => [['Hisobot', s.name], ['TTJ', S.pub?.dormName || ''], ['Davr', NOW_ONLY.includes(s.id) ? periodOf(s, b) : `${dmy(dayBase(b.from))} – ${dmy(dayBase(b.to))}`], ['Tayyorlandi', `${fmtDT(b.at)}, ${S.user.name}`], []];
+const metaRows = (S, b, s) => [['Hisobot', s.name], ['TTJ', S.pub?.dormName || ''], ['Davr', NOW_ONLY.includes(s.id) ? periodOf(s, b) : `${dmy(dayBase(b.from))} – ${dmy(dayBase(b.to))}`], ['Tayyorlandi', `${fmtDT(b.at)}, ${S.user.name}`], ...(s.stats || []), []];
 
 // ---------- Ma’lumot yuklagichlar (har biri bir marta) ----------
 function makeCtx(api, S, from, to) {
@@ -93,21 +94,19 @@ function makeCtx(api, S, from, to) {
 }
 
 const cnt = (l, f) => l.filter(f).length;
+// Davomat koʻrsatkichlari: ikkala boʻlimda, ekranda va fayllarda bir xil nom va bir xil son
+const attStats = (T, c) => [['Davomat', attPct(T)], ['Bor', T.p], ['Sababsiz yoʻq', T.a], ['Uzrli', T.e], ['Belgilanmagan', T.u], ['Kechalar (davomat bor / davrda)', `${c.have} / ${c.nights}`], ['Qavat hujjatlari (bor / kerak)', `${c.docs} / ${c.need}`]];
 async function build(id, c) {
   const { S } = c;
   switch (id) {
     case 'att': {
-      const docs = await c.att(), byF = {}, byD = {};
-      for (const d of docs) {
-        const vals = Object.values(d.marks || {}), tot = Object.keys(d.roster || {}).length, F = (byF[d.floor] ||= { n: 0, tot: 0, p: 0, a: 0, e: 0, u: 0, sub: 0, apr: 0 }), D = (byD[d.date] ||= { p: 0, a: 0, e: 0 });
-        F.n++; F.tot += tot; F.p += cnt(vals, v => v === 'p'); F.a += cnt(vals, v => v === 'a'); F.e += cnt(vals, v => v === 'e'); F.u += Math.max(0, tot - vals.length); if (d.submittedAt) F.sub++; if (d.status === 'approved') F.apr++;
-        D.p += cnt(vals, v => v === 'p'); D.a += cnt(vals, v => v === 'a'); D.e += cnt(vals, v => v === 'e');
-      }
-      const fl = floorsOf(S.pub), rows = fl.map(f => { const x = byF[f] || { n: 0, tot: 0, p: 0, a: 0, e: 0, u: 0, sub: 0, apr: 0 }; const marked = x.p + x.a + x.e; return [`${f}-qavat`, x.n, x.sub, x.apr, x.p, x.a, x.e, x.u, marked ? Math.round(x.p * 100 / marked) + '%' : '—']; });
-      const T = Object.values(byF).reduce((s, x) => ({ p: s.p + x.p, a: s.a + x.a, e: s.e + x.e, u: s.u + x.u }), { p: 0, a: 0, e: 0, u: 0 }), mk = T.p + T.a + T.e;
+      const docs = await c.att(), fl = floorsOf(S.pub), Z = { p: 0, a: 0, e: 0, u: 0 }, add = (x, y) => attSum([x || Z, y]), byF = {}, byD = {}, by = f => docs.filter(d => d.floor === f);
+      for (const d of docs) { const m = attMarks(d); byF[d.floor] = add(byF[d.floor], m); byD[d.date] = add(byD[d.date], m); }
+      const T = attSum(Object.values(byF)), cover = attCover(c.from, c.to, docs, fl.length, c.api.now()), line = (l, m) => [m.p, m.a, m.e, m.u, attPct(m)];
+      const rows = fl.map(f => [`${f}-qavat`, by(f).length, by(f).filter(d => d.submittedAt).length, by(f).filter(d => d.status === 'approved').length, ...line(f, byF[f] || Z)]);
+      if (docs.length) rows.push(['Jami', docs.length, docs.filter(d => d.submittedAt).length, docs.filter(d => d.status === 'approved').length, ...line('', T)]);
       const days = Object.keys(byD).sort(), chart = days.length > 1 && days.length <= 40 ? days.map(d => [d.slice(5), byD[d].a]) : null;
-      return { stats: [['Davomat hujjatlari', docs.length], ['Mavjud', T.p], ['Mavjud emas', T.a], ['Uzrli', T.e], ['Belgilanmagan', T.u], ['Mavjudlik', mk ? Math.round(T.p * 100 / mk) + '%' : '—']],
-        head: ['Qavat', 'Kechalar', 'Yuborilgan', 'Tasdiqlangan', 'Mavjud', 'Mavjud emas', 'Uzrli', 'Belgilanmagan', 'Mavjudlik'], rows, chart, view: () => attChart(days.map(d => ({ date: d, p: byD[d].p, n: byD[d].p + byD[d].a + byD[d].e }))), note: '' };
+      return { stats: attStats(T, cover), head: ['Qavat', 'Kechalar', 'Yuborilgan', 'Tasdiqlangan', 'Bor', 'Sababsiz yoʻq', 'Uzrli', 'Belgilanmagan', 'Davomat'], rows, chart, view: () => attChart(days.map(d => ({ date: d, ...byD[d] }))), note: '' };
     }
     // Har talaba × har kun: Bor (yashil), Yoʻq (qizil), Uzrli (sariq). Bitta kun tanlansa — bir kunlik davomat roʻyxati.
     case 'att-list': {
@@ -177,9 +176,9 @@ async function build(id, c) {
     }
     case 'all': {
       const [res, req, docs, inv, lv] = await Promise.all([c.residents(), c.requests(), c.att(), c.inv(), c.leaves()]);
-      const act = res.filter(x => x.status === 'active'), rq = req.filter(r => c.inR(r.createdAt)), vals = docs.flatMap(d => Object.values(d.marks || {})), p = cnt(vals, v => v === 'p'), a = cnt(vals, v => v === 'a');
+      const act = res.filter(x => x.status === 'active'), rq = req.filter(r => c.inR(r.createdAt)), T = attSum(docs.map(attMarks)), cover = attCover(c.from, c.to, docs, floorsOf(S.pub).length, c.api.now());
       const { cap } = housingTotals(roomReg() || defaultRooms(S.pub), S.pub, act);
-      return { stats: [['Yashovchilar', act.length], ['Bandlik', cap ? Math.round(act.length * 100 / cap) + '%' : '—'], ['Murojaatlar', rq.length], ['Bajarilgan', cnt(rq, r => r.status === 'done')], ['Mavjudlik', p + a ? Math.round(p * 100 / (p + a)) + '%' : '—'], ['Jihozlar (yozuv)', inv.length], ['Tasdiqlangan arizalar', cnt(lv, x => x.from <= c.t1 && x.to >= c.t0)]], note: 'Batafsil jadvallar uchun tegishli hisobotlarni ham belgilang.' };
+      return { stats: [['Yashovchilar', act.length], ['Bandlik', cap ? Math.round(act.length * 100 / cap) + '%' : '—'], ['Murojaatlar', rq.length], ['Bajarilgan', cnt(rq, r => r.status === 'done')], ...attStats(T, cover), ['Jihozlar (yozuv)', inv.length], ['Tasdiqlangan arizalar', cnt(lv, x => x.from <= c.t1 && x.to >= c.t0)]], note: 'Batafsil jadvallar uchun tegishli hisobotlarni ham belgilang.' };
     }
   }
   return { stats: [], head: null };
