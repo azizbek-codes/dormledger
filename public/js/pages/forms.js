@@ -200,7 +200,7 @@ function adminView({ S, api }) {
     b1.onclick = () => busy(b1, () => save(false)); b2.onclick = () => busy(b2, () => save(true));
     const prev = h('button', { class: 'btn btn-ghost', type: 'button' }, 'Koʻrinishi'); prev.onclick = () => preview({ ...f, title: title.value || 'Forma' });
     const m = modal({ title: isNew ? 'Yangi forma' : 'Formani tahrirlash', wide: true, body: h('div', { class: 'form' }, field('Nomi', title), field('Tushuntirish', desc),
-      h('h3', null, 'Savollar'), list2, add, h('h3', null, 'Kimga va qachongacha'), field('Kimlarga koʻrinadi', roleBtns), field('Qavatlar (boʻsh = hammasi)', floorBtns), h('div', { class: 'form-2' }, field('Muddat (oxirgi kun)', dl), field('Bitta odam necha marta yubora oladi', mp)), field('Javoblarni koʻruvchi mas’ul xodim', owner, 'Tarbiyachidan tashqari faqat shu xodim javoblarni koʻradi (eksport faqat tarbiyachida).')), actions: [h('button', { class: 'btn btn-ghost', type: 'button', onclick: () => m.close() }, 'Yopish'), prev, b1, b2] });
+      h('h3', null, 'Savollar'), list2, add, h('h3', null, 'Kimga va qachongacha'), field('Kimlarga koʻrinadi', roleBtns), field('Qavatlar (boʻsh qolsa, hammasi)', floorBtns), h('div', { class: 'form-2' }, field('Muddat (oxirgi kun)', dl), field('Bitta odam necha marta yubora oladi', mp)), field('Javoblarni koʻruvchi mas’ul xodim', owner, 'Tarbiyachidan tashqari faqat shu xodim javoblarni koʻradi (eksport faqat tarbiyachida).')), actions: [h('button', { class: 'btn btn-ghost', type: 'button', onclick: () => m.close() }, 'Yopish'), prev, b1, b2] });
   }
 
   // ----- Javoblar va statistika -----

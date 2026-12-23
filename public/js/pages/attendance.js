@@ -260,7 +260,7 @@ function logBox(ctx, id, stops) {
 export function addDlg(ctx, floor, room) {
   const { S, api } = ctx;
   const nm = h('input', { class: 'input', maxlength: 40, placeholder: 'Azizbek', autocomplete: 'off' });
-  const ln = h('input', { class: 'input', maxlength: 40, placeholder: 'Ahmadaliyev', autocomplete: 'off' });
+  const ln = h('input', { class: 'input', maxlength: 40, placeholder: 'Karimov', autocomplete: 'off' });
   const pt = h('input', { class: 'input', maxlength: 40, placeholder: 'Ixtiyoriy', autocomplete: 'off' });
   const ph = h('input', { class: 'input', type: 'tel', maxlength: 20, placeholder: 'Ixtiyoriy', autocomplete: 'off' });
   const occ = r => Object.values(api._res || {}).filter(x => x.status === 'active' && x.room === r).length, free = r => (regRoom(r)?.state && regRoom(r).state !== 'ok' ? 0 : Math.max(0, capOf(S.pub, r) - occ(r)));

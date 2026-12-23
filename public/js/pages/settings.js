@@ -191,7 +191,7 @@ function contacts({ S, api }) {
     const btn = h('button', { class: 'btn btn-primary', type: 'button' }, isNew ? 'Qoʻshish' : 'Tayyor');
     const m = modal({ title: isNew ? 'Xodim qoʻshish' : d.name, wide: true, body: h('div', { class: 'form' },
       h('p', { class: 'hint-line' }, 'Talabalar koʻradi: faqat ish telefoni va ochiq Telegram manzilini yozing.'),
-      ph, h('div', { class: 'form-2' }, field('Ism va familiya', inp('name', 'Azizbek Ahmadaliyev')), field('Lavozimi', inp('title', 'Masalan: Elektrik', { list: 'dir-titles' }))), tl,
+      ph, h('div', { class: 'form-2' }, field('Ism va familiya', inp('name', 'Sardor Karimov')), field('Lavozimi', inp('title', 'Masalan: Elektrik', { list: 'dir-titles' }))), tl,
       field('Mas’uliyat doirasi', inp('duties', 'Masalan: chiroq, rozetka, elektr jihozlari')),
       h('div', { class: 'form-2' }, field('Ish telefoni', inp('phone', '+998 …', { type: 'tel' })), field('Telegram (ixtiyoriy)', inp('telegram', '@username'))),
       h('div', { class: 'form-2' }, field('Ish vaqti', inp('hours', 'Du–Ju, 9:00–18:00')), field('Kimlarga koʻrinadi', flSel)),

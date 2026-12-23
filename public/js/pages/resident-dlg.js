@@ -72,7 +72,7 @@ export function residentDlgs({ S, api }) {
   }
   // Excel’dan nusxa: har qatorda «Ism Familiya; xona»
   function bulkDlg() {
-    const ta = h('textarea', { class: 'textarea', rows: 8, placeholder: 'Azizbek Ahmadaliyev; 307\nDilshod Rasulov; 307' });
+    const ta = h('textarea', { class: 'textarea', rows: 8, placeholder: 'Sardor Karimov; 307\nDilshod Rasulov; 307' });
     const btn = h('button', { class: 'btn btn-primary', type: 'button' }, 'Qoʻshish');
     const m = modal({ title: 'Roʻyxatdan qoʻshish', wide: true, body: h('div', { class: 'form' }, ta),
       actions: [h('button', { class: 'btn btn-ghost', type: 'button', onclick: () => m.close() }, 'Bekor'), btn] });

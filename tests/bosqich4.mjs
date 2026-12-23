@@ -1,6 +1,6 @@
 // 4-bosqich: node tests/bosqich4.mjs. Kengliklarni oʻzi almashtiradi. Hammasi namuna ma’lumotda.
 import { openBrowser, sleep } from './cdp.mjs';
-const U = process.env.TTJ_URL || 'http://127.0.0.1:8771/?demo&nosw', b = await openBrowser(), ev = b.ev; await b.size(1440); await b.goto(U + '#/login'); let ok = 0, bad = 0;
+const U = process.env.TTJ_URL || 'http://127.0.0.1:8771/?demo&nosw', b = await openBrowser(), ev = b.ev; await b.size(1440); await b.goto(U + '#/login'); await ev(async () => (await import('/js/data/api.js')).api.demoClock(1260)); /* 21:00: namuna turniket soatga bogʻliq */ let ok = 0, bad = 0;
 const t = (n, g, w = true) => { JSON.stringify(g) === JSON.stringify(w) ? (ok++, console.log('  ✓', n)) : (bad++, console.log('  ✗', n, '\n     kutilgan', JSON.stringify(w), '\n     chiqdi  ', JSON.stringify(g)?.slice(0, 600))); };
 const as = async (k, p = '/') => { await ev(() => { location.hash = '#/'; }); await sleep(80); await b.as(k, '/'); await ev(p => { location.hash = '#' + p; }, p); await sleep(450); }, text = () => ev(() => document.querySelector('#main').innerText);
 const flat = () => ev(() => document.documentElement.scrollWidth <= innerWidth);

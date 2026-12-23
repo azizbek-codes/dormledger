@@ -90,7 +90,7 @@ export function profile({ S, api }) {
   setTitle('Profil');
   const d = { photo: u.photo || '' };
   const inp = (k, ph, extra = {}) => h('input', { class: 'input', value: u[k] || '', placeholder: ph, maxlength: 120, ...extra });
-  const name = inp('name', 'Azizbek Ahmadaliyev', { maxlength: 60, autocomplete: 'name' });
+  const name = inp('name', 'Sardor Karimov', { maxlength: 60, autocomplete: 'name' });
   const phone = inp('phone', '+998', { type: 'tel', maxlength: 20, autocomplete: 'tel' });
   const f = staff ? { patronymic: inp('patronymic', 'Otasining ismi'), telegram: inp('telegram', '@username'),
     hours: inp('hours', 'Du–Ju, 9:00–18:00'), reception: inp('reception', 'Masalan: seshanba va payshanba, 14:00–16:00'), extra: inp('extra', 'Xona raqami, qoʻshimcha aloqa') } : {};
@@ -111,9 +111,9 @@ export function profile({ S, api }) {
     const v = values();
     try {
       await busy(pub, () => new Promise((res, rej) => {
-        let stop = null;
+        let stop = null, once = false;
         stop = api.watchDirectory(async list => {
-          setTimeout(() => stop?.());
+          if (once) return; once = true; setTimeout(() => stop?.()); // saqlash shu kuzatuvchini yana chaqiradi: faqat birinchisi ishlaydi
           const id = 'u_' + u.uid, e = { id, name: v.name.trim(), title: roleLabel(u), duties: v.reception ? `Qabul kunlari: ${v.reception}` : '', phone: v.phone, telegram: v.telegram || '', hours: v.hours || '', cat: 'other', floor: 0, photo: v.photo || '' };
           const next = list.some(x => x.id === id) ? list.map(x => x.id === id ? e : x) : [e, ...list];
           try { await api.updateMe(v); await api.saveDirectory(next, 'Tarbiyachi profili'); res(); } catch (x) { rej(x); }

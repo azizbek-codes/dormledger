@@ -34,7 +34,7 @@ function named(s) {
 export function tr(raw) {
   if (!D || !/[A-Za-zʻ’]{2}/.test(raw)) return raw;
   const lead = raw.match(/^\s*/)[0], tail = raw.match(/\s*$/)[0], s = raw.trim().replace(/\s+/g, ' ');
-  const whole = one(s) ?? (s.endsWith('.') ? one(s.slice(0, -1)) : null) ?? named(s); if (whole != null) return lead + whole + tail;
+  const whole = one(s) ?? (s.endsWith('.') ? one(s.slice(0, -1)) : null) ?? (/:$/.test(s) && one(s.slice(0, -1)) != null ? one(s.slice(0, -1)) + ':' : null) ?? named(s); if (whole != null) return lead + whole + tail;
   // Boʻlaklab: «3-qavat, koridor: elektr energiyasi»
   const p = s.split(SEP); if (p.length < 2) { globalThis.__miss?.add(s); return raw; }
   // Har joydan eng uzun mos boʻlak olinadi: «javob 28-dekabr, 17:06 gacha» bittada tarjima boʻladi
@@ -44,8 +44,10 @@ export function tr(raw) {
     if (t == null) { if (/[a-zʻ’]{2}/.test(p[i])) globalThis.__miss?.add(p[i].trim()); out.push(p[i]); continue; } hit++; out.push((p[i].match(/^\s*/)[0]) + t + (p[j].match(/\s*$/)[0])); i = j; }
   return hit ? lead + out.join('') + tail : raw;
 }
+// Bitta oʻzbekcha soʻz joyiga qarab boshqa tarjima qilinadi: muhimlikdagi «Oddiy» — Normal, tabdagisi — Regular; talaba «Tasdiqlash»i — Confirm
+const CTX = [['.urg, select[aria-label="Priority"], select[aria-label="Muhimlik"], .rv-actions', { oddiy: 'Normal' }], ['.pill, .ask, dialog:has(.stars) .btn-ok', { tasdiqlash: 'Confirm' }]];
 const ATTR = ['placeholder', 'title', 'aria-label', 'alt', 'data-l', 'label'], done = new WeakMap();
-function text(n) { const p = n.parentElement; if (!p || /^(SCRIPT|STYLE|TEXTAREA)$/.test(p.tagName) || p.closest('[data-raw]')) return; const v = n.nodeValue; if (done.get(n) === v) return; const t = tr(v); done.set(n, t); if (t !== v) n.nodeValue = t; }
+function text(n) { const p = n.parentElement; if (!p || /^(SCRIPT|STYLE|TEXTAREA)$/.test(p.tagName) || p.closest('[data-raw]')) return; const v = n.nodeValue; if (done.get(n) === v) return; const c = CTX.find(([s, w]) => w[norm(v.trim())] && p.closest(s)), t = c ? c[1][norm(v.trim())] : tr(v); done.set(n, t); if (t !== v) n.nodeValue = t; }
 function attrs(e) { if (e.closest('[data-raw]')) return; for (const a of ATTR) { const v = e.getAttribute(a); if (!v) continue; const m = done.get(e) || {}; if (m[a] === v) continue; const t = tr(v); m[a] = t; done.set(e, m); if (t !== v) e.setAttribute(a, t); } }
 function walk(root) { if (root.nodeType === 3) return text(root); if (root.nodeType !== 1) return; attrs(root); const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT); while (w.nextNode()) w.currentNode.nodeType === 3 ? text(w.currentNode) : attrs(w.currentNode); }
 export async function startLang() {
