@@ -75,4 +75,6 @@ Latest run: 60/60 security-rule checks and 36/36 server checks in the emulators,
 
 Firebase (Hosting, Firestore emulator, Auth emulator), Google Fonts (Source Sans 3), Node.js, Python, Chrome. **AI:** Claude Code wrote most of the code and tests from our requirements, decisions and reviews. Commits written with it are marked `Co-Authored-By`.
 
+**Outside help:** a staff member who is not on the team explained how dorm work runs and gave requirements.
+
 Work started on December 6, 2026. The Git history starts on December 22, when we put the project under version control.
