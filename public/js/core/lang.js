@@ -45,7 +45,7 @@ export function tr(raw) {
   return hit ? lead + out.join('') + tail : raw;
 }
 // Bitta oʻzbekcha soʻz joyiga qarab boshqa tarjima qilinadi: muhimlikdagi «Oddiy» — Normal, tabdagisi — Regular; talaba «Tasdiqlash»i — Confirm
-const CTX = [['.urg, select[aria-label="Priority"], select[aria-label="Muhimlik"], .rv-actions', { oddiy: 'Normal' }], ['.pill, .ask, dialog:has(.stars) .btn-ok', { tasdiqlash: 'Confirm' }]];
+const CTX = [['.urg, select[aria-label="Priority"], select[aria-label="Muhimlik"], .rv-actions', { oddiy: 'Normal' }], ['.att-btns', { 'yoʻq': 'Absent' }], ['.pill, .ask, dialog:has(.stars) .btn-ok', { tasdiqlash: 'Confirm' }]];
 const ATTR = ['placeholder', 'title', 'aria-label', 'alt', 'data-l', 'label'], done = new WeakMap();
 function text(n) { const p = n.parentElement; if (!p || /^(SCRIPT|STYLE|TEXTAREA)$/.test(p.tagName) || p.closest('[data-raw]')) return; const v = n.nodeValue; if (done.get(n) === v) return; const c = CTX.find(([s, w]) => w[norm(v.trim())] && p.closest(s)), t = c ? c[1][norm(v.trim())] : tr(v); done.set(n, t); if (t !== v) n.nodeValue = t; }
 function attrs(e) { if (e.closest('[data-raw]')) return; for (const a of ATTR) { const v = e.getAttribute(a); if (!v) continue; const m = done.get(e) || {}; if (m[a] === v) continue; const t = tr(v); m[a] = t; done.set(e, m); if (t !== v) e.setAttribute(a, t); } }
