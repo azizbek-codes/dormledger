@@ -28,7 +28,7 @@ Our university has nine dormitories. A student with a broken tap has to find the
 2. **Every total opens.** Tap an "Overdue" number and you get exactly those requests. The number and the list come from the same function, so they cannot disagree.
 3. **"Unknown" is never "absent".** If a turnstile is offline, the student is shown as *unknown*, not as missing. A late guess is worse than an honest gap.
 
-Also: a student can send a confidential request to an independent person that even the super admin cannot read. The form says who will read it *before* it is sent.
+Also: conflicts between students are sensitive. Floor leaders and workers cannot see them, and the form says who will read the request *before* it is sent.
 
 ## Try it in two minutes
 
@@ -73,7 +73,7 @@ Latest run: 60/60 security-rule checks and 36/36 server checks in the emulators,
 
 ## Tools we used
 
-Firebase (Hosting, Firestore emulator, Auth emulator), Google Fonts (Source Sans 3), Node.js, Python, Chrome. **AI:** Claude Code wrote most of the code and tests from our requirements, decisions and reviews. Commits written with it are marked `Co-Authored-By`.
+Firebase (Hosting, Firestore emulator, Auth emulator), Google Fonts (Source Sans 3), Node.js, Python, Chrome. **AI:** Claude Code wrote most of the code and tests from our requirements, decisions and reviews. Commits written with it are marked `Co-Authored-By`. The demo video uses AI voice and music by ElevenLabs.
 
 **Outside help:** a staff member who is not on the team explained how dorm work runs and gave requirements.
 
