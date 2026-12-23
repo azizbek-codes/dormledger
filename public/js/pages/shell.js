@@ -1,4 +1,5 @@
 // Sahifa qobigʻi: tepa panel, rol boʻyicha menyu, demo paneli, telefon uchun pastki menyu.
+import { langBtn } from '../core/lang.js';
 import { h, clear, initials } from '../core/dom.js';
 import { icon } from '../core/icons.js';
 import { api } from '../data/api.js';
@@ -51,7 +52,7 @@ export function shell(root, S, path) {
   bell = h('a', { class: 'icon-btn', href: '#/notifications', title: 'Bildirishnomalar', 'aria-label': 'Bildirishnomalar' }, icon('bell'));
   const search = allowed('/search', user);
   const top = h('header', { class: 'top' }, h('div', { class: 'wrap top-row' }, toggle, h('span', { class: 'top-place' }, place),
-    h('div', { class: 'top-actions' },
+    h('div', { class: 'top-actions' }, langBtn(),
       search ? h('a', { class: 'top-search', href: '#/search', 'aria-label': 'Qidiruv', 'aria-keyshortcuts': '/' }, icon('search'), h('span', null, 'Qidirish'), h('kbd', { 'aria-hidden': 'true' }, '/')) : null, bell,
       menuBtn([h('span', { class: 'avatar' }, initials(user.name)), h('span', { class: 'user-t' }, h('b', null, user.name), h('small', null, roleLabel(user)))],
         [['Profil', '#/profile'], ['Qoʻllanma', '#/help'], ['Ilovani oʻrnatish', '#/install'], ['Chiqish', () => api.signOut()]], { label: 'Profil menyusi', cls: 'user-chip', head: h('div', { class: 'menu-pop-h' }, h('b', null, user.name), h('small', null, roleLabel(user))) }))));

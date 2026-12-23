@@ -369,6 +369,9 @@ body:has(.att-bar) .toasts { top: 96px; bottom: auto; } /* davomatda pastdagi «
   .req-filters .fold:not([open]) { position: absolute; right: 0; bottom: 0; width: calc(50% - var(--s0)); } .req-filters .fold > summary { min-height: 44px; padding: 0 var(--s2); font-size: var(--t4); } .req-filters:has(.fold:not([open])) .filter-end { order: -1; }
   .has-emergency .sos { order: -1; }
 }
+/* Til: UZ | ENG */
+.lang { display: inline-flex; flex: none; } .lang button { min-width: 40px; min-height: 32px; padding: 0 var(--s1); border: 1px solid var(--line-2); margin-left: -1px; background: var(--card); color: var(--ink-2); font-size: var(--t4); font-weight: 600; } .lang button:first-child { border-radius: var(--r) 0 0 var(--r); margin-left: 0; } .lang button:last-child { border-radius: 0 var(--r) var(--r) 0; } .lang button:hover { background: var(--soft); } .lang [aria-pressed=true] { position: relative; border-color: var(--blue); background: var(--blue-l); color: var(--blue-d); } .auth-lang { position: absolute; top: var(--s3); right: var(--s3); } .auth-main { position: relative; }
+@media (max-width: 599px) { .top .lang button { min-width: 36px; min-height: 44px; padding: 0 var(--s0); } }
 /* Hamma TTJ qidiruvi natijasi */
 button.found { width: 100%; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; } details[open] > .lv .lv-ok { display: none; }
 /* Tarix va xatlar roʻyxati */

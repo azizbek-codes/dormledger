@@ -43,6 +43,7 @@ import records from './pages/records.js';
 import help from './pages/help.js';
 import setupPage from './pages/setup.js';
 import controlPage from './pages/control.js';
+import { startLang, lang } from './core/lang.js';
 import { ttjPage } from './pages/univ-home.js';
 import { isUniv, POWER } from './data/model.js';
 import { startReminders } from './data/reminders.js';
@@ -103,6 +104,7 @@ const PUBLIC = ['/login', '/register', '/forgot', '/taklif', '/parol'];
 let stopPage = null, stopUserSubs = [], healed = false, lastUid = null;
 
 async function boot() {
+  await startLang(); // inglizcha rejim (?lang=en)
   if (!DEMO && !LIVE_READY) { registerSW(); return void clear(root, introScreen()); }
   try { await initApi(); api.whoami = () => S.user; setupDiagnostics(); registerSW(); }
   catch (e) { console.error(e); clear(root, failed(e, () => location.reload())); return; }
@@ -225,7 +227,7 @@ function closedScreen(S) {
 // Haqiqiy baza ulanmaguncha asosiy manzilda chiqadigan sahifa
 function introScreen() {
   setTitle('');
-  return frame({}, 'TTJ boshqaruvi', 'Tizim universitet bazasiga hali ulanmagan, kirish yopiq.', h('a', { class: 'btn btn-primary btn-block btn-lg', href: '?demo' }, 'Namunani koʻrish'));
+  return frame({}, 'TTJ boshqaruvi', 'Tizim universitet bazasiga hali ulanmagan, kirish yopiq.', h('a', { class: 'btn btn-primary btn-block btn-lg', href: '?demo' + (lang === 'en' ? '&lang=en' : '') }, 'Namunani koʻrish'));
 }
 
 function mount(res) {
