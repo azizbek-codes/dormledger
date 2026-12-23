@@ -28,7 +28,7 @@ function one(s) {
 }
 function named(s) {
   const n = s.replace(/[‘`']/g, 'ʻ').replace(/ʼ/g, '’');
-  for (const [rx, order, v] of NAMED) { const m = n.match(rx); if (!m) continue; const N = [], P = []; order.forEach((c, i) => (c === '@' ? P : N).push(m[i + 1])); return v.replace(/@/g, () => P.shift() ?? '').replace(/#/g, () => N.shift() ?? ''); }
+  for (const [rx, order, v] of NAMED) { const m = n.match(rx); if (!m) continue; const N = [], P = []; order.forEach((c, i) => (c === '@' ? P : N).push(m[i + 1])); return v.replace(/@/g, () => (P.shift() ?? '').split(', ').map(x => one(x) ?? x).join(', ')).replace(/#/g, () => N.shift() ?? ''); }
   return null;
 }
 export function tr(raw) {
