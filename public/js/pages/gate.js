@@ -41,7 +41,7 @@ export function guardHome({ S, api }) {
     if (tab === 'inside') return clear(body, insideList());
   };
   const feedRow = e => h('div', { class: 'item gate-ev' + (e.warn?.length ? ' warn' : '') + (e.dup ? ' dup' : '') },
-    h('span', { class: 'gate-dir ' + e.dir }, icon(e.dir === 'in' ? 'right' : 'left'), e.dir === 'in' ? 'Kirdi' : 'Chiqdi'),
+    e.unknown ? h('span', { class: 'gate-dir no' }, icon('ban'), 'Rad etildi') : h('span', { class: 'gate-dir ' + e.dir }, icon(e.dir === 'in' ? 'right' : 'left'), e.dir === 'in' ? 'Kirdi' : 'Chiqdi'),
     h('div', { class: 'grow' }, h('b', null, e.name), h('div', { class: 'small muted' }, [e.room && `${e.room}-xona`, mName(e), e.devName].filter(Boolean).join(', '))),
     h('div', { class: 'gate-flags' }, e.leave ? h('span', { class: 'pill pill-blue' }, 'Arizasi bor') : null, e.dup ? h('span', { class: 'pill pill-gray' }, 'Takroriy bosish') : null,
       (e.warn || []).map(w => h('span', { class: 'pill pill-red' }, w)), e.kind === 'pass' ? h('span', { class: 'pill pill-gray' }, 'Qoʻlda') : null,

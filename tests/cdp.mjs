@@ -36,7 +36,7 @@ export async function openBrowser(extra = []) {
     errors, send,
     async size(w, h = w < 600 ? 844 : w < 1000 ? 1024 : 900) { await send('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: w < 600 }); },
     // Sahifani toʻliq qayta yuklaydi (faqat # oʻzgarsa ham) va api tayyor boʻlguncha kutadi (faqat ?demo uchun)
-    async goto(u) { await send('Page.navigate', { url: 'about:blank' }); await sleep(120); await send('Page.navigate', { url: u }); await sleep(300); for (let i = 0; i < 140; i++) { try { if (await b.ev(async () => location.protocol.startsWith('http') && document.readyState !== 'loading' && !!(await import('/js/data/api.js')).api && !document.querySelector('.boot'))) return; } catch { } await sleep(150); } throw new Error('Sayt ochilmadi: ' + u); },
+    async goto(u) { await send('Page.navigate', { url: 'about:blank' }); await sleep(120); await send('Page.navigate', { url: u }); await sleep(300); for (let i = 0; i < 140; i++) { try { if (await b.ev(async () => location.protocol.startsWith('http') && document.readyState !== 'loading' && !!(await import('/js/data/api.js')).api?.whoami && !document.querySelector('.boot'))) return; } catch { } await sleep(150); } throw new Error('Sayt ochilmadi: ' + u); },
     async as(k, path = '/') { await b.ev(async (k, p) => { const m = await import('/js/data/api.js'); m.api.demoAs(k); location.hash = '#' + p; }, k, path); await sleep(350); },
     async ev(fn, ...args) { const r = await send('Runtime.evaluate', { expression: `(${fn})(...${JSON.stringify(args)})`, awaitPromise: true, returnByValue: true });
       if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description || r.exceptionDetails.text); return r.result.value; },

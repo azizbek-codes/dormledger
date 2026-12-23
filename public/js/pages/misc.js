@@ -92,7 +92,7 @@ export function profile({ S, api }) {
   const inp = (k, ph, extra = {}) => h('input', { class: 'input', value: u[k] || '', placeholder: ph, maxlength: 120, ...extra });
   const name = inp('name', 'Azizbek Ahmadaliyev', { maxlength: 60, autocomplete: 'name' });
   const phone = inp('phone', '+998', { type: 'tel', maxlength: 20, autocomplete: 'tel' });
-  const f = staff ? { patronymic: inp('patronymic', 'Otasining ismi'), title: inp('title', 'Masalan: Tarbiyachi'), telegram: inp('telegram', '@username'),
+  const f = staff ? { patronymic: inp('patronymic', 'Otasining ismi'), telegram: inp('telegram', '@username'),
     hours: inp('hours', 'Du–Ju, 9:00–18:00'), reception: inp('reception', 'Masalan: seshanba va payshanba, 14:00–16:00'), extra: inp('extra', 'Xona raqami, qoʻshimcha aloqa') } : {};
   const ph = h('div', { class: 'row' });
   const file = h('input', { type: 'file', accept: 'image/*', hidden: true, onchange: async () => { try { d.photo = await compress(file.files[0], { side: 256, limit: 40000 }); drawPh(); } catch (e) { toast(e.message, 'bad'); } } });
@@ -114,7 +114,7 @@ export function profile({ S, api }) {
         let stop = null;
         stop = api.watchDirectory(async list => {
           setTimeout(() => stop?.());
-          const id = 'u_' + u.uid, e = { id, name: v.name.trim(), title: v.title || 'Tarbiyachi', duties: v.reception ? `Qabul kunlari: ${v.reception}` : '', phone: v.phone, telegram: v.telegram || '', hours: v.hours || '', cat: 'other', floor: 0, photo: v.photo || '' };
+          const id = 'u_' + u.uid, e = { id, name: v.name.trim(), title: roleLabel(u), duties: v.reception ? `Qabul kunlari: ${v.reception}` : '', phone: v.phone, telegram: v.telegram || '', hours: v.hours || '', cat: 'other', floor: 0, photo: v.photo || '' };
           const next = list.some(x => x.id === id) ? list.map(x => x.id === id ? e : x) : [e, ...list];
           try { await api.updateMe(v); await api.saveDirectory(next, 'Tarbiyachi profili'); res(); } catch (x) { rej(x); }
         }, rej);
@@ -134,12 +134,13 @@ export function profile({ S, api }) {
       h('section', { class: 'card card-b form' }, h('h2', null, 'Ma’lumotlarim'),
         staff ? ph : null,
         staff ? h('div', { class: 'form-2' }, field('Ism va familiya', name), field('Otasining ismi', f.patronymic)) : null,
-        staff ? field('Lavozimi', f.title) : null,
+        // Lavozim faqat koʻrinadi: uni «Xodimlar» sahifasida vakolatli rahbar oʻzgartiradi
+        staff ? h('dl', { class: 'kv' }, h('dt', null, 'Lavozimi'), h('dd', null, roleLabel(u))) : null,
         h('div', { class: 'form-2' }, field('Telefon', phone, staff ? null : 'Faqat siz va tarbiyachi koʻrasiz.'), staff ? field('Telegram', f.telegram) : null),
         staff ? h('div', { class: 'form-2' }, field('Ish vaqti', f.hours), field('Qabul kunlari', f.reception)) : null,
         staff ? field('Qoʻshimcha bogʻlanish', f.extra) : null,
         h('div', { class: 'row' }, save, pub)),
-      h('section', { class: 'card card-b row' }, reset, h('span', { class: 'spacer' }),
+      h('section', { class: 'card card-b row' }, staff ? reset : null, h('span', { class: 'spacer' }),
         h('button', { class: 'btn btn-danger', type: 'button', onclick: () => api.signOut() }, icon('logout'), 'Chiqish'))),
     h('div', { class: 'stack' }, sosCard(S)));
 }

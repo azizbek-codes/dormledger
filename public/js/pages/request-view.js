@@ -57,10 +57,11 @@ export default function requestView(ctx) {
     // 3 ta qadam: Yuborildi → Qabul qilindi → Tasdiqlandi. Batafsil harakatlar pastdagi tarixda.
     const st = [
       created?.at || r.createdAt,
-      ss === 'check' ? (after('done', 'done') || r.doneAt) : ss !== 'sent' ? (after('accept', 'queued') || now2(r.acceptedAt) || after('start', 'progress') || now2(r.startedAt) || after('assign') || 'ok') : null,
+      ss === 'check' ? (after('done', 'done') || r.doneAt) : ss === 'work' ? (after('start', 'progress') || now2(r.startedAt) || after('accept', 'queued') || now2(r.acceptedAt) || 'ok') : ss !== 'sent' ? (after('accept', 'queued') || now2(r.acceptedAt) || after('start', 'progress') || now2(r.startedAt) || after('assign') || 'ok') : null,
       ss === 'confirmed' ? (r.confirmed ? (after('confirm') || after('verify') || r.confirmedAt) : r.doneAt + REOPEN_DAYS * DAY) : null,
     ];
     const labels = [...T.steps];
+    if (ss === 'work') labels[1] = T.simple.work;
     if (r.status === 'done' && ss !== 'confirmed') labels[1] = 'Bajarildi, tasdiq kutilmoqda';
     if (autoClosed(r) && !r.confirmed) labels[2] = 'Avtomatik tasdiqlandi';
     const cur = st.findIndex(x => !x);

@@ -43,6 +43,8 @@ const SECTIONS = {
 };
 // Menyuda yoʻq, lekin ochiladigan sahifalar (header va profil menyusidan)
 export const EXTRA = [['/search', 'search', 'Qidiruv'], ['/notifications', 'bell', 'Bildirishnomalar'], ['/profile', 'user', 'Profil'], ['/help', 'info', 'Qoʻllanma'], ['/install', 'smartphone', 'Ilovani oʻrnatish']];
+// Menyuda emas, «Barcha boʻlimlar»da turadi: superadmin va admin nazorati
+const CONTROL = [['/tarix', 'history', 'Toʻliq tarix'], ['/savatcha', 'trash', 'Oʻchirilgan yozuvlar'], ['/platforma', 'alert', 'Platforma rejimi']];
 const ALIAS = { dean: { '/leaves': '/' }, ombud: { '/secret': '/' }, tech: { '/requests': '/' }, cleaner: { '/requests': '/' } };
 const PARENT = [[/^\/r\//, '/requests'], [/^\/new$/, '/requests'], [/^\/records$/, '/'], [/^\/ttj\//, '/ttjs'], [/^\/student\//, '/users'], [/^\/room\//, '/rooms']];
 
@@ -55,7 +57,7 @@ export function locate(path, u) {
   const list = sections(u), find = p => { const q = ALIAS[u.role]?.[p] || p; for (const s of list) { const t = s.tabs.find(([x]) => x === q); if (t) return { section: s, tab: t }; } return null; };
   const hit = find(path); if (hit) return { ...hit, exact: true };
   const par = PARENT.find(([rx]) => rx.test(path)), up = par && (find(par[1]) || (par[1] === '/users' && find('/attendance')) || find('/'));
-  return up ? { ...up, exact: false } : { section: null, tab: null, exact: false, extra: EXTRA.find(([p]) => p === path) };
+  return up ? { ...up, exact: false } : { section: null, tab: null, exact: false, extra: [...EXTRA, ...CONTROL].find(([p]) => p === path) };
 }
 // «Barcha boʻlimlar» kataklari: guruh va undagi tartib. Roʻyxatda yoʻq sahifa ikkinchi guruh oxiriga tushadi, yoʻqolib qolmaydi.
 const GROUPS = [['Kundalik ishlar', ['/requests', '/attendance', '/leaves', '/live', '/secret', '/reception']], ['TTJ boshqaruvi', ['/rooms', '/users', '/payments', '/inventory', '/people', '/contacts']],
@@ -68,5 +70,5 @@ export function menuGroups(u) {
   // Sahifasi oz rolda guruhlarga boʻlinmaydi: bitta katakli guruh qolmasin
   const at = p => GROUPS.findIndex(([, l]) => l.includes(p)), groups = all.length <= 10 ? [['Ish boʻlimlari', all]]
     : GROUPS.map(([name, l], i) => [name, [...l.map(p => all.find(x => x[0] === p)).filter(Boolean), ...(i === 1 ? all.filter(([p]) => at(p) < 0) : [])]]);
-  return [...groups, ['Qidiruv va profil', EXTRA.filter(([p]) => allowed(p, u))]].filter(([, l]) => l.length);
+  return [...groups, ['Nazorat', CONTROL.filter(([p]) => allowed(p, u))], ['Qidiruv va profil', EXTRA.filter(([p]) => allowed(p, u))]].filter(([, l]) => l.length);
 }

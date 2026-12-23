@@ -49,7 +49,7 @@ export default function dashboard(ctx, opt = {}) {
     clear(top, h('section', { class: 'card' }, h('div', { class: 'card-h' }, h('h2', null, SCOPE), h('a', { href: '#/requests?status=open' }, `Ochiq ${open.length}, shundan yangi ${fresh}`)),
       statRow([
         ['Yangi, qabul qilinmagan', fresh, { href: '#/requests?status=sent', sub: `bugun kelgan: ${list.filter(r => r.createdAt >= day0).length}` }],
-        ['Jarayonda', open.filter(r => simpleStatus(r) === 'accepted').length, { href: '#/requests?status=accepted', sub: 'ishga olingan' }],
+        ['Jarayonda', open.filter(r => simpleStatus(r) !== 'sent').length, { href: '#/requests?status=busy', sub: 'ishga olingan' }],
         ['Muddati oʻtgan', late.length, { href: '#/requests?f=overdue', tone: late.length ? 'red' : null, sub: late.length ? null : 'shu yoʻnalishda yoʻq' }],
         ['Hal qilingan', list.filter(r => r.status === 'done' && r.doneAt >= d30).length, { href: '#/requests?done=30', sub: 'oxirgi 30 kunda' }]]),
       all && !S.user.superAs ? h('div', { class: 'table-caption' }, `TTJ boʻyicha jami: ochiq ${all.open}, muddati oʻtgan ${all.late}. ` + (B ? `Tarbiyachi yoʻnalishida: ochiq ${all.open - all.techOpen}, muddati oʻtgan ${all.late - all.techLate}.` : `Texnik ishlar binobonda: ochiq ${all.techOpen}, muddati oʻtgan ${all.techLate}.`)) : null));

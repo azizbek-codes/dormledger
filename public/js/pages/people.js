@@ -22,6 +22,8 @@ export default function people({ S, api }) {
   const ttjSel = power ? h('select', { class: 'select', onchange: e => { fTtj = e.target.value; draw(); } }, h('option', { value: '' }, 'Barcha joylar'), h('option', { value: '0' }, 'Universitet'), TTJS.map(n => h('option', { value: n }, ttjName(n)))) : null;
   const search = h('input', { class: 'input', type: 'search', placeholder: 'Ism yoki email', oninput: e => { q = e.target.value.trim().toLowerCase(); draw(); } });
   const bar = filterBar({ search, fields: [ttjSel && ['TTJ', ttjSel]], onClear: () => { q = fTtj = search.value = ''; if (ttjSel) ttjSel.value = ''; draw(); } });
+  // Tartib: joyi (universitet, keyin TTJ raqami), lavozimi, qavati, ismi
+  const byPlace = (a, b) => (a.ttj || 0) - (b.ttj || 0) || ORDER.indexOf(a.role) - ORDER.indexOf(b.role) || (a.floor || 0) - (b.floor || 0) || posLabel(a).localeCompare(posLabel(b)) || a.name.localeCompare(b.name);
   const groups = { active: g => g.status === 'joined', waiting: g => ['waiting', 'nologin'].includes(g.status), revoked: g => ['revoked', 'cancelled'].includes(g.status) };
   const names = { active: 'Faol', waiting: 'Kutilmoqda', revoked: 'Bloklangan' };
   const stOf = g => holat('user', g.status === 'joined' ? (g.userStatus === 'blocked' ? 'blocked' : 'active') : g.status === 'waiting' ? (g.exp && g.exp < Date.now() ? 'expired' : 'waiting') : g.status === 'nologin' ? 'nologin' : g.status === 'cancelled' ? 'cancelled' : 'blocked');
@@ -42,7 +44,7 @@ export default function people({ S, api }) {
   }
   function draw() {
     if (!data) return;
-    const l = data.filter(g => (fTtj === '' || String(g.ttj || 0) === fTtj) && (!q || normQ(`${g.name} ${g.email} ${posLabel(g)}`).includes(normQ(q)))), shown = l.filter(groups[tab]);
+    const l = data.filter(g => (fTtj === '' || String(g.ttj || 0) === fTtj) && (!q || normQ(`${g.name} ${g.email} ${posLabel(g)}`).includes(normQ(q)))), shown = l.filter(groups[tab]).sort(byPlace);
     clear(tabs, Object.keys(groups).map(k => h('button', { class: tab === k ? 'on' : null, role: 'tab', onclick: () => { tab = k; draw(); } }, names[k], h('span', { class: 'cnt' }, l.filter(groups[k]).length))));
     bar.set(shown.length, !!(q || fTtj));
     clear(list, shown.length ? dataTable('people', [{ h: 'F.I.Sh.', t: true, v: g => g.name }, { h: 'Lavozimi', v: posLabel }, me.ttj ? null : { h: 'Joyi', v: g => (g.ttj ? ttjName(g.ttj) : 'Universitet'), s: g => g.ttj || 0 }, { h: 'Email', v: g => (g.duty ? 'Talaba hisobi' : g.status === 'nologin' ? 'Kirish berilmagan' : g.email), w: false },
@@ -50,7 +52,7 @@ export default function people({ S, api }) {
       : h('div', { class: 'card' }, empty(q || fTtj ? 'Mos xodim topilmadi' : tab === 'active' ? 'Hali faol xodim yoʻq' : tab === 'waiting' ? 'Kutilayotgan taklif yoʻq' : 'Bloklangan xodim yoʻq', q || fTtj ? null : tab === 'active' ? NEXT[me.superAs ? 'admin' : me.role] : null, tab === 'active' && !q && !fTtj ? h('button', { class: 'btn btn-primary', type: 'button', onclick: () => grantDlg(S, api) }, 'Yangi xodim') : null)));
   }
   const stop = api.watchGrants(l => { data = l; draw(); }, e => clear(list, failed(e)));
-  return { el: h('div', { class: 'stack' }, pageHead(title, me.role === 'admin' ? h('button', { class: 'btn btn-ghost', type: 'button', onclick: () => dutyDlg(S, api) }, 'Talabaga vazifa berish') : null, h('button', { class: 'btn btn-primary', type: 'button', onclick: () => grantDlg(S, api) }, 'Yangi xodim')), bar.el, tabs, list), stop };
+  return { el: h('div', { class: 'stack one-scroll' }, pageHead(title, me.role === 'admin' ? h('button', { class: 'btn btn-ghost', type: 'button', onclick: () => dutyDlg(S, api) }, 'Talabaga vazifa berish') : null, h('button', { class: 'btn btn-primary', type: 'button', onclick: () => grantDlg(S, api) }, 'Yangi xodim')), bar.el, tabs, list), stop };
 }
 
 // Sardor yoki koordinator talaba boʻlsa: uning talaba hisobiga vazifa qoʻshiladi, yangi login ochilmaydi
@@ -64,6 +66,7 @@ function dutyDlg(S, api) {
     confirmDlg({ title: 'Vazifa berilsinmi?', text: `${r.name}, ${r.room}-xona: ${fl.selectedOptions[0].textContent}`, ok: 'Berish' }).then(y => y && busy(b, async () => { await api.setDuty(pick, +fl.value); m.close(); toast('Vazifa berildi'); }).catch(() => {})); };
 }
 
+const ORDER = ['super', 'uadmin', 'prorector', 'curator', 'dean', 'admin', 'binobon', 'leader', 'tech', 'cleaner', 'guard'];
 export function posLabel(g) {
   if (g.role === 'leader') return g.floor ? `${g.floor}-qavat sardori` : 'Koordinator';
   if (g.role === 'dean') return g.title || `${g.faculty} fakulteti dekani`;
@@ -74,9 +77,9 @@ export function posLabel(g) {
 function grantDlg(S, api, edit = null) {
   const me = S.user, all = grantRoles(me), usual = me.superAs ? [] : USUAL[me.role] || [], roles = [...usual.filter(r => all.includes(r)), ...all.filter(r => !usual.includes(r))];
   const hasWorkers = roles.some(r => WORKER_ROLES.includes(r)), workersOnly = roles.every(r => WORKER_ROLES.includes(r));
-  const opts = [...roles.filter(r => !WORKER_ROLES.includes(r)).map(r => [r, T.roles[r]]), ...(hasWorkers ? [['__worker', 'Ishchi (santexnik, farrosh, qorovul …)']] : [])];
+  const opts = [...roles.filter(r => !WORKER_ROLES.includes(r)).flatMap(r => (r === 'leader' && roles.length > 1 ? [['__coord', 'Koordinator'], ['leader', 'Qavat sardori']] : [[r, T.roles[r]]])), ...(hasWorkers ? [['__worker', 'Ishchi (santexnik, farrosh, qorovul …)']] : [])];
   const pickTtj = !me.ttj; // universitet darajasidagilar TTJni tanlaydi
-  const needTtj = r => TTJ_ROLES.includes(r) || r === '__worker';
+  const needTtj = r => TTJ_ROLES.includes(r) || r === '__worker' || r === '__coord';
   const err = h('div', { class: 'note note-red', role: 'alert', hidden: true });
   const extra = h('div', { class: 'stack' });
   const roleSel = h('select', { class: 'select', name: 'role' }, h('option', { value: '' }, 'Lavozimni tanlang'), opts.map(([v, t]) => h('option', { value: v }, t)));
@@ -90,7 +93,7 @@ function grantDlg(S, api, edit = null) {
       pickTtj && needTtj(r) ? field('TTJ', h('select', { class: 'select', name: 'ttj', value: ttj, onchange: e => { ttj = e.target.value; drawExtra(); } },
         h('option', { value: '' }, 'TTJni tanlang'), TTJS.map(n => h('option', { value: n, selected: String(n) === String(ttj) || null }, ttjName(n))))) : null,
       r === 'dean' ? field('Fakultet', h('select', { class: 'select', name: 'faculty' }, h('option', { value: '' }, 'Fakultetni tanlang'), FACULTIES.map(f => h('option', { value: f }, f)))) : null,
-      r === 'leader' ? field('Lavozim', h('select', { class: 'select', name: 'floor' }, h('option', { value: '' }, 'Lavozimni tanlang'), h('option', { value: '0' }, 'Koordinator (umumiy qavat sardori)'), floors.map(f => h('option', { value: f }, `${f}-qavat sardori`)))) : null);
+      r === 'leader' ? field('Lavozim', h('select', { class: 'select', name: 'floor' }, h('option', { value: '' }, 'Lavozimni tanlang'), roles.length > 1 ? null : h('option', { value: '0' }, 'Koordinator (umumiy qavat sardori)'), floors.map(f => h('option', { value: f }, `${f}-qavat sardori`)))) : null);
     if (r === '__worker') {
       titleSel = h('select', { class: 'select', name: 'title' }, h('option', { value: '' }, 'Lavozimni tanlang'), WORKER_TITLES.map(([t, rr]) => h('option', { value: t, 'data-role': rr }, t)), h('option', { value: '__other' }, 'Boshqa'));
       other = h('input', { class: 'input', name: 'otherTitle', maxlength: 60, placeholder: 'Masalan: Lift ustasi' });
@@ -111,7 +114,7 @@ function grantDlg(S, api, edit = null) {
   form.addEventListener('submit', async e => {
     e.preventDefault();
     const d = formData(form);
-    let role = curRole(), title = '';
+    let role = curRole(), title = ''; if (role === '__coord') { role = 'leader'; d.floor = '0'; }
     if (!role || (role === '__worker' && !titleSel.value) || (role === 'leader' && d.floor === '')) { err.hidden = false; return clear(err, icon('alert'), h('div', null, 'Lavozimni tanlang.')); }
     if (role === '__worker') {
       if (titleSel.value === '__other') { title = (other.value || '').trim(); role = 'tech'; if (title.length < 3) { err.hidden = false; return clear(err, icon('alert'), h('div', null, 'Lavozim nomini yozing.')); } }

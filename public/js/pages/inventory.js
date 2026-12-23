@@ -25,7 +25,7 @@ export default function inventory(ctx) {
   function drawBar() {
     const q = inp({ type: 'search', placeholder: 'Nomi, raqami yoki xona', value: F.q, oninput: e => { F.q = e.target.value; draw(); } });
     const mk = (k, opts, ph) => sel([['', ph], ...opts], F[k], { onchange: e => { F[k] = e.target.value; draw(); } });
-    const cnt = k => list.filter(x => !x.deleted && x.state === k).reduce((a, x) => a + (x.qty || 1), 0);
+    const cnt = k => list.filter(x => !x.deleted && x.state === k).length; // roʻyxatdagi kabi yozuvlar soni, dona emas
     fb = filterBar({ search: q, onClear: () => { Object.assign(F, { q: '', floor: '', state: '', cat: '' }); drawBar(); draw(); },
       fields: [['Qavat', mk('floor', floorsOf(S.pub).map(f => [f, `${f}-qavat`]), 'Barcha qavatlar')], ['Holat', mk('state', Object.entries(INV_STATE).map(([k, l]) => [k, `${l} (${cnt(k)})`]), 'Barcha holatlar')], ['Tur', mk('cat', cats.map(c => [c, c]), 'Barcha turlar')]] });
     clear(bar, fb.el);

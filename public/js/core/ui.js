@@ -20,11 +20,14 @@ let box;
 export function toast(text, kind = 'ok') {
   if (kind === 'bad' && last?.text === text) { const { e } = last; last = null; if (told.has(e)) return; told.add(e); }
   if (!box) { box = h('div', { class: 'toasts', role: 'status', 'aria-live': 'polite' }); document.body.append(box); }
-  const t = h('div', { class: 'toast ' + kind }, icon(kind === 'bad' ? 'alert' : 'checkCircle'), h('span', null, text));
+  // Ekranda turgan aynan shu xabar qayta chiqmaydi: muddati yangilanadi, boshqa hodisa boʻlsa yonida soni koʻrinadi
+  const same = [...box.children].find(x => x.dataset.k === kind + text), life = kind === 'bad' ? 6000 : 3500;
+  if (same) { const n = same.n = (same.n || 1) + 1; let c = same.querySelector('.cnt'); if (!c) same.append(c = h('span', { class: 'cnt' })); c.textContent = `×${n}`; clearTimeout(same.t); same.t = setTimeout(() => same.remove(), life); return; }
+  const t = h('div', { class: 'toast ' + kind, 'data-k': kind + text }, icon(kind === 'bad' ? 'alert' : 'checkCircle'), h('span', null, text));
   const activeDialog = [...document.querySelectorAll('dialog[open]')].at(-1);
   (activeDialog || document.body).append(box);
   box.append(t);
-  setTimeout(() => t.remove(), kind === 'bad' ? 6000 : 3500);
+  t.t = setTimeout(() => t.remove(), life);
 }
 
 // ---- Modal ----

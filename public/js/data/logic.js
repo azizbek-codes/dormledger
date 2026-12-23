@@ -103,9 +103,10 @@ export function act(req, action, p = {}, actor, staff) {
     case 'setStatus':
       event.from = req.status; event.to = p.status; patch.status = p.status;
       if (p.status === 'new') patch.accepted = false;
-      if (p.status === 'progress' && !req.accepted) { patch.accepted = true; patch.acceptedAt = NOW; }
+      if (['queued', 'progress'].includes(p.status) && !req.accepted) { patch.accepted = true; patch.acceptedAt = NOW; }
+      if (p.status === 'progress' && req.status !== 'progress') patch.startedAt = NOW;
       if (p.status === 'done') { if (req.status !== 'done') patch.doneAt = NOW; patch.confirmed = !!p.confirm; if (p.confirm) patch.confirmedAt = NOW; }
-      to = [req.authorUid, ...assg]; text = `${no}: status «${p.statusLabel}»`;
+      to = [req.authorUid, ...assg]; text = `${no}: holat «${p.statusLabel}»`;
       break;
     case 'setUrgency':
       event.from = req.urgency; event.to = p.urgency; patch.urgency = p.urgency; patch.slaH = SLA_H[p.urgency];

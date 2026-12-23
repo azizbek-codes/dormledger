@@ -11,7 +11,7 @@ export const CATS = [
   { id: 'furniture', icon: 'sofa', route: 'tech' },
   { id: 'sanitary', icon: 'bath', route: 'tech' },
   { id: 'cleaning', icon: 'brush', route: 'cleaner' },
-  { id: 'kitchen', icon: 'utensils', route: 'cleaner' },
+  { id: 'kitchen', icon: 'utensils', route: 'tech' },
   { id: 'internet', icon: 'wifi', route: 'admin' },
   { id: 'security', icon: 'shield', route: 'admin' },
   { id: 'noise', icon: 'volume', route: '@floor' },
@@ -78,7 +78,7 @@ export const ONE_PER_TTJ = ['admin', 'binobon'];
 export const WORKER_TITLES = [['Santexnik', 'tech'], ['Usta', 'tech'], ['Elektrik', 'tech'], ['Farrosh', 'cleaner'], ['Qorovul', 'guard']];
 // Lavozimga mos toifalar: yangi ishchi faqat oʻz ishiga biriktiriladi (elektrikka suv, santexnikka lampa tushmaydi).
 // Roʻyxatda yoʻq lavozim («Boshqa») avtomatik hech narsaga biriktirilmaydi: binobon oʻzi tanlaydi.
-export const TITLE_CATS = { Santexnik: ['water', 'heating', 'sanitary'], Elektrik: ['electric'], Usta: ['doors', 'furniture'] };
+export const TITLE_CATS = { Santexnik: ['water', 'heating', 'sanitary'], Elektrik: ['electric', 'kitchen'], Usta: ['doors', 'furniture', 'kitchen'] };
 export function fitsCat(role, title, cat) {
   const kind = catOf(cat)?.kind ?? CATS.find(c => c.id === cat)?.route;
   if (role === 'cleaner') return kind === 'cleaner';
@@ -232,6 +232,8 @@ export function scopeOf(u) {
 }
 
 // ---- Tugmalar uchun ruxsat (UI). Himoya rules’da takrorlanadi. ----
+// Tarbiyachi oʻz TTJsidagi texnik murojaatni ochib koʻradi, lekin unga hech narsa yozmaydi: uni binobon boshqaradi
+export const viewOnly = (u, r) => u?.role === 'admin' && !u.superAs && techCat(r.category);
 export function can(u, action, r, now = Date.now()) {
   if (!u || u.status !== 'active' || !r) return false;
   const admin = u.role === 'admin';
@@ -249,7 +251,7 @@ export function can(u, action, r, now = Date.now()) {
     case 'cancel': return author && ['new', 'queued'].includes(st);
     case 'confirm': return author && st === 'done' && !r.confirmed && !autoClosed(r, now);
     case 'reopen': return author && st === 'done' && r.doneAt && now - r.doneAt < REOPEN_DAYS * DAY;
-    case 'comment': return st !== 'cancelled';
+    case 'comment': return st !== 'cancelled' && !viewOnly(u, r);
     default: return false;
   }
 }
@@ -261,9 +263,9 @@ export function simpleStatus(r, now = Date.now()) {
   if (r.status === 'rejected' || r.status === 'cancelled') return r.status;
   if (r.status === 'done') return closedOk(r, now) ? 'confirmed' : 'check';
   if (r.status === 'new' || (r.status === 'queued' && !r.accepted)) return 'sent';
-  return 'accepted';
+  return r.status === 'progress' ? 'work' : 'accepted';
 }
-export const SIMPLE = ['sent', 'accepted', 'check', 'confirmed', 'rejected', 'cancelled'];
+export const SIMPLE = ['sent', 'accepted', 'work', 'check', 'confirmed', 'rejected', 'cancelled'];
 
 // ---- Davomat vaqti: Toshkent (UTC+5, yozgi vaqt yoʻq) ----
 export const TZ_MS = 5 * HOUR, MIN = 6e4;
@@ -335,7 +337,7 @@ export function accountOf(fees, accs, pays, who, now = Date.now()) {
 export const reqStatus = r => T.simple[simpleStatus(r)];
 // Roʻyxat guruhi — bitta qoida: open — ish davom etyapti; wait — bajarildi, talaba javobi yoki tekshiruv kutilmoqda; closed — tasdiqlangan, 7 kundan keyin oʻzi yopilgan yoki bekor qilingan; rejected — rad etilgan.
 // Bosh sahifa, tablar va sonlar shundan olinadi. Avtomatik yopilgan ish faolga qaytmaydi, faqat «Qayta ochish» qaytaradi.
-const GROUP = { sent: 'open', accepted: 'open', check: 'wait', confirmed: 'closed', cancelled: 'closed', rejected: 'rejected' };
+const GROUP = { sent: 'open', accepted: 'open', work: 'open', check: 'wait', confirmed: 'closed', cancelled: 'closed', rejected: 'rejected' };
 export const reqGroup = (r, now = Date.now()) => GROUP[simpleStatus(r, now)];
 export const isActiveReq = r => ['open', 'wait'].includes(reqGroup(r));
 // Bajarilgan ishni tekshirib yopish muddati (oʻtsa murojaat oʻzi yopiladi)

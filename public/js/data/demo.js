@@ -150,7 +150,7 @@ const techReq = r => ['tech', 'cleaner'].includes((db.cats?.list || []).find(c =
 function canRead(u, r) {
   if (!u || u.status !== 'active') return false;
   if (u.superAs || r.authorUid === u.uid || (r.assignees || []).includes(u.uid)) return true;
-  if (u.role === 'admin') return !techReq(r);
+  if (u.role === 'admin') return true; // texnigi — faqat koʻrish (model.js viewOnly)
   if (u.role === 'binobon') return techReq(r) && !r.sensitive;
   return u.role === 'leader' && !r.sensitive && (!u.floor || r.floor === u.floor);
 }
@@ -305,7 +305,7 @@ export function createDemo() {
     async signOut() { R.session = null; save(); },
     async updateMe(p) {
       if (!me) throw deny();
-      const ok = ['name', 'phone', 'patronymic', 'photo', 'title', 'telegram', 'hours', 'reception', 'extra'];
+      const ok = ['name', 'phone', 'patronymic', 'photo', 'telegram', 'hours', 'reception', 'extra'];
       for (const k of Object.keys(p)) if (ok.includes(k)) userRec()[k] = typeof p[k] === 'string' ? p[k].trim() : p[k];
       save();
     },
@@ -344,6 +344,7 @@ export function createDemo() {
         if (scope === 'mine') list = list.filter(r => r.authorUid === me.uid);
         else if (scope === 'assigned') list = list.filter(r => (r.assignees || []).includes(me.uid));
         else if (scope === 'floor') list = list.filter(r => !r.sensitive && (!me.floor || r.floor === me.floor));
+        else if (scope === 'tech' && me.role === 'admin') list = list.filter(techReq);
         else if (me.role === 'admin') list = me.superAs ? list : list.filter(r => !techReq(r));
         else if (me.role === 'binobon') list = list.filter(r => techReq(r) && !r.sensitive);
         else return cb([]);
@@ -364,7 +365,7 @@ export function createDemo() {
       const u = active();
       const r = db.requests[req.id];
       if (!r || !canRead(u, r)) throw deny();
-      if (action !== 'comment' && !can(u, action, { ...r, id: req.id })) throw deny();
+      if (!can(u, action, { ...r, id: req.id })) throw deny();
       if (photos.length) {
         const prev = getPhotos(req.id).filter(x => x.kind === 'result').length;
         putPhotos(req.id, photos.map((d, i) => ({ id: 'r' + (prev + i + 1), data: d, kind: 'result', by: u.uid, at: Date.now() })));

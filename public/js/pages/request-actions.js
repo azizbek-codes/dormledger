@@ -129,9 +129,9 @@ export function cancelBtn(c) {
 // Tarbiyachi uchun boshqaruv kartasi (yon panelda)
 export function adminBox(c, dlg) {
   const r = c.r;
-  // Tarbiyachi ham 3 ta asosiy statusdan birini tanlaydi. «Tasdiqlandi» = tarbiyachi natijani tasdiqladi.
-  const MAP = { sent: { status: 'new' }, accepted: { status: 'progress' }, confirmed: { status: 'done', confirm: true } };
-  const stSel = h('select', { class: 'select', 'aria-label': 'Holat' }, ['sent', 'accepted', ...(simpleStatus(r) === 'check' ? ['check'] : []), 'confirmed', 'rejected'].map(s => h('option', { value: s }, T.simple[s])));
+  // Tarbiyachi ham asosiy holatlardan birini tanlaydi. «Tasdiqlandi» = tarbiyachi natijani tasdiqladi.
+  const MAP = { sent: { status: 'new' }, accepted: { status: 'queued' }, work: { status: 'progress' }, confirmed: { status: 'done', confirm: true } };
+  const stSel = h('select', { class: 'select', 'aria-label': 'Holat' }, ['sent', 'accepted', 'work', ...(simpleStatus(r) === 'check' ? ['check'] : []), 'confirmed', 'rejected'].map(s => h('option', { value: s }, T.simple[s])));
   const cur = simpleStatus(r);
   stSel.value = cur === 'cancelled' ? 'rejected' : cur;
   const urSel = h('select', { class: 'select', 'aria-label': 'Muhimlik' }, URGENCY.map(s => h('option', { value: s }, urgencyLabel(s))));

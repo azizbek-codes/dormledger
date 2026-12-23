@@ -97,9 +97,9 @@ function adminList(ctx) {
   setTitle('Murojaatlar');
   // Hamma filtr manzilda: vazifadan (?v=1) kelganda, yangilanganda va ortga qaytganda oʻsha roʻyxat
   let task = query.v === '1'; const now = () => api.now();
-  const me = S.user, f = { mine: !me.superAs && me.role === 'admin' && (query.mine ? query.mine === '1' : !Object.keys(query).length), hold: query.hold || '', q: query.q || '', status: 'status' in query ? (query.status === 'all' ? '' : query.status) : 'open', cat: query.cat || '', floor: query.floor || '', who: query.who || '', urg: query.urg || '', late: query.f === 'overdue', done: query.done === '30' }; if (f.done) f.status = '';
-  const keep = () => { task = false; setQuery('/requests', { status: f.status === 'open' ? '' : f.status || 'all', f: f.late && 'overdue', done: f.done && '30', hold: f.hold, cat: f.cat, floor: f.floor, who: f.who, urg: f.urg, q: f.q, ...(me.role === 'admin' && !me.superAs ? { mine: f.mine ? '1' : '0' } : {}) }); };
-  let data = null, max = 5000, stop = null;
+  const me = S.user, f = { mine: !me.superAs && me.role === 'admin' && (query.mine ? query.mine === '1' : !Object.keys(query).length), hold: query.hold || '', q: query.q || '', status: 'status' in query ? (query.status === 'all' ? '' : query.status) : 'open', cat: query.cat || '', floor: query.floor || '', who: query.who || '', urg: query.urg || '', tech: query.tech === '1' && me.role === 'admin' && !me.superAs, late: query.f === 'overdue', done: query.done === '30' }; if (f.done) f.status = '';
+  const keep = () => { task = false; setQuery('/requests', { status: f.status === 'open' ? '' : f.status || 'all', f: f.late && 'overdue', done: f.done && '30', hold: f.hold, cat: f.cat, floor: f.floor, who: f.who, urg: f.urg, q: f.q, tech: f.tech && '1', ...(me.role === 'admin' && !me.superAs ? { mine: f.mine ? '1' : '0' } : {}) }); };
+  let data = null, own = null, max = 5000, stop = null; // own — oʻz yoʻnalishi (tugmadagi sonlar uchun)
   const body = h('div', null, loading(6));
   const more = h('button', { class: 'btn btn-ghost btn-block', hidden: true, onclick: () => { max += 5000; sub(); } }, 'Eskiroq murojaatlarni yuklash');
 
@@ -116,17 +116,17 @@ function adminList(ctx) {
     h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: f.late, onchange: e => { f.late = e.target.checked; keep(); draw(); } }), 'Faqat muddati oʻtgan')
   ), !!(f.cat || f.floor || f.who || f.late));
   const qIn = h('input', { class: 'input', type: 'search', value: f.q, placeholder: 'Raqam, mavzu, xona yoki ism', oninput: e => { f.q = e.target.value.trim().toLowerCase(); keep(); draw(); } });
-  const bar = filterBar({ search: qIn, fields: [['Holat', sel('status', [['open', 'Hal qilinmagan'], ['', 'Barcha holatlar'], ...SIMPLE.map(s => [s, T.simple[s]])], 'Holat')]],
+  const bar = filterBar({ search: qIn, fields: [['Holat', sel('status', [['open', 'Hal qilinmagan'], ['', 'Barcha holatlar'], ...SIMPLE.flatMap(s => (s === 'accepted' ? [['busy', 'Qabul qilingan va jarayonda'], [s, T.simple[s]]] : [[s, T.simple[s]]]))], 'Holat')]],
     onClear: () => clearAll() });
   const clearAll = () => { Object.assign(f, { q: '', status: 'open', cat: '', floor: '', who: '', urg: '', late: false, done: false, hold: '' }); qIn.value = ''; for (const s of filters.querySelectorAll('select')) s.value = s.getAttribute('aria-label') === 'Holat' ? 'open' : ''; advanced.querySelector('[type=checkbox]').checked = false; keep(); draw(); };
   const filters = h('div', { class: 'stack-m req-filters' }, bar.el, advanced);
 
   const isMine = r => !r.assignees?.length || r.assignees.includes(me.uid);
   function match(r) {
-    if (f.mine && !isMine(r)) return false;
+    if (f.mine && !f.tech && !isMine(r)) return false;
     if (f.hold && r.hold?.kind !== f.hold) return false;
     if (f.done && !(r.status === 'done' && r.doneAt >= now() - 30 * DAY)) return false;
-    if (f.status === 'open' ? !OPEN.includes(r.status) : f.status && simpleStatus(r) !== (({ new: 'sent', done: 'confirmed' })[f.status] || f.status)) return false;
+    if (f.status === 'open' ? !OPEN.includes(r.status) : f.status === 'busy' ? !['accepted', 'work'].includes(simpleStatus(r)) : f.status && simpleStatus(r) !== (({ new: 'sent', done: 'confirmed' })[f.status] || f.status)) return false;
     if (f.cat && r.category !== f.cat) return false;
     if (f.floor && String(r.floor) !== f.floor) return false;
     if (f.who === 'none' ? r.assignees?.length : f.who && !ownerIds(r).includes(f.who)) return false;
@@ -141,7 +141,7 @@ function adminList(ctx) {
   function draw() {
     if (!data) return;
     const list = data.filter(match);
-    bar.set(list.length, !!(f.q || f.status !== 'open' || f.cat || f.floor || f.who || f.urg || f.late || f.hold || f.done), [f.done && 'Hal qilingan, 30 kun', f.late && 'Muddati oʻtgan', f.hold === 'material' ? 'Material kutmoqda' : f.hold && 'Toʻxtatilgan', f.status && f.status !== 'open' && T.simple[f.status], f.who === 'none' && 'Biriktirilmagan'].filter(Boolean).join(', '));
+    bar.set(list.length, !!(f.q || f.status !== 'open' || f.cat || f.floor || f.who || f.urg || f.late || f.hold || f.done), [f.done && 'Hal qilingan, 30 kun', f.late && 'Muddati oʻtgan', f.hold === 'material' ? 'Material kutmoqda' : f.hold && 'Toʻxtatilgan', f.status && f.status !== 'open' && (T.simple[f.status] || 'Qabul qilingan va jarayonda'), f.who === 'none' && 'Biriktirilmagan'].filter(Boolean).join(', '));
     drawScope();
     const activeFilters = [f.cat, f.floor, f.who, f.urg, f.late].filter(Boolean).length;
     advanced.querySelector('summary span').textContent = activeFilters ? 'Qoʻshimcha filtrlar (' + activeFilters + ')' : 'Qoʻshimcha filtrlar';
@@ -155,18 +155,18 @@ function adminList(ctx) {
   const scopeBox = h('div'), sumsText = h('span'), sums = h('details', { class: 'sums small muted' }, h('summary', null, 'TTJ boʻyicha jami'), sumsText);
   function drawScope() {
     if (me.superAs) return; let c = null; try { c = api.ttjCounts?.(); } catch { }
-    const openL = (data || []).filter(r => OPEN.includes(r.status)), bt = (v, t, n) => h('button', { type: 'button', class: f.mine === v ? 'on' : null, 'aria-pressed': String(f.mine === v), onclick: () => { f.mine = v; keep(); draw(); } }, t, h('span', { class: 'cnt' }, n));
+    const openL = (own || []).filter(r => OPEN.includes(r.status)), on = v => (v === 'tech' ? f.tech : !f.tech && f.mine === v), bt = (v, t, n) => h('button', { type: 'button', class: on(v) ? 'on' : null, 'aria-pressed': String(on(v)), onclick: () => { const was = f.tech; f.tech = v === 'tech'; if (!f.tech) f.mine = v; keep(); if (was !== f.tech) sub(); else draw(); } }, t, h('span', { class: 'cnt' }, n));
     const total = c ? `TTJ boʻyicha jami: ochiq ${c.open}, muddati oʻtgan ${c.late}. ` + (me.role === 'admin' ? `Texnik ishlar binobonda: ochiq ${c.techOpen}, muddati oʻtgan ${c.techLate}` : `Tarbiyachi yoʻnalishida: ochiq ${c.open - c.techOpen}, muddati oʻtgan ${c.late - c.techLate}`) : '';
-    clear(scopeBox, h('div', { class: 'toolbar' }, me.role === 'admin' ? h('div', { class: 'tabs' }, bt(true, 'Oʻzimda', openL.filter(isMine).length), bt(false, 'Mening yoʻnalishim', openL.length)) : h('b', null, `Texnik ishlar, ochiq ${openL.length}`)));
+    clear(scopeBox, h('div', { class: 'toolbar' }, me.role === 'admin' ? h('div', { class: 'tabs' }, bt(true, 'Oʻzimda', openL.filter(isMine).length), bt(false, 'Mening yoʻnalishim', openL.length), c ? bt('tech', 'Texnik', c.techOpen) : null) : h('b', null, `Texnik ishlar, ochiq ${openL.length}`)));
     if (total) { sumsText.textContent = total; if (!sums.isConnected) bar.el.querySelector('.filter-end').prepend(sums); }
   }
   function sub() {
     stop?.();
-    stop = api.watchRequests({ scope: 'all', max }, list => {
-      live.ok(); data = list;
+    const s1 = f.tech ? api.watchRequests({ scope: 'all', max }, l => { own = l; }) : null, s2 = api.watchRequests({ scope: f.tech ? 'tech' : 'all', max }, list => {
+      live.ok(); data = list; if (!f.tech) own = list;
       whoSel.replaceChildren(...staffOpts().map(([v, t]) => h('option', { value: v }, t))); whoSel.value = f.who;
       draw();
-    }, e => live.fail(e, sub));
+    }, e => live.fail(e, sub)); stop = () => { s1?.(); s2(); };
   }
   const live = keepLast(body); sub();
   const el = h('div', { class: 'stack' },

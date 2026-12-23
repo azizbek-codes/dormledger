@@ -42,6 +42,7 @@ import tasks from './pages/tasks.js';
 import records from './pages/records.js';
 import help from './pages/help.js';
 import setupPage from './pages/setup.js';
+import controlPage from './pages/control.js';
 import { ttjPage } from './pages/univ-home.js';
 import { isUniv, POWER } from './data/model.js';
 import { startReminders } from './data/reminders.js';
@@ -73,6 +74,9 @@ router.on('/clean', cleanPage, { roles: ['cleaner'], mod: 'rooms' });
 router.on('/leaves', arizalar, { roles: ['admin', 'student', 'dean'] });
 router.on('/live', livePage, { roles: ['admin', 'leader'] });
 router.on('/my-gate', myGatePage, { roles: ['student'] });
+router.on('/tarix', c => controlPage(c, 'hist'), { roles: ['super', 'uadmin'] });
+router.on('/savatcha', c => controlPage(c, 'bin'), { roles: ['super', 'uadmin'] });
+router.on('/platforma', c => controlPage(c, 'mode'), { roles: ['super', 'uadmin'] });
 router.on('/ttjs', ttjs, { roles: ['super', 'uadmin'] });
 router.on('/ulanish', setupPage, { roles: ['super', 'uadmin'] });
 router.on('/records', records, { roles: ['super', 'uadmin', 'curator'] });
@@ -120,6 +124,7 @@ async function boot() {
     if (!S.user || S.user.status !== 'active' || !allowed('/search', S.user)) return; e.preventDefault(); if (router.current().path === '/search') document.querySelector('.search-in')?.focus(); else location.hash = '#/search'; });
   router.start(render);
 }
+let lastWho = '';
 const userKey = u => u === undefined ? '-' : u ? [u.uid, u.ttj, u.status, u.role, u.floor, u.room, u.name, !!u.noProfile, !!u.duty, !!u.onDuty].join('|') : '0';
 
 function onUser() {
@@ -167,12 +172,15 @@ function render() {
   }
   if (PUBLIC.includes(r.path)) return router.go('/', true);
   if (u.noProfile || u.status !== 'active') return mount(waitScreen(S));
+  // TTJga kirish yoki chiqishda rol almashadi: eski manzil endi yopiq boʻlsa, xabarsiz bosh sahifa ochiladi
+  const who = `${u.uid}|${u.role}|${u.ttj}`;
   if (S.sys.mode !== 'normal' && !POWER.includes(u.actAs || u.role)) return mount(closedScreen(S));
 
   if (!r.page) { const f = shell(root, S, r.path); stopPage = () => f.stop(); clear(f.main, notFound(u)); restoreScroll(r.path); return; }
-  if ((r.roles && !r.roles.includes(u.role)) || (r.only && !r.only(u))) { toast('Bu sahifa sizning rolingiz uchun ochiq emas.', 'bad'); return router.go('/', true); }
+  if ((r.roles && !r.roles.includes(u.role)) || (r.only && !r.only(u))) { if (who === lastWho) toast('Bu sahifa sizning rolingiz uchun ochiq emas.', 'bad'); lastWho = who; return router.go('/', true); }
   if (r.mod && !modOn(r.mod)) { toast('Bu boʻlim tarbiyachi tomonidan vaqtincha oʻchirilgan.', 'bad'); return router.go('/', true); }
 
+  lastWho = who;
   const frame = shell(root, S, r.path);
   const main = frame.main;
   let res;

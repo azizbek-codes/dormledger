@@ -56,7 +56,8 @@ export default function rooms(ctx, { single = '' } = {}) {
   const load = () => { stopRes?.(); stopRes = api.watchResidents({ status: 'active' }, l => { live.ok(); residents = l; api._res = Object.fromEntries(l.map(x => [x.id, x])); draw(); }, e => live.fail(e, load)); };
   queueMicrotask(load);
   stops.push(api.gdoc('config', 'rooms', d => { setRooms(d); draw(); }, () => {}));
-  stops.push(api.watchRequests({ scope: 'all', max: 5000 }, l => { reqList = l; draw(); }, () => {}));
+  // Tarbiyachida texnik murojaatlar alohida keladi: xonada hammasi koʻrinadi, texnigi faqat koʻrish uchun
+  const RQ = { all: [], tech: [] }; for (const k of isAdmin && !S.user.superAs ? ['all', 'tech'] : ['all']) stops.push(api.watchRequests({ scope: k, max: 5000 }, l => { RQ[k] = l; reqList = [...RQ.all, ...RQ.tech]; draw(); }, () => {}));
   let pres = null, reqList = [];
   stops.push(api.watchPresence?.(p => { pres = p; draw(); }) || (() => {}));
   // Uch holat: ichida, tashqarida, noma’lum. Xarita ham, xona sahifasi ham shu hisobdan foydalanadi.

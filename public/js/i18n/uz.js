@@ -19,7 +19,7 @@ export default {
   // Talaba koʻradigan 3 ta asosiy status (+ rad etilgan / bekor qilingan)
   simple: names('req'),
   simpleHint: {
-    sent: 'Mas’ul xodim hali qabul qilmagan', accepted: 'Xodim qabul qilgan, ish rejalashtirilgan yoki bajarilmoqda', check: 'Xodim bajarildi deb belgiladi, natijani tekshirib yopish kerak',
+    sent: 'Mas’ul xodim hali qabul qilmagan', accepted: 'Xodim qabul qilgan, ish hali boshlanmagan', work: 'Xodim ishni boshlagan', check: 'Xodim bajarildi deb belgiladi, natijani tekshirib yopish kerak',
     confirmed: 'Muammo hal qilingan va tasdiqlangan', rejected: 'Sababi izohda yozilgan', cancelled: 'Talaba bekor qilgan',
   },
   att: names('mark'),
@@ -31,7 +31,7 @@ export default {
   cats: {
     electric: 'Elektr energiyasi', water: 'Suv ta’minoti', heating: 'Isitish tizimi',
     internet: 'Internet va Wi‑Fi', doors: 'Eshik va derazalar', furniture: 'Mebel va jihozlar',
-    sanitary: 'Sanitariya', cleaning: 'Tozalik', kitchen: 'Oshxona', security: 'Xavfsizlik',
+    sanitary: 'Sanitariya', cleaning: 'Tozalik', kitchen: 'Oshxona jihozi', security: 'Xavfsizlik',
     noise: 'Shovqin va tartib', conflict: 'Talabalar oʻrtasidagi muammo',
     admin_complaint: 'Ma’muriyatga shikoyat', idea: 'Taklif va tashabbus', other: 'Boshqa murojaat', attendance: 'Davomat boʻyicha e’tiroz',
   },

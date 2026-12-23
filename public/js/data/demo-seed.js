@@ -46,8 +46,8 @@ const REQ_TEXT = {
   doors: [['Eshik qulfi buzilgan', 'Kalit qiyin aylanadi, ba’zida ochilmaydi.'], ['Eshik yopilmayapti', 'Eshik pastga tushib, polga tegib qolgan.']],
   furniture: [['Karavat singan', 'Karavatning bitta oyogʻi qimirlab turibdi.'], ['Shkaf eshigi tushgan', 'Shkafning oʻng eshigi ilgagidan chiqqan.'], ['Stul yetishmaydi', 'Xonada bitta stul kam.']],
   sanitary: [['Hojatxona bachogi oqyapti', 'Suv toʻxtamay oqib turibdi.', 'bath'], ['Rakovina tiqilgan', 'Suv juda sekin ketyapti.', 'bath']],
-  cleaning: [['Koridor tozalanmagan', 'Ertalabdan beri koridorda axlat turibdi.', 'corridor'], ['Axlat qutisi toʻlgan', 'Koridordagi quti toʻlib ketgan.', 'corridor']],
-  kitchen: [['Plita ishlamayapti', 'Chap tomondagi plita yonmayapti.', 'kitchen'], ['Oshxona iflos', 'Kechki ovqatdan keyin tozalanmagan.', 'kitchen']],
+  cleaning: [['Koridor tozalanmagan', 'Ertalabdan beri koridorda axlat turibdi.', 'corridor'], ['Axlat qutisi toʻlgan', 'Koridordagi quti toʻlib ketgan.', 'corridor'], ['Oshxona iflos', 'Kechki ovqatdan keyin tozalanmagan.', 'kitchen']],
+  kitchen: [['Plita ishlamayapti', 'Chap tomondagi plita yonmayapti.', 'kitchen'], ['Muzlatkich sovutmayapti', 'Oshxonadagi muzlatkich ichi iliq.', 'kitchen']],
   internet: [['Wi-Fi uzilib qolyapti', 'Kechqurun 21:00 dan keyin internet tez-tez uziladi.']],
   noise: [['Kechasi shovqin', 'Yarim tundan keyin baland musiqa eshitiladi.']],
   idea: [['Kutubxona burchagi kerak', 'Qavat zaliga kitob javoni qoʻyilsa yaxshi boʻlardi.'], ['Velosiped uchun joy', 'Hovliga velosiped qoʻyadigan joy kerak.']],
@@ -163,7 +163,7 @@ function seedTtj(n, now, grants) {
 
   // Yoʻnaltirish va xodimlar xaritasi
   const routing = {};
-  for (const c of CATS) routing[c.id] = c.route === 'tech' ? [P + (c.id === 'electric' ? 'elec' : ['doors', 'furniture'].includes(c.id) ? 'usta' : 'tech')] : c.route === 'cleaner' ? [P + 'clean'] : c.route === '@floor' ? ['@floor'] : [];
+  for (const c of CATS) routing[c.id] = c.route === 'tech' ? [P + (['electric', 'kitchen'].includes(c.id) ? 'elec' : ['doors', 'furniture'].includes(c.id) ? 'usta' : 'tech')] : c.route === 'cleaner' ? [P + 'clean'] : c.route === '@floor' ? ['@floor'] : [];
   const staffIds = Object.keys(users).filter(id => users[id].role !== 'student');
   st.staff = {
     routing, admins: [P + 'admin'], binobons: [P + 'bino'],
@@ -225,7 +225,7 @@ function seedTtj(n, now, grants) {
     for (let i = 0; i < cnt; i++) {
       const H = k => hash(`${rk}:${i}:${k}`), cat = CN[H('cat') % CN.length], [title, desc, area] = REQ_TEXT[cat][H('txt') % REQ_TEXT[cat].length];
       const span = Math.max(2 * DAY, now - x.addedAt - 2 * DAY), t0 = now - 40 * MIN - H('when') % 1e6 / 1e6 * span, age = (now - t0) / DAY;
-      const w = { electric: 'elec', water: 'tech', heating: 'tech', doors: 'usta', furniture: 'usta', sanitary: 'tech', cleaning: 'clean', kitchen: 'clean', noise: 'l' + x.floor }[cat] || 'admin';
+      const w = { electric: 'elec', water: 'tech', heating: 'tech', doors: 'usta', furniture: 'usta', sanitary: 'tech', cleaning: 'clean', kitchen: 'elec', noise: 'l' + x.floor }[cat] || 'admin';
       const urg = ['low', 'normal', 'normal', 'normal', 'urgent'][H('urg') % 5], roll = H('roll') % 1000 / 1000;
       const done = age > 21 || roll < (age > 9 ? Math.min(0.97, doneRate + 0.25) : age > 1 ? doneRate : 0.2), step = done ? 3 : age < 0.2 ? 0 : H('st') % 3;
       const T = h => Math.round(human(Math.min(t0 + h * HOUR, now - 5 * MIN), now)), tc = T(0), ta = T(1 + H('a') % 9), ts = T(10 + H('s') % 14), td = T(25 + H('d') % 60);

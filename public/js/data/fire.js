@@ -108,7 +108,7 @@ export function createFire(config) {
     blockUser: (email, on = true) => api.staffCall('block', { email, on }), changeRole: (email, d) => api.staffCall('role', { ...d, email }), replaceEmail: (email, next) => api.staffCall('replace-email', { email, next }),
     resetInfo: async () => ({ ok: false }), // parolni tiklash havolasini Firebase oʻz sahifasida ochadi
     async updateMe(p) {
-      const ok = ['name', 'phone', 'patronymic', 'photo', 'title', 'telegram', 'hours', 'reception', 'extra'];
+      const ok = ['name', 'phone', 'patronymic', 'photo', 'telegram', 'hours', 'reception', 'extra'];
       const patch = {};
       for (const k of Object.keys(p)) if (ok.includes(k)) patch[k] = typeof p[k] === 'string' ? p[k].trim() : p[k];
       await updateDoc(ref('users', me.uid), patch);

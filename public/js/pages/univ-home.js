@@ -187,7 +187,7 @@ export function ttjPage(ctx) {
         ['Muddati oʻtgan', r.late, { sub: `ochiq: ${r.open}`, href: open('late'), tone: r.late ? 'red' : null }]]),
       h('p', { class: 'small muted' }, `TTJ boʻyicha jami ochiq ${r.open}, muddati oʻtgan ${r.late}. Texnik ishlar, binobonda: ochiq ${s.techOpen}, muddati oʻtgan ${s.techLate}. Tarbiyachi yoʻnalishida: ochiq ${r.open - s.techOpen}, muddati oʻtgan ${r.late - s.techLate}.`),
       h('div', { class: 'grid-halves' },
-        cardI(`Davomat, ${dmy(dayBase(s.attDate))} kechasi`, kv([['Davomat', attPct({ p: A.present, a: A.absent, e: A.excused })], ['TTJda bor', link('p', A.present)], ['Ruxsatli yoʻq', link('e', A.excused)], ['Sababsiz yoʻq', link('a', A.absent)], ['Belgilanmagan', link('u', A.unmarked)], ['Yuborilgan qavatlar', `${A.floorsSent} / ${s.floors}`]])),
+        cardI(`Davomat, ${dmy(dayBase(s.attDate))} kechasi`, kv([['Davomat', attPct({ p: A.present, a: A.absent, e: A.excused })], ['Davomatda bor', link('p', A.present)], ['Ruxsatli yoʻq', link('e', A.excused)], ['Sababsiz yoʻq', link('a', A.absent)], ['Belgilanmagan', link('u', A.unmarked)], ['Yuborilgan qavatlar', `${A.floorsSent} / ${s.floors}`]])),
         cardI('Rahbarlar', kv([['Tarbiyachi', s.tarbiyachi || 'Biriktirilmagan'], ['Binobon', s.binobon || 'Biriktirilmagan'], ['Xodimlar soni', s.staff], ['Rad etilgan yoki bekor qilingan murojaat', r.rejected]]))),
       cardI('Murojaatlar toifalar boʻyicha', d.cats.length ? h('div', { class: 'tbl-wrap' }, h('table', { class: 'tbl num-table' },
         h('thead', null, h('tr', null, ['Toifa', 'Ochiq', 'Muddati oʻtgan', 'Hal etilgan (30 kun)'].map(t => h('th', { scope: 'col' }, t)))),

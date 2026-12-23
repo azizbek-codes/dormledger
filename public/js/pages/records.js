@@ -8,7 +8,7 @@ import { inp, sel, fmtDT, fmtDate, exportCSV, dataTable, pillOf } from './kit.js
 import { dayBase } from '../data/model.js';
 
 export const KINDS = {
-  cap: 'Oʻrinlar', residents: 'Yashovchilar', free: 'Boʻsh oʻrinlar', p: 'TTJda bor', e: 'Ruxsatli yoʻq', a: 'Sababsiz yoʻq', u: 'Belgilanmagan', open: 'Ochiq murojaatlar', late: 'Muddati oʻtgan murojaatlar', noface: 'Face ID kiritmaganlar',
+  cap: 'Oʻrinlar', residents: 'Yashovchilar', free: 'Boʻsh oʻrinlar', p: 'Davomatda bor', e: 'Ruxsatli yoʻq', a: 'Sababsiz yoʻq', u: 'Belgilanmagan', open: 'Ochiq murojaatlar', late: 'Muddati oʻtgan murojaatlar', noface: 'Face ID kiritmaganlar',
 };
 const isAtt = k => ['p', 'e', 'a', 'u'].includes(k), isReq = k => k === 'open' || k === 'late', isRoom = k => k === 'cap' || k === 'free';
 export const recHref = (kind, ttj = 0, date = '') => `#/records?kind=${kind}${ttj ? '&ttj=' + ttj : ''}${date ? '&date=' + date : ''}`;

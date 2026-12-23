@@ -2,7 +2,7 @@
 // Ranglar ma’nosi: gray — yangi, yuborilgan, neytral; blue — jarayonda; amber — kimdir harakat qilishi kerak; green — yakunlangan, joyida; red — faqat muddati oʻtgan yoki xavf.
 export const HOLAT = {
   // Murojaat (talaba va xodim koʻradigan yagona koʻrinish)
-  req: { sent: ['Yuborildi', 'gray'], accepted: ['Qabul qilindi', 'blue'], check: ['Tasdiq kutilmoqda', 'amber'], confirmed: ['Tasdiqlandi', 'green'], rejected: ['Rad etildi', 'gray'], cancelled: ['Bekor qilindi', 'gray'] },
+  req: { sent: ['Yuborildi', 'gray'], accepted: ['Qabul qilindi', 'blue'], work: ['Ish jarayonida', 'blue'], check: ['Tasdiq kutilmoqda', 'amber'], confirmed: ['Tasdiqlandi', 'green'], rejected: ['Rad etildi', 'gray'], cancelled: ['Bekor qilindi', 'gray'] },
   // Bir kechalik davomat belgisi va qavat davomatining holati
   mark: { p: ['Mavjud', 'green'], a: ['Mavjud emas', 'red'], e: ['Uzrli', 'blue'], u: ['Belgilanmagan', 'gray'] },
   att: { none: ['Boshlanmagan', 'gray'], progress: ['Qoralama, yuborilmagan', 'gray'], submitted: ['Yuborilgan', 'blue'], approved: ['Tasdiqlangan', 'green'], late: ['Muddati oʻtgan', 'red'], returned: ['Sardorga qaytarilgan', 'amber'] },
