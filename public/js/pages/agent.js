@@ -9,14 +9,14 @@ import { interpret, review, run, undo, history, saveHistory, aiCooldown, clearCo
 
 const EXAMPLES = [
   '305-xonaga Ali Valiyevni qoʻsh',
-  'qoʻsh: Ism Familiya; 307; +998901234567',
+  'qoʻsh: Ism Familiya; 307; +998001234567',
   'Behruz Sobirovni 410-xonaga koʻchir',
   'Ism Familiya chiqib ketdi',
   'Elektr toifasini vaqtincha oʻchir',
   'toifa qoʻsh: «Lift»',
   'Internet toifasi nomini «Internet va Wi-Fi» ga oʻzgartir',
   'davomat ochilish vaqtini 21:30 ga oʻzgartir',
-  'bogʻlanishga qoʻsh: Ism Familiya; qorovul; +998901112233',
+  'bogʻlanishga qoʻsh: Ism Familiya; qorovul; +998001112233',
 ];
 
 // Toifa yoki sozlama oʻzgarsa, ilova sahifani qayta chizadi. Shuning uchun natija (kodlar) va tarixni
