@@ -1,0 +1,78 @@
+# DormLedger
+
+**One dorm system for a whole university, where every number can be traced back to the people and records behind it.**
+
+[Live demo in English](https://smart-dormitory-uz.web.app/?demo&lang=en) · switch **UZ | ENG** at the top · switch role with **Switch role** at the top right · no sign-up needed
+
+![Admin home](docs/admin.png)
+
+## The problem
+
+Our university has nine dormitories. A student with a broken tap has to find the right person, wait, and explain the same problem several times. Reports then travel up a chain of people, and the number on the last page has lost the records it came from.
+
+## What it does
+
+| Role | Main job in DormLedger |
+|---|---|
+| Student | Reports a problem, applies for leave, sees own attendance and payments |
+| Worker (plumber, electrician, cleaner) | Accepts a job, starts it, asks for material, marks it done |
+| Floor leader | Takes night attendance for one floor |
+| Warden, building manager | Run one dorm: rooms, requests, attendance, inventory |
+| Guard | Entry feed, guests, manual pass with a reason |
+| Dean | Approves leave for students of one faculty |
+| Supervisor → Admin → Vice-rector | Report chain: checked, corrected with a reason, then published |
+
+## Three ideas that make it different
+
+1. **No silent edits.** The database rules reject a staff change unless the same commit also writes an audit record with the exact old and new values. Nobody can edit or delete that record, not even the super admin.
+2. **Every total opens.** Tap an "Overdue" number and you get exactly those requests. The number and the list come from the same function, so they cannot disagree.
+3. **"Unknown" is never "absent".** If a turnstile is offline, the student is shown as *unknown*, not as missing. A late guess is worse than an honest gap.
+
+Also: a student can send a confidential request to an independent person that even the super admin cannot read. The form says who will read it *before* it is sent.
+
+## Try it in two minutes
+
+1. Open the [demo](https://smart-dormitory-uz.web.app/?demo&lang=en) → **Staff** → **Admin**. Tap any number in the table.
+2. **Switch role** → a Dorm 1 student → **Send a request** → "Kitchen equipment".
+3. **Switch role** → Dorm 1 electrician → **Accept** → **Start work** → **Done**.
+4. **Switch role** → the student again → confirm the result.
+5. As Admin open **All sections → Full history** to see every step with old and new values.
+
+## What is real and what is simulated
+
+- **Works now:** the full interface for 13 roles in the browser, on generated sample data. All names, phone numbers and records are made up.
+- **Tested, not deployed:** Firestore security rules and the invitation server run in the official Firebase emulators.
+- **Simulated:** turnstile events, student information system (HEMIS) login, email.
+- **Not done yet:** the live database adapter (`public/js/data/fire.js`) still uses an older structure, so real accounts are closed.
+
+This is a student project, not an official product of the university named in the sample data.
+
+## How it is built
+
+Vanilla JavaScript ES modules, no framework and no build step. Firebase Hosting, Firestore security rules, Firebase Auth. The invitation server is a Cloudflare-Worker-style module that uses only `fetch`.
+
+| Path | What |
+|---|---|
+| `public/js/pages` | Screens |
+| `public/js/data/model.js`, `logic.js`, `access.js` | Pure rules shared by the interface and the server |
+| `public/js/data/demo.js`, `demo-seed.js` | In-browser database and sample data |
+| `public/js/core/lang.js`, `i18n/en.js` | English layer over the Uzbek interface |
+| `firestore.rules` | Who can read and write what |
+| `worker/kirish.js` | Invitations, blocking, role changes |
+
+## Run and test
+
+```bash
+python3 tools/serve.py 8771        # then open http://127.0.0.1:8771/?demo&lang=en
+node tests/mantiq.mjs              # logic
+node tests/til.mjs 1440            # UZ | ENG, all roles (needs Chrome)
+bash tests/emulyator.sh            # security rules and server in Firebase emulators (needs Java 21)
+```
+
+Latest run: 60/60 security-rule checks and 36/36 server checks in the emulators, plus 700+ interface and logic checks and 160 screens at several widths. We also broke the rules on purpose in 14 places: the tests caught 13, and the last one is covered by a second rule.
+
+## Tools we used
+
+Firebase (Hosting, Firestore emulator, Auth emulator), Google Fonts (Source Sans 3), Node.js, Python, Chrome. **AI:** Claude Code wrote most of the code and tests from our requirements, decisions and reviews. Commits written with it are marked `Co-Authored-By`.
+
+Work started on December 6, 2026. The Git history starts on December 22, when we put the project under version control.

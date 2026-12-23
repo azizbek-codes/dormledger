@@ -1,0 +1,434 @@
+rules_version = '2';
+// TTJ boshqaruvi: 9 ta TTJ uchun himoya. Tugmani yashirish emas, haqiqiy taqiq shu yerda. HALI HECH QAYERGA YUKLANMAGAN.
+// Rollar: super (superadmin), uadmin (admin), curator (mas’ul shaxs), prorector, dean; TTJda: admin (tarbiyachi), binobon,
+//   leader (qavat sardori; floor 0 — koordinator), tech, cleaner, guard, student. ombud — maxfiy murojaat boʻyicha vakolatli shaxs.
+// Asosiy tamoyillar:
+//   1) Rol, TTJ, holat, taklif, vazifa va platforma rejimini mijoz YOZA OLMAYDI: faqat server (worker/kirish.js, xizmat akkaunti).
+//   2) TTJ yozuvlari ttjs/{TTJ}/... ichida va `ttj` maydoni yoʻl bilan bir xil. `ttj` siz eski yozuv yopiq (yuqori rollardan tashqari).
+//   3) Har yozuv oʻzgarishi oʻsha commit ichida audit/ ga eski va yangi qiymat bilan yoziladi. Audit oʻzgarmaydi va oʻchmaydi.
+//   4) Hech narsa butunlay oʻchirilmaydi: `deleted` belgisi (savatcha), tiklash ham tarixga yoziladi.
+//   5) Turniketning asl hodisasi (gateEvents) hech kimga oʻzgarmaydi; tuzatish alohida gateFixes da.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ---------- Yordamchilar ----------
+    function uid() { return request.auth.uid; }
+    function userPath(id) { return /databases/$(database)/documents/users/$(id); }
+    function me() { return get(userPath(request.auth.uid)).data; }
+    function d() { return request.resource.data; }
+    function o() { return resource.data; }
+    function changed() { return request.resource.data.diff(resource.data).affectedKeys(); }
+    function txt(v, n) { return v is string && v.size() <= n; }
+    // Bloklangan yoki bloklangandan oldingi sessiya ishlamaydi (validSince — server yozadi, ms)
+    function live() {
+      return request.auth != null && exists(userPath(request.auth.uid)) && me().status == 'active'
+        && request.auth.token.auth_time * 1000 >= me().get('validSince', 0) - 1000;
+    }
+    function power() { return live() && me().role in ['super', 'uadmin']; }
+    function sysOpen() {
+      let p = /databases/$(database)/documents/config/system;
+      return !exists(p) || get(p).data.mode == 'normal';
+    }
+    function active() { return live() && (me().role in ['super', 'uadmin'] || sysOpen()); }
+    function role(r) { return active() && me().role == r; }
+    function curator() { return role('curator'); }
+    function inTtj(t) { return active() && me().ttj == int(t); }
+    function tarb(t) { return inTtj(t) && me().role == 'admin'; }
+    function bino(t) { return inTtj(t) && me().role == 'binobon'; }
+    function guard(t) { return inTtj(t) && me().role == 'guard'; }
+    function stud(t) { return inTtj(t) && me().role == 'student'; }
+    function worker(t) { return inTtj(t) && me().role in ['tech', 'cleaner', 'guard']; }
+    // Sardor: alohida hisob yoki talabaga berilgan vazifa (duty). Qavat 0 — koordinator, butun TTJ.
+    function onDuty() { return me().get('duty', null) is map; }
+    function myFloor() { return me().role == 'leader' ? me().floor : me().duty.floor; }
+    function leader(t) { return inTtj(t) && (me().role == 'leader' || (me().role == 'student' && onDuty())); }
+    function leaderOf(t, fl) { return leader(t) && (myFloor() == 0 || myFloor() == fl); }
+    function head(t) { return leader(t) && myFloor() == 0; }
+
+    // Yozuv shu TTJga tegishli va savatchada emas
+    function here(t) { return resource.data.ttj == int(t) && resource.data.deleted == null; }
+    function keepsTtj(t) { return d().ttj == int(t); }
+    // Oddiy rol savatchaga soladigan yoki savatchadagini oʻzgartiradigan amal qila olmaydi
+    function notBin() { return d().deleted == null && (resource == null || resource.data.deleted == null); }
+    // Shu commitda yangi, oʻzgarmas audit yozuvi bor
+    function logged() {
+      let a = d().lastAudit;
+      let p = /databases/$(database)/documents/audit/$(a);
+      return a is string && a.matches('^[A-Za-z0-9_-]{16,40}$') && !exists(p) && existsAfter(p) && getAfter(p).data.by == uid();
+    }
+    function binOk() {
+      return d().deleted == null || (d().deleted is map && d().deleted.keys().hasOnly(['by', 'at', 'reason'])
+        && d().deleted.reason is string && d().deleted.reason.size() >= 3 && d().deleted.by is string);
+    }
+    // Superadmin va admin: hamma TTJ, qavat va holat; lekin har doim tarix bilan
+    function pw(t) { return power() && keepsTtj(t) && binOk() && logged(); }
+    // TTJ xodimining oddiy yozuvi
+    function st(t) { return keepsTtj(t) && notBin() && logged() && (resource == null || resource.data.ttj == int(t)); }
+
+    // ---------- Oʻzgarmas tarix ----------
+    match /audit/{id} {
+      allow read: if power();
+      allow create: if active()
+        && d().keys().hasOnly(['action', 't', 'c', 'doc', 'ttj', 'by', 'byName', 'byRole', 'at', 'reason', 'before', 'after'])
+        && d().by == uid() && d().byName == me().name && d().byRole == me().role && d().at == request.time && txt(d().action, 120)
+        && ((d().t == '' && auditOk(id, /databases/$(database)/documents/$(d().c)/$(d().doc)))
+          || (d().t != '' && d().ttj == int(d().t) && auditOk(id, /databases/$(database)/documents/ttjs/$(d().t)/$(d().c)/$(d().doc))));
+      allow update, delete: if false;
+    }
+    // Audit haqiqiy oʻzgarishga aynan mos: eski qiymat — bazadagi, yangisi — shu commitdan keyingi
+    function auditOk(id, p) {
+      return getAfter(p).data.lastAudit == id && d().after == getAfter(p).data
+        && ((!exists(p) && d().before == null) || (exists(p) && d().before == get(p).data));
+    }
+
+    // ---------- Hisoblar. Rol, TTJ, holat, vazifa: faqat server ----------
+    match /users/{u} {
+      allow get: if live() && (u == uid() || power()
+        || (curator() && o().role in ['admin', 'binobon', 'leader', 'tech', 'cleaner', 'guard'])
+        || ((tarb(string(o().ttj)) || bino(string(o().ttj))) && o().ttj > 0));
+      allow list: if power()
+        || (curator() && o().role in ['admin', 'binobon', 'leader', 'tech', 'cleaner', 'guard'])
+        || (active() && me().role in ['admin', 'binobon'] && o().ttj > 0 && o().ttj == me().ttj);
+      allow create, delete: if false;
+      allow update: if active() && u == uid()
+        && changed().hasOnly(['name', 'phone', 'patronymic', 'photo', 'telegram', 'hours', 'reception', 'extra', 'lastRequestAt'])
+        && (!changed().hasAny(['name']) || (me().role != 'student' && txt(d().name, 60) && d().name.size() >= 3))
+        && txt(d().get('phone', ''), 20) && txt(d().get('patronymic', ''), 60) && txt(d().get('telegram', ''), 60) && txt(d().get('hours', ''), 120)
+        && txt(d().get('reception', ''), 120) && txt(d().get('extra', ''), 1000) && txt(d().get('photo', ''), 200000)
+        && (!changed().hasAny(['lastRequestAt']) || d().lastRequestAt == request.time);
+
+      // Bildirishnoma: faqat egasi oʻqiydi. Yuboruvchi oʻzini boshqa nom bilan koʻrsata olmaydi, havola faqat sayt ichida.
+      match /notifs/{nid} {
+        allow read: if live() && u == uid();
+        allow update: if live() && u == uid() && changed().hasOnly(['read', 'arch']);
+        allow delete: if false;
+        allow create: if active() && notifTo(get(userPath(u)).data)
+          && d().keys().hasOnly(['from', 'fromName', 'text', 'rid', 'at', 'read', 'cat', 'link', 'imp', 'arch'])
+          && d().from == uid() && d().fromName == me().name && d().at == request.time && d().read == false
+          && txt(d().text, 300) && d().text.size() >= 1 && txt(d().get('rid', ''), 40) && d().get('rid', '').matches('^[A-Za-z0-9_-]*$')
+          && txt(d().get('link', ''), 120) && linkOk(d().get('link', ''));
+      }
+    }
+    function linkOk(l) {
+      return l.matches('^(#/(r|student|room|ttj)/[A-Za-z0-9_-]{1,64}|#/(requests|attendance|leaves|live|payments|chain|tasks|activity|achievements|people|inventory|reception|secret|forms|notifications|rooms|records|contacts))?([?][A-Za-z0-9_=&.-]{0,80})?$');
+    }
+    function notifTo(x) {
+      return power() || (me().role == 'student' ? (x.role != 'student' && (x.ttj == me().ttj || x.role == 'dean')) : (x.ttj == me().ttj || x.ttj == 0 || me().ttj == 0));
+    }
+
+    // Kirish ruxsatlari: koʻrish oʻz doirasida, yozish faqat serverda. Taklif siri, lavozim oʻrni va birinchi superadmin hujjati hammaga yopiq.
+    match /grants/{id} {
+      allow get, list: if power() || (curator() && o().role in ['admin', 'binobon', 'leader', 'tech', 'cleaner', 'guard'])
+        || (active() && me().role == 'admin' && o().role == 'leader' && o().ttj == me().ttj)
+        || (active() && me().role == 'binobon' && o().role in ['tech', 'cleaner', 'guard'] && o().ttj == me().ttj);
+      allow write: if false;
+    }
+    match /invites/{id} { allow read, write: if false; }
+    match /seats/{id} { allow read, write: if false; }
+    match /setup/{id} { allow read, write: if false; }
+
+    // ---------- Universitet sozlamalari ----------
+    match /config/{id} {
+      allow get: if id in ['system', 'public'] || active();
+      allow list: if power();
+      // system: faqat server (parol qayta kiritilganini va rolni server tekshiradi)
+      allow create, update: if id in ['public', 'leaveTemplate', 'faculties'] && power() && binOk() && logged();
+      allow delete: if false;
+    }
+
+    // ---------- Kelib-ketish arizalari (universitet darajasi: fakultet va TTJ boʻyicha) ----------
+    match /leaves/{id} {
+      allow get, list: if power() || (active() && o().deleted == null && (
+        o().uid == uid()
+        || (me().role == 'dean' && o().faculty == me().faculty)
+        || (me().role == 'admin' && o().ttj > 0 && o().ttj == me().ttj)
+        || (o().ttj > 0 && leaderOf(string(o().ttj), o().floor))));
+      allow create: if (power() && binOk() && logged()) || (active() && me().role == 'student' && notBin() && logged()
+        && d().keys().hasOnly(['uid', 'rid', 'name', 'ttj', 'floor', 'room', 'faculty', 'from', 'to', 'purpose', 'phone', 'text', 'status', 'createdAt', 'updatedAt', 'deleted', 'lastAudit'])
+        && d().uid == uid() && d().ttj == me().ttj && d().faculty == me().faculty && d().floor == me().floor && d().status == 'pending'
+        && d().from is int && d().to is int && d().to > d().from && txt(d().purpose, 200) && txt(d().text, 5000) && d().createdAt == request.time);
+      allow update: if (power() && binOk() && logged()) || (active() && notBin() && logged() && (
+        // dekan: faqat oʻz fakulteti va faqat qaror
+        (me().role == 'dean' && o().faculty == me().faculty && o().status in ['pending', 'info'] && d().status in ['approved', 'rejected', 'info']
+          && changed().hasOnly(['status', 'decidedBy', 'decidedAt', 'decision', 'updatedAt', 'lastAudit']) && d().decidedBy == uid() && d().decidedAt == request.time)
+        // talaba: bekor qilish yoki aniqlashtirib qayta yuborish
+        || (o().uid == uid() && ((o().status in ['pending', 'info'] && d().status == 'cancelled' && changed().hasOnly(['status', 'updatedAt', 'lastAudit']))
+          || (o().status == 'info' && d().status == 'pending' && changed().hasOnly(['status', 'from', 'to', 'purpose', 'text', 'updatedAt', 'lastAudit']))))
+        // tarbiyachi: faqat qaytganini belgilaydi
+        || (me().role == 'admin' && o().ttj == me().ttj && o().status == 'approved' && changed().hasOnly(['returnedAt', 'updatedAt', 'lastAudit']))));
+      allow delete: if false;
+    }
+
+    // ---------- Hisobot zanjiri: tarbiyachi → mas’ul shaxs → admin/superadmin → prorektor (faqat `official`) ----------
+    match /reports/{id} {
+      allow get, list: if power() || (active() && o().deleted == null && ((me().role == 'admin' && o().ttj > 0 && o().ttj == me().ttj) || (me().role == 'curator' && o().status != 'draft')));
+      allow create: if (power() && binOk() && logged()) || (tarb(string(d().ttj)) && notBin() && logged() && d().status in ['draft', 'curator'] && d().by == uid());
+      allow update: if (power() && binOk() && logged()) || (notBin() && logged() && d().ttj == o().ttj && d().by == o().by && (
+        (tarb(string(o().ttj)) && o().status in ['draft', 'returned_t'] && d().status in ['draft', 'returned_t', 'curator'])
+        || (curator() && o().status in ['curator', 'returned_c'] && d().status in ['returned_t', 'admin'] && !changed().hasAny(['from', 'to', 'snap']))));
+      allow delete: if false;
+    }
+    // Prorektor koʻradigan rasmiy nusxa: faqat tasdiqlangan hisobotdan
+    match /official/{id} {
+      allow get, list: if power() || curator() || role('prorector') || (active() && me().role == 'admin' && o().ttj == me().ttj);
+      allow create, update: if power() && logged() && getAfter(/databases/$(database)/documents/reports/$(id)).data.status == 'approved'
+        && getAfter(/databases/$(database)/documents/reports/$(id)).data.ttj == d().ttj;
+      allow delete: if false;
+    }
+    match /digests/{id} {
+      allow get, list: if power() || curator() || (role('prorector') && o().status == 'approved');
+      allow create: if (power() || (curator() && d().status == 'admin' && d().by == uid())) && binOk() && logged();
+      allow update: if power() && binOk() && logged();
+      allow delete: if false;
+    }
+    match /tasks/{id} {
+      allow get, list: if power() || (active() && o().deleted == null && (o().by == uid() || o().to == uid()));
+      allow create: if (power() && binOk() && logged()) || (role('prorector') && notBin() && logged() && d().by == uid() && d().status == 'new');
+      allow update: if (power() && binOk() && logged()) || (active() && notBin() && logged() && d().by == o().by && d().to == o().to && (
+        (o().to == uid() && o().status in ['new', 'doing', 'returned'] && d().status in ['doing', 'review'] && changed().hasOnly(['status', 'result', 'updatedAt', 'lastAudit']))
+        || (o().by == uid() && o().status == 'review' && d().status in ['done', 'returned'] && changed().hasOnly(['status', 'note', 'updatedAt', 'lastAudit']))));
+      allow delete: if false;
+    }
+
+    // ======================= Bitta TTJ =======================
+    match /ttjs/{t} {
+      allow get, list: if active();        // raqami va nomi; ichidagi yozuvlar alohida himoyalangan
+      allow create, update: if power() && binOk() && logged();
+      allow delete: if false;
+
+      // Sozlama: public, cats, staff (yoʻnaltirish), attendance, directory, modules, fees
+      match /settings/{id} {
+        allow get, list: if power() || (inTtj(t) && o().ttj == int(t));
+        allow create, update: if pw(t) || (tarb(t) && st(t) && id in ['public', 'cats', 'staff', 'attendance', 'directory', 'modules', 'fees', 'reception', 'invCats']);
+        allow delete: if false;
+      }
+      match /rooms/{id} {
+        allow get, list: if power() || ((tarb(t) || bino(t) || leaderOf(t, o().floor)) && here(t));
+        allow create, update: if pw(t) || (tarb(t) && st(t));
+        allow delete: if false;
+      }
+      match /residents/{id} {
+        allow get, list: if power() || (here(t) && (tarb(t) || leaderOf(t, o().floor) || (inTtj(t) && o().uid == uid())));
+        allow create: if pw(t) || (tarb(t) && st(t) && d().status == 'active' && txt(d().name, 80));
+        allow update: if pw(t) || (tarb(t) && st(t) && !changed().hasAny(['uid', 'hemisId', 'addedBy', 'addedAt']) && d().status in ['active', 'left', 'archived'])
+          || (leaderOf(t, o().floor) && st(t) && changed().hasOnly(['req', 'updatedAt', 'lastAudit']) && d().req is map && d().req.by == uid() && d().req.type in ['move', 'left']);
+        allow delete: if false;
+      }
+      // Qorovul uchun qisqa roʻyxat: ism, xona, qavat (telefon va HEMIS ma’lumotisiz)
+      match /roster/{id} {
+        allow get, list: if power() || (here(t) && (tarb(t) || bino(t) || guard(t) || leaderOf(t, o().floor)));
+        allow create, update: if (pw(t) || (tarb(t) && st(t))) && d().keys().hasOnly(['name', 'room', 'floor', 'ttj', 'deleted', 'lastAudit']);
+        allow delete: if false;
+      }
+
+      // ---- Murojaatlar ----
+      function reqPath(id) { return /databases/$(database)/documents/ttjs/$(t)/requests/$(id); }
+      function catCfg() {
+        let p = /databases/$(database)/documents/ttjs/$(t)/settings/cats;
+        return exists(p) ? get(p).data : { 'active': ['electric', 'water', 'heating', 'doors', 'furniture', 'sanitary', 'cleaning', 'kitchen', 'internet', 'security', 'noise', 'conflict', 'idea', 'other'], 'sensitive': ['conflict'], 'tech': ['electric', 'water', 'heating', 'doors', 'furniture', 'sanitary', 'cleaning', 'kitchen'] };
+      }
+      function readsReq(r) {
+        return power() || (r.ttj == int(t) && r.deleted == null && (tarb(t) || (bino(t) && r.tech == true)
+          || (inTtj(t) && (r.authorUid == uid() || uid() in r.assignees)) || (r.sensitive == false && leaderOf(t, r.floor))));
+      }
+      function reqNew() {
+        return stud(t) && st(t)
+          && d().keys().hasOnly(['no', 'authorUid', 'authorName', 'authorRoom', 'category', 'sub', 'tech', 'sensitive', 'floor', 'placeType', 'place', 'title', 'desc', 'invId', 'invName', 'urgency', 'slaH',
+               'status', 'accepted', 'confirmed', 'assignees', 'assigneeNames', 'photoCount', 'reopenCount', 'createdAt', 'updatedAt', 'ttj', 'deleted', 'lastAudit'])
+          && d().authorUid == uid() && d().authorName == me().name && d().authorRoom == me().room
+          && d().status == 'new' && d().accepted == false && d().confirmed == false && d().reopenCount == 0 && d().assignees.size() == 0
+          && d().category in catCfg().active && d().sensitive == (d().category in catCfg().sensitive) && d().tech == (d().category in catCfg().tech)
+          && txt(d().title, 120) && d().title.size() >= 3 && txt(d().desc, 2000) && d().floor is int
+          && d().urgency in ['low', 'normal', 'urgent'] && d().createdAt == request.time
+          && me().get('lastRequestAt', timestamp.value(0)) < request.time - duration.value(60, 's') && getAfter(userPath(uid())).data.lastRequestAt == request.time;
+      }
+      // Muallif, raqam, toifa va vaqt oʻzgarmaydi (yuqori rol tuzatadi)
+      function reqKeep() { return !changed().hasAny(['no', 'authorUid', 'authorName', 'authorRoom', 'category', 'tech', 'sensitive', 'createdAt', 'ttj', 'title', 'desc']); }
+      // Tarbiyachi — texnik boʻlmagan, binobon — texnik ish. Talaba nomidan «Tasdiqlangan» deb emas, oʻz nomi bilan «tekshirildi» deb yopadi.
+      function reqStaff() {
+        return ((tarb(t) && o().tech == false) || (bino(t) && o().tech == true)) && reqKeep() && !changed().hasAny(['rating', 'ratingText'])
+          && (d().confirmed == o().confirmed || d().confirmed == false || (d().status == 'done' && d().verifiedBy == me().name && d().confirmedAt == request.time));
+      }
+      function reqWorker() {
+        return worker(t) && uid() in o().assignees && o().status in ['new', 'queued', 'progress'] && d().status in ['queued', 'progress', 'done'] && d().confirmed == false
+          && changed().hasOnly(['status', 'accepted', 'acceptedAt', 'startedAt', 'doneAt', 'hold', 'materials', 'resultPhotoCount', 'updatedAt', 'lastAudit']);
+      }
+      function reqAuthor() {
+        return stud(t) && o().authorUid == uid() && (
+          (o().status in ['new', 'queued'] && d().status == 'cancelled' && changed().hasOnly(['status', 'updatedAt', 'lastAudit']))
+          || (o().status == 'done' && o().confirmed == false && d().status == 'done' && d().confirmed == true && d().confirmedAt == request.time
+            && changed().hasOnly(['confirmed', 'confirmedAt', 'rating', 'ratingText', 'updatedAt', 'lastAudit']) && d().get('rating', 1) >= 1 && d().get('rating', 1) <= 5 && txt(d().get('ratingText', ''), 1000))
+          || (o().status == 'done' && d().status in ['new', 'queued'] && request.time < o().doneAt + duration.value(7, 'd') && d().confirmed == false && d().reopenCount == o().reopenCount + 1
+            && d().reopenedAt == request.time && changed().hasOnly(['status', 'accepted', 'confirmed', 'reopenCount', 'reopenedAt', 'updatedAt', 'lastAudit'])));
+      }
+      match /requests/{id} {
+        allow get, list: if readsReq(o());
+        allow create: if pw(t) || reqNew();
+        allow update: if pw(t) || (st(t) && (reqStaff() || reqWorker() || reqAuthor()));
+        allow delete: if false;
+        match /events/{e} {
+          allow read: if readsReq(get(reqPath(id)).data);
+          allow create: if readsReq(getAfter(reqPath(id)).data) && !(tarb(t) && getAfter(reqPath(id)).data.tech == true) && d().keys().hasOnly(['type', 'by', 'byName', 'byRole', 'at', 'text', 'from', 'to'])
+            && d().by == uid() && d().byName == me().name && d().at == request.time && txt(d().text, 2000);
+          allow update, delete: if false;
+        }
+        match /photos/{p} {
+          allow read: if readsReq(get(reqPath(id)).data);
+          allow create: if readsReq(getAfter(reqPath(id)).data) && d().by == uid() && d().at == request.time && txt(d().data, 600000) && d().data.matches('^data:image/jpeg;base64,[A-Za-z0-9+/=]+$')
+            && (power() || (p in ['p1', 'p2', 'p3'] && getAfter(reqPath(id)).data.authorUid == uid()) || (p in ['r1', 'r2', 'r3', 'r4'] && uid() in getAfter(reqPath(id)).data.assignees));
+          allow update, delete: if false;
+        }
+      }
+
+      // ---- Davomat: {sana}_{qavat}, Toshkent vaqti (UTC+5) ----
+      function attCfg() {
+        let p = /databases/$(database)/documents/ttjs/$(t)/settings/attendance;
+        return exists(p) ? get(p).data : {};
+      }
+      function attAt(k, def) { return d().d0 - duration.value(5, 'h') + duration.value(attCfg().get(k, def), 'm'); }
+      function attShape(id) {
+        let p = d().date.split('-');
+        return d().date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$') && d().floor is int && id == d().date + '_' + string(d().floor)
+          && d().d0 == timestamp.date(int(p[0]), int(p[1]), int(p[2])) && d().marks is map && d().roster is map && d().status in ['draft', 'submitted', 'returned', 'approved']
+          && d().updatedAt == request.time && d().updatedBy == uid();
+      }
+      function noExcuse() { return !d().marks.values().hasAny(['e']) || (resource != null && o().marks.values().hasAny(['e'])); }
+      function attLeader() {
+        return leader(t) && myFloor() > 0 && myFloor() == d().floor && request.time >= attAt('openMin', 1320) && request.time < attAt('leaderHardMin', 1385)
+          && d().status in ['draft', 'submitted'] && (resource == null || o().status in ['draft', 'submitted', 'returned']) && noExcuse();
+      }
+      function attHead() { return head(t) && request.time >= attAt('openMin', 1320) && request.time < attAt('headHardMin', 1500) && d().status in ['draft', 'submitted', 'returned'] && noExcuse(); }
+      function attTarb() { return tarb(t) && (request.time < attAt('headHardMin', 1500) || (d().lastReason is string && d().lastReason.size() >= 3)); }
+      match /attendance/{id} {
+        allow get, list: if power() || (here(t) && (tarb(t) || leaderOf(t, o().floor)));
+        allow create, update: if (pw(t) && d().lastReason is string && d().lastReason.size() >= 3) || (st(t) && attShape(id) && (attLeader() || attHead() || attTarb()));
+        allow delete: if false;
+      }
+      // Talaba faqat oʻz oylik nusxasini oʻqiydi; davomat saqlangan commit ichida yoziladi
+      match /attMonth/{id} {
+        allow get, list: if power() || (here(t) && (tarb(t) || leaderOf(t, o().floor) || (inTtj(t) && o().uid == uid())));
+        allow create, update: if active() && keepsTtj(t) && d().deleted == null && (power() || tarb(t) || leaderOf(t, d().floor))
+          && getAfter(/databases/$(database)/documents/ttjs/$(t)/attendance/$(d().src)).data.updatedBy == uid() && getAfter(/databases/$(database)/documents/ttjs/$(t)/attendance/$(d().src)).data.updatedAt == request.time
+          && getAfter(/databases/$(database)/documents/ttjs/$(t)/attendance/$(d().src)).data.floor == d().floor
+          && d().rid in getAfter(/databases/$(database)/documents/ttjs/$(t)/attendance/$(d().src)).data.roster
+          // roʻyxatga begona qavat talabasi qoʻshib, uning nusxasini oʻzgartirib boʻlmaydi
+          && get(/databases/$(database)/documents/ttjs/$(t)/residents/$(d().rid)).data.floor == d().floor && get(/databases/$(database)/documents/ttjs/$(t)/residents/$(d().rid)).data.uid == d().uid;
+        allow delete: if false;
+      }
+
+      // ---- Toʻlovlar: faqat oʻzi, tarbiyachi va yuqori rol ----
+      match /payments/{id} {
+        allow get, list: if power() || (here(t) && (tarb(t) || (inTtj(t) && o().uid == uid())));
+        allow create: if pw(t) || (tarb(t) && st(t)) || (stud(t) && st(t) && d().uid == uid() && d().status == 'pending' && d().amount is int && d().amount > 0 && d().amount < 1000000000
+          && d().keys().hasOnly(['uid', 'rid', 'name', 'floor', 'room', 'amount', 'date', 'year', 'note', 'receipt', 'receiptName', 'status', 'createdAt', 'ttj', 'deleted', 'lastAudit']) && d().rid == me().residentId && d().name == me().name
+          && txt(d().receipt, 400000) && d().receipt.matches('^data:(image/(jpeg|png|webp)|application/pdf);base64,[A-Za-z0-9+/=]+$') && d().createdAt == request.time);
+        allow update: if pw(t) || (tarb(t) && st(t) && !changed().hasAny(['uid', 'rid', 'receipt', 'createdAt']));
+        allow delete: if false;
+      }
+      match /feeAcc/{id} {
+        allow get, list: if power() || (here(t) && (tarb(t) || (inTtj(t) && o().uid == uid())));
+        allow create, update: if pw(t) || (tarb(t) && st(t));
+        allow delete: if false;
+      }
+
+      // ---- Inventar. Usta faqat oʻziga biriktirilgan ochiq ishdagi jihozni koʻradi va holatini yozadi ----
+      function myItem(x) {
+        return worker(t) && x.get('req', null) is string && uid() in get(reqPath(x.req)).data.assignees && get(reqPath(x.req)).data.status in ['new', 'queued', 'progress'];
+      }
+      match /inventory/{id} {
+        allow get, list: if power() || (here(t) && (tarb(t) || bino(t) || (stud(t) && o().room == me().room) || leaderOf(t, o().floor) || (myItem(o()) && get(reqPath(o().req)).data.invId == id)));
+        allow create: if pw(t) || ((tarb(t) || bino(t)) && st(t));
+        allow update: if pw(t) || (st(t) && (tarb(t) || bino(t) || (myItem(o()) && get(reqPath(o().req)).data.invId == id && changed().hasOnly(['state', 'repairs', 'updatedAt', 'lastAudit']))));
+        allow delete: if false;
+      }
+
+      // ---- Tadbirlar, yutuqlar, soʻrovnomalar, qabul ----
+      match /acts/{id} {
+        allow get, list: if power() || (here(t) && inTtj(t) && (o().floor == 0 || tarb(t) || leaderOf(t, o().floor) || o().floor == me().floor));
+        allow create, update: if pw(t) || (st(t) && (tarb(t) || leaderOf(t, d().floor)) && (resource == null || tarb(t) || o().by == uid()));
+        allow delete: if false;
+        match /going/{u} {
+          allow read: if power() || tarb(t) || leader(t) || (stud(t) && u == uid());
+          allow create, update: if stud(t) && u == uid() && d().keys().hasOnly(['on', 'at']) && d().on is bool && d().at == request.time;
+          allow delete: if false;
+        }
+      }
+      match /achv/{id} {
+        allow get, list: if power() || (here(t) && (tarb(t) || (inTtj(t) && o().uid == uid())));
+        allow create, update: if pw(t) || (st(t) && (tarb(t) || (stud(t) && d().uid == uid() && (resource == null || o().uid == uid()) && d().status == 'pending')));
+        allow delete: if false;
+      }
+      match /forms/{id} {
+        allow get, list: if power() || (here(t) && (tarb(t) || (inTtj(t) && o().status == 'open' && me().role in o().roles)));
+        allow create, update: if pw(t) || (tarb(t) && st(t));
+        allow delete: if false;
+        match /answers/{a} {
+          allow get, list: if power() || tarb(t) || (inTtj(t) && o().uid == uid());
+          allow create: if inTtj(t) && d().uid == uid() && a == uid() + '_1' && d().at == request.time && get(/databases/$(database)/documents/ttjs/$(t)/forms/$(id)).data.status == 'open'
+            && me().role in get(/databases/$(database)/documents/ttjs/$(t)/forms/$(id)).data.roles;
+          allow update, delete: if false;
+        }
+      }
+      match /appts/{id} {
+        allow get, list: if power() || (here(t) && (tarb(t) || (inTtj(t) && o().uid == uid())));
+        allow create: if pw(t) || (st(t) && (tarb(t) || (stud(t) && d().uid == uid() && d().status == 'booked' && txt(d().reason, 300))));
+        allow update: if pw(t) || (st(t) && (tarb(t) || (stud(t) && o().uid == uid() && changed().hasOnly(['status', 'updatedAt', 'lastAudit']) && d().status == 'cancelled')));
+        allow delete: if false;
+      }
+
+      // ---- Turniket. Asl hodisani faqat turniket serveri yozadi, hech kim oʻzgartirmaydi; tuzatish alohida yozuv ----
+      match /gateEvents/{id} {
+        allow get, list: if power() || (o().ttj == int(t) && (tarb(t) || guard(t) || leaderOf(t, o().floor) || (inTtj(t) && o().uid == uid())));
+        allow write: if false;
+      }
+      match /gateFixes/{id} {
+        allow get, list: if power() || (o().ttj == int(t) && (tarb(t) || guard(t) || leaderOf(t, o().floor) || (inTtj(t) && o().uid == uid())));
+        allow create: if (power() || tarb(t) || guard(t)) && keepsTtj(t) && d().by == uid() && d().at == request.time && d().dir in ['in', 'out'] && d().note is string && d().note.size() >= 3 && logged();
+        allow update, delete: if false;
+      }
+      match /guests/{id} {
+        allow get, list: if power() || (here(t) && (tarb(t) || guard(t)));
+        allow create: if pw(t) || (guard(t) && st(t) && d().by == uid());
+        allow update: if pw(t) || (guard(t) && st(t) && changed().hasOnly(['leftAt', 'updatedAt', 'lastAudit']));
+        allow delete: if false;
+      }
+
+      // ---- Maxfiy murojaat. to='tarbiyachi' — shu TTJ tarbiyachisi, admin va superadmin; to='ombud' — faqat vakolatli shaxs.
+      // Umumiy auditga tushmaydi (aks holda admin ombud yozuvini tarixdan oʻqib qolardi): tarixi shu yozuv ichidagi log/ da.
+      function secRead(x) {
+        return active() && x.ttj == int(t) && (x.uid == uid() || (x.to == 'tarbiyachi' && (tarb(t) || power())) || (x.to == 'ombud' && me().role == 'ombud'));
+      }
+      function secLog(id) {
+        let p = /databases/$(database)/documents/ttjs/$(t)/secret/$(id)/log/$(d().lastLog);
+        return !exists(p) && existsAfter(p) && getAfter(p).data.by == uid();
+      }
+      match /secret/{id} {
+        allow get, list: if secRead(o()) && (o().deleted == null || power());
+        allow create: if stud(t) && keepsTtj(t) && d().uid == uid() && d().status == 'new' && d().to in ['tarbiyachi', 'ombud'] && d().deleted == null
+          && d().keys().hasOnly(['uid', 'name', 'room', 'floor', 'to', 'cat', 'text', 'evidence', 'status', 'reply', 'createdAt', 'updatedAt', 'ttj', 'deleted', 'lastLog'])
+          && txt(d().text, 3000) && d().text.size() >= 10 && d().createdAt == request.time && secLog(id);
+        allow update: if secRead(o()) && keepsTtj(t) && secLog(id) && (
+          (o().uid != uid() && changed().hasOnly(['status', 'reply', 'updatedAt', 'lastLog']) && txt(d().reply, 1500))
+          || (power() && binOk() && changed().hasOnly(['deleted', 'updatedAt', 'lastLog']))
+          || (o().uid == uid() && o().status == 'new' && d().status == 'cancelled' && changed().hasOnly(['status', 'updatedAt', 'lastLog'])));
+        allow delete: if false;
+        match /log/{l} {
+          allow read: if secRead(get(/databases/$(database)/documents/ttjs/$(t)/secret/$(id)).data);
+          allow create: if d().keys().hasOnly(['by', 'byRole', 'at', 'before', 'after']) && d().by == uid() && d().byRole == me().role && d().at == request.time
+            && secRead(getAfter(/databases/$(database)/documents/ttjs/$(t)/secret/$(id)).data)
+            && getAfter(/databases/$(database)/documents/ttjs/$(t)/secret/$(id)).data.lastLog == l && d().after == getAfter(/databases/$(database)/documents/ttjs/$(t)/secret/$(id)).data
+            && ((!exists(/databases/$(database)/documents/ttjs/$(t)/secret/$(id)) && d().before == null) || d().before == get(/databases/$(database)/documents/ttjs/$(t)/secret/$(id)).data);
+          allow update, delete: if false;
+        }
+      }
+    }
+
+    // Xatolar jurnali: shaxsiy ma’lumotsiz, faqat qoʻshiladi
+    match /errlog/{id} {
+      allow read: if power();
+      allow create: if active() && d().keys().hasOnly(['kind', 'msg', 'page', 'role', 'at', 'day']) && txt(d().msg, 220) && d().at == request.time;
+      allow update, delete: if false;
+    }
+    // Qolgan hamma manzil, jumladan eski bitta yotoqxonali toʻplamlar (residents, requests, ...) yopiq.
+  }
+}
