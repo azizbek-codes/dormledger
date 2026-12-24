@@ -219,6 +219,8 @@ export function dueSoon(r, now = Date.now()) {
 }
 // Talaba 7 kun ichida tasdiqlamasa, murojaat yopilgan hisoblanadi (server yoʻq, koʻrsatishda hisoblanadi).
 export const autoClosed = (r, now = Date.now()) => r.status === 'done' && !r.confirmed && r.doneAt && now - r.doneAt > REOPEN_DAYS * DAY;
+// Talaba emas, xodim tekshirib yopgan (talaba 7 kun ichida qayta ochishi mumkin)
+export const staffClosed = r => r.status === 'done' && !!r.confirmed && !!r.verifiedBy && r.verifiedAt === r.confirmedAt;
 export const closedOk = (r, now = Date.now()) => r.status === 'done' && (r.confirmed || autoClosed(r, now));
 
 // ---- Kim nimani koʻradi ----

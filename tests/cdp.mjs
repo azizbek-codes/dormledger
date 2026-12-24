@@ -31,6 +31,7 @@ export async function openBrowser(extra = []) {
   const send = (method, params = {}) => new Promise((ok, no) => { wait.set(++id, { ok, no }); ws.send(JSON.stringify({ id, method, params })); });
   // Sinovda yuklangan fayllar kompyuterning Downloads papkasiga emas, loyiha ichidagi vaqtincha/ ga tushadi (git va deployga kirmaydi)
   const tushum = join(dirname(fileURLToPath(import.meta.url)), '../vaqtincha/yuklangan'); mkdirSync(tushum, { recursive: true }); await send('Browser.setDownloadBehavior', { behavior: 'allow', downloadPath: tushum });
+  await send('Emulation.setUserAgentOverride', { userAgent: (await send('Browser.getVersion')).userAgent, acceptLanguage: process.env.TIL || 'uz' }); // sayt tili brauzer tiliga qaraydi: sinovlar oʻzbekcha
   await send('Page.enable'); await send('Runtime.enable'); await send('Network.enable'); await send('Network.setCacheDisabled', { cacheDisabled: !UZOQ });
   const b = {
     errors, send,

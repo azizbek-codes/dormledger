@@ -1,4 +1,4 @@
-// 24px chiziqli ikonkalar (lucide uslubida, qoʻlda soddalashtirilgan).
+// 24px chiziqli ikonkalar. Lucide asosida, qoʻlda soddalashtirilgan. Lucide: ISC License, © Lucide Icons and Contributors (THIRD-PARTY-NOTICES.md)
 const P = {
   bed: '<path d="M2 20v-8a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v8"/><path d="M2 16h20"/><path d="M6 10V7.5A1.5 1.5 0 0 1 7.5 6h3A1.5 1.5 0 0 1 12 7.5V10"/>',
   userCheck: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="m16 11 2 2 4-4"/>',

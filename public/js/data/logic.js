@@ -70,7 +70,7 @@ export function act(req, action, p = {}, actor, staff) {
       break;
     // Mas’ul xodim bajarilgan ishni tekshirib yopadi (ijro statistikasiga qoʻshiladi)
     case 'verify':
-      patch.confirmed = true; patch.confirmedAt = NOW; patch.verifiedBy = actor.name;
+      patch.confirmed = true; patch.confirmedAt = NOW; patch.verifiedBy = actor.name; patch.verifiedAt = NOW;
       to = [req.authorUid, ...assg]; text = `${no}: bajarilgan ish tekshirildi va murojaat yopildi`;
       break;
     case 'resume':

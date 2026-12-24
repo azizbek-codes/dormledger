@@ -3,7 +3,7 @@
 import { h, clear } from '../core/dom.js';
 import { icon } from '../core/icons.js';
 import { HOLAT, names } from '../data/holat.js';
-import { failed, toast, busy, field, fold, statRow, setTitle, pageHead, empty } from '../core/ui.js';
+import { failed, toast, busy, field, fold, statRow, setTitle, pageHead, empty, modal } from '../core/ui.js';
 import { inp, area, sel, fmtDT, dmy, dayEnd, keepF, saveF, num, exportCSV } from './kit.js';
 import { DAY, tkDate, dayBase, REP_KEYS, ttjName } from '../data/model.js';
 import { repNums, showRep } from './chain.js';
@@ -78,8 +78,9 @@ export function proSection({ api }) {
   // Davomat jamlanmaydi: har TTJ belgilangan talabalar soniga qarab oʻrtachalanadi (bitta TTJda ham shu qoida, demo.js officialSum)
   const attAll = l => { const has = l.filter(x => x.attPct != null && x.attN), N = has.reduce((s, x) => s + x.attN, 0); return N ? Math.round(has.reduce((s, x) => s + x.attPct * x.attN, 0) / N * 100) / 100 : null; };
   const totalOf = (l, k) => (k === 'attPct' ? attAll(l) : sumOf(l, k));
-  function cellOf(k, v, p, fixed) {
-    return h('td', { 'data-l': COLS.find(c => c[0] === k)[1], class: k === 'total' ? 'group-start' : k === 'late' && v ? 'urg-urgent' : null }, k === 'attPct' && v != null ? num(v) + '%' : num(v), p != null ? h('small', null, pc(p)) : null, fixed ? h('small', null, 'Tuzatilgan') : null);
+  function cellOf(k, v, p, fixed, x) {
+    const txt = k === 'attPct' && v != null ? num(v) + '%' : num(v);
+    return h('td', { 'data-l': COLS.find(c => c[0] === k)[1], class: k === 'total' ? 'group-start' : k === 'late' && v ? 'urg-urgent' : null }, x && v != null ? h('button', { class: 'num-link', type: 'button', 'aria-label': `${x.name}, ${COLS.find(c => c[0] === k)[1]}: ${txt}`, onclick: () => detail(x) }, txt) : txt, p != null ? h('small', null, pc(p)) : null, fixed ? h('small', null, 'Tuzatilgan') : null);
   }
   function drawTable(list) {
     const ok = list.filter(x => x.report), at = Math.max(0, ...ok.map(x => x.report.approvedAt));
@@ -90,15 +91,18 @@ export function proSection({ api }) {
     const a = ratio(both, 'done', 'total'), b = ratio(both, 'prevDone', 'prevTotal');
     const d = a == null || b == null ? null : Math.round((a - b) * 10) / 10;
     const late = sumOf(ok, 'late'), open = sumOf(ok, 'open'), res = sumOf(ok, 'residents'), cap = sumOf(ok, 'cap'), wait = list.filter(x => !x.report);
+    // Raqam bosilsa: u qaysi rasmiy hisobotlardan yigʻilgani (har qator oʻsha TTJ hisobotini ochadi)
+    const src = (title, val) => { const m = modal({ title, body: h('div', { class: 'tbl-wrap' }, h('table', { class: 'tbl' }, h('thead', null, h('tr', null, ['TTJ', title, 'Hisobot davri'].map(t => h('th', { scope: 'col' }, t)))),
+      h('tbody', null, [...ok].sort((x, y) => x.ttj - y.ttj).map(x => h('tr', null, h('td', { class: 'td-t' }, h('button', { class: 'record-link', type: 'button', onclick: () => { m.close(); detail(x); } }, x.name)), h('td', null, val(x)), h('td', null, period(Math.min(...x.report.used.map(u => u.from)), Math.max(...x.report.used.map(u => u.to)))))))) ) }); };
     clear(figures, statRow([
-      ['Murojaatlar ijrosi', pc(ratio(ok, 'done', 'total')), { sub: d == null ? null : `oldingi ${from == null ? 'hisobotga' : 'davrga'} nisbatan ${d > 0 ? '+' : d < 0 ? '−' : ''}${num(Math.abs(d))} foiz bandi` }],
-      ['Muddati oʻtgan murojaat', late ?? '—', { sub: open == null ? null : `ochiq: ${num(open)}`, tone: late ? 'red' : null }],
-      ['Band oʻrinlar', res == null ? '—' : `${num(res)} / ${num(cap)}`, { sub: res == null ? null : pc(ratio(ok, 'residents', 'cap')) + ' band' }],
-      ['Tasdiqlangan hisobot', `${ok.length} / ${list.length}`, { sub: at ? `oxirgisi ${fmtDT(at)}` : null }]]));
+      ['Murojaatlar ijrosi', pc(ratio(ok, 'done', 'total')), { sub: d == null ? null : `oldingi ${from == null ? 'hisobotga' : 'davrga'} nisbatan ${d > 0 ? '+' : d < 0 ? '−' : ''}${num(Math.abs(d))} foiz bandi`, onclick: ok.length ? () => src('Murojaatlar ijrosi', x => `${pc(x.ijro)} (${num(x.done)} / ${num(x.total)})`) : null }],
+      ['Muddati oʻtgan murojaat', late ?? '—', { sub: open == null ? null : `ochiq: ${num(open)}`, tone: late ? 'red' : null, onclick: ok.length ? () => src('Muddati oʻtgan murojaat', x => num(x.late)) : null }],
+      ['Band oʻrinlar', res == null ? '—' : `${num(res)} / ${num(cap)}`, { sub: res == null ? null : pc(ratio(ok, 'residents', 'cap')) + ' band', onclick: ok.length ? () => src('Band oʻrinlar', x => `${num(x.residents)} / ${num(x.cap)}`) : null }],
+      ['Tasdiqlangan hisobot', `${ok.length} / ${list.length}`, { sub: at ? `oxirgisi ${fmtDT(at)}` : null, href: '#/chain' }]]));
     // Barcha TTJ bitta jadvalda, raqam tartibida. Tasdiqlanmaganida son oʻrnida «—», bosqich ostida sababi turadi va u jamiga kirmaydi
     const stageOf = x => [h('span', null, STAGE[x.near?.stage || x.stage]), h('small', null, x.report ? (x.report.used.length > 1 ? `${x.report.used.length} hisobot: ` : '') + period(Math.min(...x.report.used.map(u => u.from)), Math.max(...x.report.used.map(u => u.to))) : whyOf(x) + (WHO[x.stage] === 'Tarbiyachi' ? `. Mas’ul: ${whoOf(x)}` : ''))];
     const row = x => h('tr', { class: x.report ? null : 'no-rep' }, h('td', { class: 'td-t' }, h('button', { class: 'record-link', type: 'button', 'aria-label': x.name + ' tafsilotini ochish', onclick: () => detail(x) }, x.name)),
-      h('td', { 'data-l': 'Holat' }, stateTag(x)), h('td', { 'data-l': 'Hisobot bosqichi', class: 'stage' }, stageOf(x)), COLS.map(([k]) => cellOf(k, x[k], k === 'residents' && x.cap ? x.residents / x.cap * 100 : k === 'done' ? x.ijro : null, x.fixed.some(f => (FIELD[f] || f) === k))));
+      h('td', { 'data-l': 'Holat' }, stateTag(x)), h('td', { 'data-l': 'Hisobot bosqichi', class: 'stage' }, stageOf(x)), COLS.map(([k]) => cellOf(k, x[k], k === 'residents' && x.cap ? x.residents / x.cap * 100 : k === 'done' ? x.ijro : null, x.fixed.some(f => (FIELD[f] || f) === k), x)));
     // Telefon va planshet: har TTJ bitta ixcham qator, qolgani bosilganda ochiladi (jadval bilan bir xil ma’lumot)
     const val = (x, k, fixed) => [k === 'attPct' && x[k] != null ? num(x[k]) + '%' : num(x[k]), fixed ? h('small', null, ' Tuzatilgan') : null];
     const small = (name, x, mark, more, tail) => h('details', { class: 'pro-row', name: 'pro' }, h('summary', null, h('b', null, name), h('span', null, num(x.free)), h('span', null, num(x.open)), h('span', { class: x.late ? 'urg-urgent' : null }, num(x.late)), mark, icon('right')),

@@ -4,7 +4,7 @@ import { binBtn } from './bin.js';
 import { icon } from '../core/icons.js';
 import { loading, failed, statusBadge, dueTag, urgTag, note, toast, busy, setTitle, modal } from '../core/ui.js';
 import { syncInventory } from './inventory.js';
-import { simpleStatus, can, reqNo, placeLabel, catLabel, roleLabel, dueOf, isOpen, autoClosed, REOPEN_DAYS, DAY, urgencyLabel, ownerText } from '../data/model.js';
+import { simpleStatus, staffClosed, can, reqNo, placeLabel, catLabel, roleLabel, dueOf, isOpen, autoClosed, REOPEN_DAYS, DAY, urgencyLabel, ownerText } from '../data/model.js';
 import { dateTime, dateText, dur } from '../core/fmt.js';
 import { doneDlg, confirmDlg, reopenDlg, rejectDlg, assignDlg, adminBox, cancelBtn, holdDlg, holdPill } from './request-actions.js';
 import T from '../i18n/uz.js';
@@ -64,6 +64,7 @@ export default function requestView(ctx) {
     if (ss === 'work') labels[1] = T.simple.work;
     if (r.status === 'done' && ss !== 'confirmed') labels[1] = 'Bajarildi, tasdiq kutilmoqda';
     if (autoClosed(r) && !r.confirmed) labels[2] = 'Avtomatik tasdiqlandi';
+    if (staffClosed(r)) labels[2] = 'Xodim tekshirib yopdi';
     const cur = st.findIndex(x => !x);
     clear(steps, h('ol', { class: 'steps' }, labels.map((l, i) => h('li', { class: st[i] ? 'done' : i === cur ? 'cur' : '' },
       h('span', { class: 'steps-dot' }, st[i] ? icon('check') : i + 1),

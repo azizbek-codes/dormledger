@@ -51,7 +51,7 @@ await b.as('1:' + mk[3], '/r/' + id); await click('Qabul qilish'); const three =
 t('Qabuldan keyin uchala rolda «Qabul qilindi»', await three(), ['Qabul qilindi', 'Qabul qilindi', 'accepted']);
 await ev(async (id, w) => { const a = (await import('/js/data/api.js')).api; a.demoAs('1:' + w); const g = () => ({ id, ...a.demoState().ttj[1].requests[id] }); await a.act(g(), 'start'); await a.act(g(), 'done', { text: 'Almashtirildi' }, []); }, id, mk[3]);
 t('Bajarildi, tasdiq kutilmoqda: alohida holat', [await roleSees('1:' + mk[3], '/r/' + id), await roleSees('1:t1_bino', '/r/' + id)], ['Tasdiq kutilmoqda', 'Tasdiq kutilmoqda']);
-await b.as('1:t1_bino', '/r/' + id); await click('Tekshirildi va yopildi'); t('Tekshirildi → «Tasdiqlandi»', await roleSees('1:t1_bino', '/r/' + id), 'Tasdiqlandi');
+await b.as('1:t1_bino', '/r/' + id); await click('Tekshirildi va yopildi'); t('Tekshirildi → «Xodim yopdi»', await roleSees('1:t1_bino', '/r/' + id), 'Xodim yopdi');
 t('Tarixda bosqichlar tartibi', await ev(async id => { const a = (await import('/js/data/api.js')).api, R = a.demoState().ttj[1], l = R.events?.[id] || R.requests[id].events || []; return Object.values(l).map(x => x.type || x.action).filter(x => ['accept', 'start', 'done', 'verify'].includes(x)); }, id), ['accept', 'start', 'done', 'verify']);
 
 part('Davomat: bitta hisob');

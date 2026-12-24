@@ -4,4 +4,6 @@
 cd "$(dirname "$0")/.." || exit 1
 if [ -f ~/.local/jdk/home ]; then export JAVA_HOME="$(cat ~/.local/jdk/home)"; export PATH="$JAVA_HOME/bin:$PATH"; fi
 C=firebase.emulyator.json
-npx --cache ~/.npm-yangi -y firebase-tools@14 emulators:exec --only auth,firestore --project demo-ttj --config $C "node tests/qoidalar.mjs && node tests/kirish.mjs"
+# «bash tests/emulyator.sh buzish»: qoidalar ataylab buzilganda sinov sezadimi
+S="node tests/qoidalar.mjs && node tests/kirish.mjs"; [ "$1" = buzish ] && S="node tests/buzish.mjs"
+npx --cache ~/.npm-yangi -y firebase-tools@14 emulators:exec --only auth,firestore --project demo-ttj --config $C "$S"

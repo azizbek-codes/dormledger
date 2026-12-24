@@ -2,7 +2,7 @@
 import { h, add, clear } from './dom.js';
 import { icon } from './icons.js';
 import T from '../i18n/uz.js';
-import { urgencyLabel, catLabel, catIcon, placeLabel, reqNo, dueOf, isOverdue, dueSoon, simpleStatus, checkBy, ownerText } from '../data/model.js';
+import { urgencyLabel, catLabel, catIcon, placeLabel, reqNo, dueOf, isOverdue, dueSoon, simpleStatus, staffClosed, checkBy, ownerText } from '../data/model.js';
 import { dateText, dur, dateTime, num } from './fmt.js';
 import { holat } from '../data/holat.js';
 
@@ -165,6 +165,7 @@ export const note = (kind, ic, ...kids) => h('div', { class: 'note note-' + kind
 // Talaba va xodim bir xil koʻradigan holat (nomi va rangi: data/holat.js)
 export function statusBadge(r) {
   const s = simpleStatus(r);
+  if (staffClosed(r)) return h('span', { class: 'pill pill-green' }, 'Xodim yopdi');
   const [t, c] = holat('req', s); return h('span', { class: 'pill pill-' + c }, t);
 }
 export function dueTag(r, now = Date.now()) {

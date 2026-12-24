@@ -17,7 +17,7 @@ const uni = S => S.pub?.university || 'Toshkent davlat iqtisodiyot universiteti'
 const side = S => { const name = h('div', { class: 'auth-side-t' }, h('span', { class: 'brand-mark' }, logo()), h('b', null, 'Talabalar turar joylari'), h('span', null, uni(S)));
   return h('aside', { class: 'auth-side' + (PHOTO.big ? '' : ' no-photo') }, PHOTO.big ? h('picture', null, h('source', { media: '(max-width: 899px)', srcset: PHOTO.small || PHOTO.big }), h('img', { class: 'auth-photo', src: PHOTO.big, alt: 'TTJ binosi' })) : null, name); };
 // Pastda: aloqa (sozlamada kiritilgan boʻlsa), versiya, yangilangan sana
-const foot = S => h('footer', { class: 'auth-foot' }, (S.pub?.contacts || []).filter(c => c.phone).slice(0, 1).map(c => h('span', null, `${c.title}: `, h('a', { class: 'nowrap', href: 'tel:' + c.phone.replace(/[^\d+]/g, '') }, c.phone))), h('span', null, `Versiya ${VERSION.n}, yangilangan: ${VERSION.date}`));
+const foot = S => h('footer', { class: 'auth-foot' }, (S.pub?.contacts || []).filter(c => c.phone).slice(0, 1).map(c => h('span', null, `${c.title}: `, h('a', { class: 'nowrap', href: 'tel:' + c.phone.replace(/[^\d+]/g, '') }, c.phone))), h('span', null, 'Talaba loyihasi, universitetning rasmiy tizimi emas'), h('span', null, `Versiya ${VERSION.n}, yangilangan: ${VERSION.date}`));
 export const frame = (S, title, sub, body, after) => h('div', { class: 'auth' }, side(S),
   h('main', { class: 'auth-main' }, h('div', { class: 'auth-lang' }, langBtn()), h('div', { class: 'auth-box' },
     h('a', { class: 'auth-brand', href: '#/login' }, h('span', { class: 'brand-mark' }, logo()), h('span', { class: 'brand-txt' }, h('b', null, 'TTJ boshqaruvi'), h('small', null, uni(S)))),

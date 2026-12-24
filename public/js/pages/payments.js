@@ -99,7 +99,7 @@ function adminView({ S, api, query = {} }) {
       fields: [['Qavat', sel([['', 'Barcha qavatlar'], ...floorsOf(S.pub).map(f => [f, `${f}-qavat`])], F.floor, { onchange: e => { F.floor = e.target.value; keep(); draw(); } })], ['Toʻlov holati', sel([['', 'Barcha holatlar'], ...Object.entries(PAY_ST)], F.st, { onchange: e => { F.st = e.target.value; keep(); draw(); } })]] });
     bar.set(R.length, !!(F.q || F.floor || F.st), PAY_ST[F.st]);
     const T = all.reduce((s, c) => ({ due: s.due + c.due, paid: s.paid + c.paid }), { due: 0, paid: 0 });
-    return h('div', { class: 'stack' }, statRow([['Jami toʻlanishi kerak', money(T.due)], ['Toʻlangan', money(T.paid)], ['Qoldiq', money(Math.max(0, T.due - T.paid))], ['Muddati oʻtgan talaba', all.filter(c => c.color === 'red').length, { tone: 'red' }]]),
+    return h('div', { class: 'stack' }, statRow([['Jami toʻlanishi kerak', money(T.due)], ['Toʻlangan', money(T.paid)], ['Qoldiq', money(Math.max(0, T.due - T.paid))], ['Muddati oʻtgan talaba', all.filter(c => c.color === 'red').length, { tone: 'red', on: F.st === 'red', onclick: () => { F.st = F.st === 'red' ? '' : 'red'; keep(); draw(); } }]]),
       h('section', { class: 'card' }, h('div', { class: 'card-h' }, h('h2', null, 'Toʻlov tushumi, oylar boʻyicha')), h('div', { class: 'card-b' }, payChart(pays, { H: 150 }))),
       bar.el,
       listBox = h('div'), (clear(listBox, list(R)), h('span')));
