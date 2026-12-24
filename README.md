@@ -8,7 +8,7 @@
 
 ## The problem
 
-Our university has nine dormitories. A student with a broken tap has to find the right person, wait, and explain the same problem several times. Reports then travel up a chain of people, and the number on the last page has lost the records it came from.
+My university has nine dormitories. A student with a broken tap has to find the right person, wait, and explain the same problem several times. Reports then travel up a chain of people, and the number on the last page has lost the records it came from.
 
 ## What it does
 
@@ -69,12 +69,18 @@ node tests/til.mjs 1440            # UZ | ENG, all roles (needs Chrome)
 bash tests/emulyator.sh            # security rules and server in Firebase emulators (needs Java 21)
 ```
 
-Latest run: 60/60 security-rule checks and 36/36 server checks in the emulators, plus 700+ interface and logic checks and 160 screens at several widths. We also broke the rules on purpose in 14 places: the tests caught 13, and the last one is covered by a second rule.
+Latest run: 60/60 security-rule checks and 36/36 server checks in the emulators, plus 700+ interface and logic checks and 160 screens at several widths. The rules were also broken on purpose in 14 places: the tests caught 13, and the last one is covered by a second rule.
 
-## Tools we used
+## Who built it, and with what
 
-Firebase (Hosting, Firestore emulator, Auth emulator), Google Fonts (Source Sans 3), Node.js, Python, Chrome. **AI:** Claude Code wrote most of the code and tests from our requirements, decisions and reviews. Commits written with it are marked `Co-Authored-By`. The demo video uses AI voice and music by ElevenLabs, and its live-action shots are AI-generated (Seedance).
+I built DormLedger on my own, as a student. No company or professional developer worked on it.
 
-**Outside help:** a staff member who is not on the team explained how dorm work runs and gave requirements.
+**Tools:** Firebase (Hosting, Firestore emulator, Auth emulator), Google Fonts (Source Sans 3), icons in the style of Lucide, Node.js, Python, Chrome.
 
-Work started on December 6, 2026. The Git history starts on December 22, when we put the project under version control.
+**AI:** I set the requirements, made the decisions and reviewed the result. Claude Code (AI) wrote most of the code and tests under my direction. Commits written with it are marked `Co-Authored-By`.
+
+**Demo video:** AI voice and music by ElevenLabs, AI-generated live-action shots (Seedance, Veo), and a 3D building made with three.js.
+
+**Outside help:** university staff explained which roles exist and what each one does. They are not on the team and did not write code.
+
+Work started on December 6, 2026. The Git history starts on December 22, when I put the project under version control. Commits signed `TTJ` are from the same computer, before I set my name in Git.
